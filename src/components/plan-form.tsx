@@ -11,7 +11,7 @@ export function PlanForm({ grades, subjects, initial, suggestions }: {
   grades: Opt[]; subjects: Opt[]; initial?: PlanValues; suggestions?: { id: string; title: string; kind: string }[];
 }) {
   const [state, action, pending] = useActionState(savePlan, undefined);
-  const [more, setMore] = useState(Boolean(initial?.id));
+  const [more, setMore] = useState(Boolean(initial?.id || initial?.methodology));
   const v = (k: string) => (initial?.[k] ?? "") as string;
   const linked = (initial?.linked_material_ids as string[] | undefined) ?? [];
   return (

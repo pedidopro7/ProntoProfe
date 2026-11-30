@@ -53,3 +53,62 @@ export async function deletePlan(fd: FormData) {
   revalidatePath("/app/planejador");
   redirect("/app/planejador");
 }
+
+const WEEKDAYS = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta"];
+
+/** Monta um planejamento semanal em 1 clique, distribuindo materiais autorizados do acervo pelos dias. */
+export async function buildWeek(_: unknown, fd: FormData) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/entrar");
+  const grade_id = String(fd.get("grade_id") ?? "");
+  const subject_id = String(fd.get("subject_id") ?? "") || null;
+  const theme = String(fd.get("theme") ?? "").trim().slice(0, 120) || null;
+  const start = String(fd.get("start_date") ?? "");
+  if (!/^[0-9a-f-]{36}$/.test(grade_id) || !/^\d{4}-\d{2}-\d{2}$/.test(start)) return { error: "Escolha o ano e a data de início." };
+
+  // segunda-feira da semana escolhida
+  const d = new Date(start + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  const days = Array.from({ length: 5 }, (_, i) => { const x = new Date(d); x.setUTCDate(d.getUTCDate() + i); return x; });
+  const month = days[0].getUTCMonth() + 1;
+
+  const base = () => {
+    let q = supabase.from("materials").select("id,title,kind,reference_month,subject:subjects(name)").eq("status", "published").eq("grade_id", grade_id);
+    if (subject_id) q = q.eq("subject_id", subject_id);
+    return q;
+  };
+  type M = { id: string; title: string; kind: string; reference_month: number | null; subject: { name: string } | null };
+  let mats: M[] = [];
+  if (theme) {
+    const terms = theme.split(/\s+/).filter((w) => w.length > 2).join(" or ");
+    const { data } = await base().textSearch("search", terms || theme, { type: "websearch", config: "portuguese" }).limit(5);
+    mats = (data ?? []) as unknown as M[];
+  }
+  if (mats.length < 5) {
+    const { data } = await base().order("reference_month", { ascending: true }).order("published_at", { ascending: false }).limit(20);
+    const extra = ((data ?? []) as unknown as M[]).filter((m) => !mats.some((x) => x.id === m.id))
+      .sort((a, b) => Math.abs((a.reference_month ?? month) - month) - Math.abs((b.reference_month ?? month) - month));
+    mats = [...mats, ...extra].slice(0, 5);
+  }
+
+  const fmt = (x: Date) => x.toISOString().slice(8, 10) + "/" + x.toISOString().slice(5, 7);
+  const lines = days.map((day, i) => {
+    const m = mats[i];
+    return `${WEEKDAYS[i]} (${fmt(day)}): ${m ? `${m.title}${m.subject ? ` — ${m.subject.name}` : ""}` : "Retomada e consolidação do que foi trabalhado na semana"}`;
+  });
+  const { data: g } = await supabase.from("grades").select("name").eq("id", grade_id).single();
+  const { data, error } = await supabase.from("lesson_plans").insert({
+    user_id: user.id, plan_type: "weekly", grade_id, subject_id,
+    title: `Semana de ${fmt(days[0])} a ${fmt(days[4])}${theme ? ` — ${theme}` : ""}`,
+    theme, start_date: days[0].toISOString().slice(0, 10), end_date: days[4].toISOString().slice(0, 10),
+    lesson_count: 5, content: lines.join("\n"),
+    methodology: "Abertura com roda de conversa, aplicação da atividade do dia e socialização ao final.",
+    resources: mats.length ? "Materiais do ProntoProfe vinculados a este planejamento." : null,
+    notes: mats.length ? null : `Ainda não há materiais publicados para ${g?.name ?? "este ano"} com esses filtros — complete os dias manualmente.`,
+    linked_material_ids: mats.map((m) => m.id),
+  }).select("id").single();
+  if (error) return { error: "Não foi possível montar a semana." };
+  revalidatePath("/app/planejador");
+  redirect(`/app/planejador/${data.id}?salvo=1`);
+}

@@ -1,0 +1,45 @@
+"use client";
+import { createPortal } from "react-dom";
+import { useEffect, useState } from "react";
+import { BookOpen, NotebookPen, FolderHeart, X } from "lucide-react";
+
+const STEPS = [
+  { icon: BookOpen, title: "Seus materiais, prontos", text: "Em Atividades, Avaliações e Jogos você encontra tudo do seu ano, organizado por disciplina e mês. Um toque e o PDF está pronto para imprimir." },
+  { icon: NotebookPen, title: "Planeje a semana em 1 clique", text: "No Planejador, escolha o ano e a semana: distribuímos os materiais pelos dias. Você só ajusta." },
+  { icon: FolderHeart, title: "Tudo guardado para você", text: "Favoritos, pastas, planejamentos e relatórios ficam na sua biblioteca — no celular ou no computador." },
+];
+const KEY = "pp_tour_v1";
+
+/** Tour de boas-vindas (3 passos). Preferência guardada só neste navegador. */
+export function WelcomeTour({ force = false }: { force?: boolean }) {
+  const [step, setStep] = useState(-1);
+  useEffect(() => {
+    try { if (force || !localStorage.getItem(KEY)) setStep(0); } catch { if (force) setStep(0); }
+  }, [force]);
+  const close = () => { try { localStorage.setItem(KEY, "1"); } catch {} setStep(-1); };
+  if (step < 0) return null;
+  const S = STEPS[step];
+  return createPortal(
+    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-navy-950/50 p-4 sm:items-center" role="dialog" aria-modal aria-labelledby="tour-title">
+      <div className="w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-2xl fade-in">
+        <div className="relative bg-navy px-6 pb-8 pt-6 text-white">
+          <button onClick={close} className="absolute right-4 top-4 text-white/70 hover:text-white" aria-label="Pular apresentação"><X className="h-5 w-5" /></button>
+          <span className="grid h-14 w-14 place-items-center rounded-2xl bg-orange"><S.icon className="h-7 w-7" /></span>
+          <p className="mt-4 text-xs font-bold uppercase tracking-wider text-white/60">Passo {step + 1} de {STEPS.length}</p>
+          <p id="tour-title" className="mt-1 font-display text-2xl font-black">{S.title}</p>
+        </div>
+        <div className="p-6">
+          <p className="leading-relaxed text-ink">{S.text}</p>
+          <div className="mt-6 flex items-center justify-between">
+            <div className="flex gap-1.5">{STEPS.map((_, i) => <span key={i} className={`h-2 rounded-full transition-all ${i === step ? "w-6 bg-orange" : "w-2 bg-line"}`} />)}</div>
+            <div className="flex gap-2">
+              {step > 0 && <button onClick={() => setStep(step - 1)} className="rounded-xl px-4 py-2 font-semibold text-navy hover:bg-canvas">Voltar</button>}
+              <button onClick={() => (step < STEPS.length - 1 ? setStep(step + 1) : close())} className="rounded-xl bg-orange px-5 py-2 font-bold text-white hover:bg-orange-600">{step < STEPS.length - 1 ? "Próximo" : "Começar"}</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}

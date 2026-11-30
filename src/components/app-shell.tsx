@@ -7,6 +7,9 @@ import {
   Home, BookOpen, ClipboardList, Gamepad2, NotebookPen, FileText, CalendarDays, FolderHeart, Bell, User, CreditCard, LifeBuoy, LogOut, Shield, Menu, X,
 } from "lucide-react";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { InstallApp } from "@/components/install-app";
+import { Search } from "lucide-react";
 
 const NAV = [
   { href: "/app", label: "Início", icon: Home },
@@ -35,6 +38,7 @@ export function AppShell({ children, name, grades, unread, isStaff }: {
 }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
+  const router = useRouter();
   const link = (i: (typeof NAV)[number]) => (
     <Link key={i.href} href={i.href} onClick={() => setOpen(false)}
       className={cn("flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-semibold transition",
@@ -50,13 +54,19 @@ export function AppShell({ children, name, grades, unread, isStaff }: {
         <p className="truncate text-sm font-bold text-navy">{name}</p>
         <p className="text-xs text-muted">{grades || "—"}</p>
       </div>
+      <form onSubmit={(e) => { e.preventDefault(); const q = new FormData(e.currentTarget).get("q"); setOpen(false); router.push(`/app/busca?q=${encodeURIComponent(String(q ?? ""))}`); }} className="mx-3 mb-3" role="search">
+        <label className="flex h-10 items-center gap-2 rounded-xl border border-line bg-canvas px-3 text-sm focus-within:border-navy-200 focus-within:bg-white">
+          <Search className="h-4 w-4 text-muted" /><input name="q" placeholder="Buscar..." className="w-full bg-transparent outline-none placeholder:text-muted" aria-label="Buscar materiais, planejamentos e relatórios" />
+        </label>
+      </form>
       <nav className="space-y-0.5 px-2" aria-label="Principal">{NAV.map(link)}</nav>
       <div className="mx-4 my-4 h-px bg-line" />
       <nav className="space-y-0.5 px-2" aria-label="Conta">
         {SECONDARY.map(link)}
         {isStaff && <Link href="/admin" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-semibold text-muted hover:bg-canvas hover:text-navy"><Shield className="h-5 w-5" />Painel administrativo</Link>}
       </nav>
-      <form action="/auth/sair" method="post" className="mt-auto px-2 pt-6">
+      <div className="mt-auto px-2 pt-6"><InstallApp /></div>
+      <form action="/auth/sair" method="post" className="px-2 pt-1">
         <button className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-semibold text-muted hover:bg-canvas hover:text-navy"><LogOut className="h-5 w-5" />Sair</button>
       </form>
     </div>
@@ -69,6 +79,8 @@ export function AppShell({ children, name, grades, unread, isStaff }: {
       <header className="no-print sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-white/95 px-4 backdrop-blur lg:hidden">
         <Logo href="/app" />
         <div className="flex items-center gap-1">
+          <Link href="/app/busca" className="grid h-10 w-10 place-items-center rounded-xl text-navy" aria-label="Buscar"><Search className="h-5 w-5" /></Link>
+          <InstallApp compact />
           <Link href="/app/notificacoes" className="relative grid h-10 w-10 place-items-center rounded-xl text-navy" aria-label="Notificações">
             <Bell className="h-5 w-5" />{unread > 0 && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-orange" />}
           </Link>

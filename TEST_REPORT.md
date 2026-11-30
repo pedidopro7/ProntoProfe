@@ -9,7 +9,7 @@ Todos executados nesta sessão, contra o Supabase real (`PRONTOPROFE`) e o build
 | Build de produção | `npm run build` | ✅ 60 rotas |
 | Unitários (Vitest) | `npm test` | ✅ 16/16 |
 | Segurança do banco (SQL simulando usuários) | `tests/db/security.sql` | ✅ 32/32 |
-| End-to-end (Playwright, navegador real) | `npm run e2e` | ✅ 26/26 |
+| End-to-end (Playwright, navegador real) | `npm run e2e` | ✅ 30/30 |
 
 ## Unitários
 CPF; preço com adicional de acúmulo e cupons (expirado/inativo/esgotado); formatação; carimbo do PDF (todas as páginas, metadados, sem e-mail/CPF); conciliação de eventos de pagamento; organizador de relatórios (não inventa; alerta termos clínicos); HMAC e unicidade de códigos.

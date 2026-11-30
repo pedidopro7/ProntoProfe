@@ -174,6 +174,44 @@ await test("Planejador: criar, ver sugestões do acervo, imprimir e duplicar", a
   await page.getByText("E2E Semana numeração").first().waitFor();
 });
 
+await test("Planejador: semana em 1 clique distribui materiais do acervo", async () => {
+  const { page } = sub;
+  await page.goto("/app/planejador/novo");
+  await page.fill('input[name="start_date"] >> nth=0', "2026-12-02");
+  await page.click('button:has-text("Montar semana")');
+  await page.waitForURL(/\/app\/planejador\/[0-9a-f-]{36}\?salvo=1/);
+  const content = await page.locator('textarea[name="content"]').inputValue();
+  assert(/^Segunda \(30\/11\):/.test(content) && content.includes("Sexta (04/12)"), "semana mal distribuída: " + content.slice(0, 80));
+  assert(content.includes("Dezenas e unidades") || content.includes("A formiga e o vento"), "materiais do acervo não incluídos");
+});
+
+await test("Planejador: modelo pronto preenche o formulário", async () => {
+  const { page } = sub;
+  await page.goto("/app/planejador/novo?modelo=alfabetizacao");
+  assert((await page.locator('input[name="title"]').inputValue()) === "Semana de alfabetização", "título do modelo");
+  assert((await page.locator('textarea[name="methodology"]').inputValue()).includes("Rotina fixa"), "metodologia do modelo");
+});
+
+await test("Busca global: materiais autorizados e conteúdo próprio", async () => {
+  const { page } = sub;
+  await page.goto("/app/busca?q=fábula");
+  await page.getByText("Leitura: A formiga e o vento").first().waitFor();
+  await page.goto("/app/busca?q=diagnóstica");
+  assert(await page.getByText("Avaliação diagnóstica de Matemática").count() === 0, "busca vazou material de outra série");
+});
+
+await test("Tour de boas-vindas aparece uma vez e pode ser concluído", async () => {
+  const ctx = await browser.newContext({ baseURL: BASE, storageState: await sub.ctx.storageState(), viewport: { width: 1280, height: 860 } });
+  const page = await ctx.newPage();
+  await page.goto("/app");
+  await page.getByText("Seus materiais, prontos").waitFor();
+  await page.click('button:has-text("Próximo")'); await page.click('button:has-text("Próximo")'); await page.click('button:has-text("Começar")');
+  await page.reload();
+  await page.getByRole("link", { name: "4º ano" }).waitFor();
+  assert(await page.getByText("Seus materiais, prontos").count() === 0, "tour reapareceu");
+  await ctx.close();
+});
+
 await test("Relatório: organizar observações, revisão obrigatória antes de imprimir", async () => {
   const { page } = sub;
   await page.goto("/app/relatorios/novo");

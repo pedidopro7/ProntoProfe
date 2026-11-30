@@ -4,6 +4,7 @@ import { Alert, ButtonLink, Card, EmptyState } from "@/components/ui";
 import { MaterialCard, MATERIAL_SELECT, type MaterialRow } from "@/components/material-card";
 import { SubjectIcon } from "@/components/subject-icon";
 import { TimeBackIllustration } from "@/components/illustrations";
+import { WelcomeTour } from "@/components/welcome-tour";
 import { firstName, greeting, dateBR } from "@/lib/format";
 import { PLAN_TYPES, MONTHS } from "@/lib/constants";
 import { cn } from "@/lib/cn";
@@ -42,6 +43,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
   return (
     <div className="space-y-8">
+      <WelcomeTour force={Boolean(sp.bemvindo)} />
       {/* Boas-vindas */}
       <section className="relative overflow-hidden rounded-3xl bg-navy p-6 text-white sm:p-8">
         <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-orange/25 blur-3xl" aria-hidden />

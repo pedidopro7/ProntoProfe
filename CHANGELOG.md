@@ -1,4 +1,9 @@
 # Changelog
+## 0.5.0 — 2026-11-30
+- Planejador: "Montar a semana em 1 clique" (distribui materiais autorizados do acervo pelos dias) e 5 modelos prontos.
+- Busca global (materiais autorizados, planejamentos e relatórios).
+- Tour de boas-vindas (3 passos) e botão "Instalar aplicativo" (Android) com instruções para iPhone.
+
 ## 0.4.0 — 2026-11-30
 - Capa e nº de páginas gerados automaticamente a partir do PDF (no navegador, pdf.js), inclusive no upload em lote.
 - CONTENT_GUIDE.md para a equipe de conteúdo.
