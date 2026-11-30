@@ -1,3 +1,4 @@
+import { BookOpen, ClipboardList, Gamepad2 } from "lucide-react";
 import Link from "next/link";
 import { requireTeacher, pickGrade } from "@/lib/session";
 import { EmptyState, PageHeader, Select, Input, Button } from "@/components/ui";
@@ -44,7 +45,7 @@ export async function Catalog({ kind, basePath, sp }: {
 
   return (
     <>
-      <PageHeader title={TITLES[kind][0]} subtitle={TITLES[kind][1]} />
+      <PageHeader icon={kind === "activity" ? <BookOpen /> : kind === "assessment" ? <ClipboardList /> : <Gamepad2 />} title={TITLES[kind][0]} subtitle={TITLES[kind][1]} />
 
       {ctx.grades.length > 1 && (
         <div className="mb-4 inline-flex rounded-xl bg-white p-1 ring-1 ring-line" role="tablist" aria-label="Ano escolar">

@@ -1,3 +1,4 @@
+import { Bell as Bell } from "lucide-react";
 import Link from "next/link";
 import { requireTeacher } from "@/lib/session";
 import { Button, Card, EmptyState, PageHeader } from "@/components/ui";
@@ -15,7 +16,7 @@ export default async function Page() {
   const read = new Set((reads ?? []).map((r) => r.notification_id));
   return (
     <>
-      <PageHeader title="Notificações" actions={(list ?? []).length ? <form action={markAllNotificationsRead}><Button variant="secondary" size="sm">Marcar todas como lidas</Button></form> : null} />
+      <PageHeader icon={<Bell />} title="Notificações" actions={(list ?? []).length ? <form action={markAllNotificationsRead}><Button variant="secondary" size="sm">Marcar todas como lidas</Button></form> : null} />
       {(list ?? []).length ? (
         <Card className="divide-y divide-line">
           {list!.map((n) => (

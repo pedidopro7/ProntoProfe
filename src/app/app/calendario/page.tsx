@@ -1,3 +1,4 @@
+import { CalendarDays as CalendarDays } from "lucide-react";
 import Link from "next/link";
 import { requireTeacher } from "@/lib/session";
 import { Badge, Button, Card, Field, Input, PageHeader } from "@/components/ui";
@@ -56,7 +57,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
 
   return (
     <>
-      <PageHeader title="Calendário pedagógico" subtitle="Datas importantes e seus compromissos, conectados ao acervo." />
+      <PageHeader icon={<CalendarDays />} title="Calendário pedagógico" subtitle="Datas importantes e seus compromissos, conectados ao acervo." />
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <Card className="p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">

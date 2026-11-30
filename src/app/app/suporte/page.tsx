@@ -1,3 +1,4 @@
+import { LifeBuoy as LifeBuoy } from "lucide-react";
 import { revalidatePath } from "next/cache";
 import { requireTeacher } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
@@ -23,7 +24,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
   const { data } = await supabase.from("support_tickets").select("*").eq("user_id", user.id).order("created_at", { ascending: false });
   return (
     <div className="mx-auto max-w-3xl space-y-5">
-      <PageHeader title="Atendimento" subtitle="Fale com a equipe do ProntoProfe. Respondemos em dias úteis." />
+      <PageHeader icon={<LifeBuoy />} title="Atendimento" subtitle="Fale com a equipe do ProntoProfe. Respondemos em dias úteis." />
       {sp.enviado && <Alert tone="success">Mensagem enviada. Responderemos em breve.</Alert>}
       <Card className="p-6">
         <form action={openTicket} className="space-y-4">

@@ -58,12 +58,15 @@ export function Field({ label, hint, children, className }: { label: string; hin
   );
 }
 
-export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
+export function PageHeader({ title, subtitle, actions, icon }: { title: string; subtitle?: ReactNode; actions?: ReactNode; icon?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-      <div>
+      <div className="flex items-center gap-4">
+        {icon && <span className="hidden h-14 w-14 shrink-0 place-items-center rounded-2xl bg-orange-soft text-orange-700 ring-1 ring-orange-100 sm:grid [&>svg]:h-7 [&>svg]:w-7">{icon}</span>}
+        <div>
         <h1 className="text-2xl font-extrabold text-navy sm:text-3xl">{title}</h1>
         {subtitle && <p className="mt-1 text-muted">{subtitle}</p>}
+        </div>
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>

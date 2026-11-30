@@ -1,3 +1,4 @@
+import { FolderHeart as FolderHeart } from "lucide-react";
 import Link from "next/link";
 import { requireTeacher } from "@/lib/session";
 import { Button, Card, EmptyState, Input, PageHeader } from "@/components/ui";
@@ -91,7 +92,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
 
   return (
     <>
-      <PageHeader title="Minha biblioteca" subtitle="Tudo o que é seu, organizado em um só lugar." />
+      <PageHeader icon={<FolderHeart />} title="Minha biblioteca" subtitle="Tudo o que é seu, organizado em um só lugar." />
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="-mx-4 flex gap-1 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           {TABS.map(([k, l]) => <Link key={k} href={`/app/biblioteca?aba=${k}`} className={cn("shrink-0 rounded-lg px-3.5 py-2 text-sm font-bold", tab === k ? "bg-navy text-white" : "bg-white text-navy ring-1 ring-line")}>{l}</Link>)}

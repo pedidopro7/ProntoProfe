@@ -61,7 +61,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           </Card>
           <Card className="p-5">
             <p className="mb-3 font-extrabold text-navy">Arquivos (armazenamento privado)</p>
-            <FileUpload materialId={id} />
+            <FileUpload materialId={id} cover={m.cover_url} />
             <ul className="mt-4 space-y-1 text-xs text-muted">
               {(files ?? []).map((f) => <li key={f.id}>{f.file_role} v{f.version} {f.is_current ? <Badge tone="green">atual</Badge> : null} · {dateBR(f.created_at)}{f.size_bytes ? ` · ${(f.size_bytes / 1024).toFixed(0)} KB` : ""}</li>)}
             </ul>

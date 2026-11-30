@@ -1,4 +1,8 @@
 # Changelog
+## 0.3.0 — 2026-11-30
+- Upload de capa (pré-visualização) no admin, bucket público `material-covers`.
+- Cabeçalhos com ícone; planejador e relatórios em cards; calendário do planejador com cores por tipo; KPIs do admin.
+
 ## 0.2.0 — 2026-11-30
 - Visual premium: ilustrações próprias (SVG), capas reais dos PDFs, landing com vitrine e linha do tempo, painel inicial redesenhado, página do material com pré-visualização, microinterações e carregamento.
 - Next.js 15.5.29 (correção de segurança que bloqueava o deploy).

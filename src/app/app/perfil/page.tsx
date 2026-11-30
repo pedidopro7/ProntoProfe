@@ -1,3 +1,4 @@
+import { UserRound as UserRound } from "lucide-react";
 import { requireTeacher } from "@/lib/session";
 import { Badge, Button, Card, PageHeader } from "@/components/ui";
 import { ProfileForm, GradeChangeForm, DeleteAccountForm } from "@/components/profile-forms";
@@ -23,7 +24,7 @@ export default async function Page() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
-      <PageHeader title="Meu perfil" subtitle={user.email} />
+      <PageHeader icon={<UserRound />} title="Meu perfil" subtitle={user.email} />
       <Card className="p-6"><h2 className="mb-4 text-lg font-extrabold text-navy">Dados pessoais</h2><ProfileForm name={profile.full_name ?? ""} marketing={profile.marketing_opt_in} /></Card>
 
       <Card className="p-6">

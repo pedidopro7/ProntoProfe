@@ -1,3 +1,4 @@
+import { NotebookPen as NotebookPen } from "lucide-react";
 import Link from "next/link";
 import { requireTeacher } from "@/lib/session";
 import { ButtonLink, Card, EmptyState, PageHeader } from "@/components/ui";
@@ -7,6 +8,8 @@ import { cn } from "@/lib/cn";
 import { Plus } from "lucide-react";
 
 export const metadata = { title: "Planejador" };
+
+const TYPE_TONE: Record<string, string> = { daily: "bg-sky-50 text-sky-700", weekly: "bg-orange-soft text-orange-700", monthly: "bg-navy-50 text-navy", bimonthly: "bg-emerald-50 text-emerald-700", custom: "bg-gray-100 text-gray-600" };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ ver?: string; mes?: string }> }) {
   const sp = await searchParams;
@@ -24,21 +27,28 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
 
   return (
     <>
-      <PageHeader title="Planejador de aulas" subtitle="Crie, reutilize e imprima seus planejamentos."
+      <PageHeader icon={<NotebookPen />} title="Planejador de aulas" subtitle="Crie, reutilize e imprima seus planejamentos."
         actions={<ButtonLink href="/app/planejador/novo"><Plus className="h-4 w-4" />Novo planejamento</ButtonLink>} />
       <div className="mb-4 inline-flex rounded-xl bg-white p-1 ring-1 ring-line">
         {[["lista", "Lista"], ["calendario", "Calendário"]].map(([k, l]) => <Link key={k} href={`/app/planejador?ver=${k}`} className={cn("rounded-lg px-4 py-2 text-sm font-bold", view === k ? "bg-navy text-white" : "text-navy")}>{l}</Link>)}
       </div>
       {view === "lista" ? (
         list.length ? (
-          <Card className="divide-y divide-line">
-            {list.map((p) => (
-              <Link key={p.id} href={`/app/planejador/${p.id}`} className="flex flex-col gap-1 p-4 hover:bg-canvas sm:flex-row sm:items-center sm:justify-between">
-                <span><span className="font-bold text-navy">{p.title}</span><span className="block text-sm text-muted">{[PLAN_TYPES[p.plan_type as keyof typeof PLAN_TYPES], p.subject?.name, p.class_name].filter(Boolean).join(" · ")}</span></span>
-                <span className="text-sm text-muted">{p.start_date ? dateBR(p.start_date) : "Sem data"}{p.end_date ? ` – ${dateBR(p.end_date)}` : ""}</span>
-              </Link>
-            ))}
-          </Card>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {list.map((p) => {
+              const tone = TYPE_TONE[p.plan_type] ?? TYPE_TONE.custom;
+              return (
+                <Link key={p.id} href={`/app/planejador/${p.id}`} className="group flex flex-col rounded-2xl border border-line bg-white p-5 transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-soft)]">
+                  <div className="flex items-center justify-between">
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${tone}`}>{PLAN_TYPES[p.plan_type as keyof typeof PLAN_TYPES]}</span>
+                    {p.start_date && <span className="text-xs font-semibold text-muted">{dateBR(p.start_date, { day: "2-digit", month: "short" })}{p.end_date ? ` – ${dateBR(p.end_date, { day: "2-digit", month: "short" })}` : ""}</span>}
+                  </div>
+                  <p className="mt-3 font-display text-lg font-extrabold leading-snug text-navy group-hover:text-orange-700">{p.title}</p>
+                  <p className="mt-auto pt-3 text-sm text-muted">{[p.subject?.name ?? "Interdisciplinar", p.class_name && `Turma ${p.class_name}`].filter(Boolean).join(" · ")}</p>
+                </Link>
+              );
+            })}
+          </div>
         ) : <EmptyState title="Nenhum planejamento ainda" text="Comece com um planejamento semanal — leva poucos minutos." action={<ButtonLink href="/app/planejador/novo">Criar planejamento</ButtonLink>} />
       ) : (
         <Card className="p-4">
@@ -54,9 +64,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
               const day = iso(i + 1);
               const items = list.filter((p) => p.start_date && p.start_date <= day && (p.end_date ?? p.start_date) >= day);
               return (
-                <Link key={day} href={items[0] ? `/app/planejador/${items[0].id}` : `/app/planejador/novo?data=${day}`} className="min-h-16 rounded-lg border border-line p-1 text-left hover:border-orange-100">
+                <Link key={day} href={items[0] ? `/app/planejador/${items[0].id}` : `/app/planejador/novo?data=${day}`} className={`min-h-20 rounded-xl border p-1.5 text-left transition hover:border-orange-100 hover:bg-orange-soft/30 ${day === new Date().toISOString().slice(0, 10) ? "border-orange" : "border-line"}`}>
                   <span className="text-xs font-bold text-navy">{i + 1}</span>
-                  {items.slice(0, 2).map((p) => <span key={p.id} className="mt-0.5 block truncate rounded bg-orange-soft px-1 text-[10px] font-semibold text-navy">{p.title}</span>)}
+                  {items.slice(0, 2).map((p) => <span key={p.id} className={`mt-0.5 block truncate rounded px-1 text-[10px] font-semibold ${TYPE_TONE[p.plan_type] ?? ""}`}>{p.title}</span>)}
                 </Link>
               );
             })}

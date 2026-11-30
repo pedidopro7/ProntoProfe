@@ -30,7 +30,7 @@ export default async function Page() {
         {todo.map(([l, n, h]) => <Link key={l} href={h} className={`rounded-2xl border p-4 ${n ? "border-orange bg-orange-soft" : "border-line bg-white"}`}><p className="text-2xl font-black text-navy">{n}</p><p className="text-sm text-muted">{l}</p></Link>)}
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {kpis.map(([l, v]) => <Card key={l} className="p-4"><p className="text-xs font-semibold text-muted">{l}</p><p className="mt-1 text-2xl font-black text-navy">{v}</p></Card>)}
+        {kpis.map(([l, v], i) => <Card key={l} className="relative overflow-hidden p-4"><span className={`absolute inset-y-0 left-0 w-1 ${i < 6 ? "bg-orange" : "bg-navy"}`} /><p className="text-xs font-semibold text-muted">{l}</p><p className="mt-1 font-display text-2xl font-black text-navy">{v}</p></Card>)}
       </div>
       <div className="mt-6 grid gap-4 lg:grid-cols-3">
         <Card className="p-5"><p className="font-extrabold text-navy">Materiais mais baixados (30d)</p><ol className="mt-3 space-y-1.5 text-sm">{m.top_materials.map((t) => <li key={t.title} className="flex justify-between gap-2"><span className="truncate">{t.title}</span><b>{t.downloads}</b></li>)}{!m.top_materials.length && <li className="text-muted">Sem dados.</li>}</ol></Card>

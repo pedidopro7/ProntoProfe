@@ -1,3 +1,4 @@
+import { CreditCard as CreditCard } from "lucide-react";
 import { requireTeacher } from "@/lib/session";
 import { Alert, Badge, Button, Card, PageHeader } from "@/components/ui";
 import { CheckoutForm } from "@/components/checkout-form";
@@ -21,7 +22,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
-      <PageHeader title="Assinatura" subtitle="Individual, pessoal e intransferível." />
+      <PageHeader icon={<CreditCard />} title="Assinatura" subtitle="Individual, pessoal e intransferível." />
       {sp.motivo === "download" && <Alert tone="warn">Para baixar materiais do seu ano escolar é preciso ter uma assinatura ativa.</Alert>}
       {sub && (
         <Card className="p-6">
