@@ -1,4 +1,7 @@
 # Changelog
+## 0.6.0 — 2026-11-30
+- Relatórios: banco de frases pedagógicas por eixo (toque para adicionar, texto editável), 5 modelos por bimestre, relatório da turma em sequência (até 45 estudantes, navegação e progresso de revisão), abas Observações / Documento.
+
 ## 0.5.0 — 2026-11-30
 - Planejador: "Montar a semana em 1 clique" (distribui materiais autorizados do acervo pelos dias) e 5 modelos prontos.
 - Busca global (materiais autorizados, planejamentos e relatórios).

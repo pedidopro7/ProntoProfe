@@ -15,9 +15,12 @@ export type ReportInputs = {
   interventions?: string;
   nextSteps?: string;
   familyNotes?: string;
+  batch?: string;
+  order?: number;
 };
 
-const SECTIONS: [keyof ReportInputs, string][] = [
+export type TextKey = Exclude<keyof ReportInputs, "batch" | "order">;
+const SECTIONS: [TextKey, string][] = [
   ["context", "Contexto"],
   ["advances", "Avanços observados"],
   ["difficulties", "Aspectos em desenvolvimento"],

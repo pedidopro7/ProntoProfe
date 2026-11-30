@@ -15,7 +15,7 @@ Professores do EF I (1º–5º ano), rede municipal de São Paulo (única rede c
 5. **Download**: exige assinatura ativa (active, trialing válido, past_due dentro da carência, canceled até o fim do período) + ano autorizado; exceto amostras. Limites/hora/dia configuráveis. Cada PDF é gerado no servidor com rodapé de licença (nome abreviado, código PP-xxxxxx, código de download, data) e metadados.
 6. **Preços nunca no código**: tabela `plans` (R$ 39,90 e R$ 49,90 semeados como hipótese), adicional de acúmulo configurável, cupons.
 7. **Fluxo editorial**: rascunho → em produção → aguardando revisão → (aguardando correção) → aprovado → agendado/publicado → arquivado. Só revisor/admin aprova e publica; publicação exige PDF principal.
-8. **Relatórios**: organizador determinístico usando apenas o que o professor escreveu; identificação por iniciais; alerta de termos clínicos; revisão obrigatória antes de imprimir; retenção padrão 2 anos.
+8. **Relatórios**: banco de frases pedagógicas (src/lib/report-phrases.ts, linguagem descritiva, sem diagnósticos), modelos por bimestre e lote da turma (reports.inputs.batch/order); organizador determinístico usando apenas o que o professor escreveu; identificação por iniciais; alerta de termos clínicos; revisão obrigatória antes de imprimir; retenção padrão 2 anos.
 9. **Antiabuso proporcional**: alertas (limite de downloads, muitos materiais distintos/24h, muitos dispositivos/30d, trocas frequentes) para revisão humana; suspensão só manual, fundamentada e contestável.
 
 ## Módulos

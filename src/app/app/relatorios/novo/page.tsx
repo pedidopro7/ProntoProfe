@@ -1,13 +1,44 @@
+import Link from "next/link";
 import { requireTeacher } from "@/lib/session";
 import { Card, PageHeader } from "@/components/ui";
-import { NewReportForm } from "@/components/report-forms";
+import { NewReportForm, ClassBatchForm } from "@/components/report-forms";
+import { REPORT_MODELS } from "@/lib/report-phrases";
+import { cn } from "@/lib/cn";
+import { FileText, User, Users } from "lucide-react";
+
 export const metadata = { title: "Novo relatório" };
-export default async function Page() {
+
+export default async function Page({ searchParams }: { searchParams: Promise<{ modelo?: string; modo?: string }> }) {
+  const sp = await searchParams;
   await requireTeacher();
+  const model = REPORT_MODELS.find((m) => m.id === sp.modelo);
+  const turma = sp.modo === "turma";
+  const href = (p: Record<string, string | undefined>) => `/app/relatorios/novo?${new URLSearchParams(Object.entries({ modelo: sp.modelo, modo: sp.modo, ...p }).filter(([, v]) => v) as [string, string][])}`;
   return (
-    <div className="mx-auto max-w-3xl">
-      <PageHeader title="Novo relatório" subtitle="Escreva em tópicos curtos. Você revisa tudo antes de imprimir." />
-      <Card className="p-5 sm:p-7"><NewReportForm /></Card>
+    <div className="mx-auto max-w-3xl space-y-6">
+      <PageHeader icon={<FileText />} title="Novo relatório" subtitle="Escolha um modelo, toque nas frases que combinam com o que você observou e ajuste. Você revisa tudo antes de imprimir." />
+
+      <div className="grid grid-cols-2 gap-3">
+        {([[false, "Um estudante", "Um relatório por vez", User], [true, "Turma inteira", "Preencha aluno por aluno, em sequência", Users]] as const).map(([t, l, d, Icon]) => (
+          <Link key={l} href={href({ modo: t ? "turma" : undefined })} className={cn("flex items-center gap-3 rounded-2xl border-2 bg-white p-4 transition", turma === t ? "border-orange" : "border-line hover:border-navy-100")}>
+            <span className={cn("grid h-10 w-10 place-items-center rounded-xl", turma === t ? "bg-orange text-white" : "bg-canvas text-navy")}><Icon className="h-5 w-5" /></span>
+            <span><span className="block font-bold text-navy">{l}</span><span className="hidden text-xs text-muted sm:block">{d}</span></span>
+          </Link>
+        ))}
+      </div>
+
+      <section>
+        <p className="mb-2 text-sm font-bold text-navy">Modelo (opcional)</p>
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+          {REPORT_MODELS.map((m) => (
+            <Link key={m.id} href={href({ modelo: model?.id === m.id ? undefined : m.id })} className={cn("shrink-0 rounded-full px-4 py-2 text-sm font-semibold ring-1 transition", model?.id === m.id ? "bg-navy text-white ring-navy" : "bg-white text-navy ring-line hover:ring-orange-100")}>{m.name}</Link>
+          ))}
+        </div>
+      </section>
+
+      <Card className="p-5 sm:p-7">
+        {turma ? <ClassBatchForm key={model?.id} model={model} /> : <NewReportForm key={model?.id} model={model} />}
+      </Card>
     </div>
   );
 }

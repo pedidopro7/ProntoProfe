@@ -231,6 +231,34 @@ await test("Relatório: organizar observações, revisão obrigatória antes de 
   await page.getByText("Lê frases curtas com autonomia.").waitFor();
 });
 
+await test("Relatório: modelo de bimestre + banco de frases", async () => {
+  const { page } = sub;
+  await page.goto("/app/relatorios/novo?modelo=bim1");
+  assert((await page.locator('input[name="period"]').inputValue()) === "1º bimestre", "período do modelo");
+  await page.fill('input[name="studentIdentifier"]', "G.H.I.");
+  await page.locator('label[for="f-advances"]').locator("..").getByRole("button", { name: "Sugestões de frases" }).click();
+  await page.getByRole("button", { name: "lê palavras simples com autonomia" }).click();
+  assert((await page.locator("#f-advances").inputValue()).includes("lê palavras simples com autonomia"), "frase não adicionada");
+  await page.click('button:has-text("Organizar documento")');
+  await page.waitForURL(/\/app\/relatorios\/[0-9a-f-]{36}/);
+  assert((await page.locator('textarea[name="body"]').inputValue()).includes("Lê palavras simples com autonomia."), "frase não entrou no documento");
+});
+
+await test("Relatório da turma: lote em sequência com navegação", async () => {
+  const { page } = sub;
+  await page.goto("/app/relatorios/novo?modo=turma&modelo=bim2");
+  await page.fill('input[name="className"]', "2º B");
+  await page.fill('textarea[name="students"]', "T.A.\nT.B.\nT.C.");
+  await page.click('button:has-text("Começar pelo primeiro estudante")');
+  await page.waitForURL(/aba=observacoes/);
+  await page.getByText("Estudante 1 de 3").waitFor();
+  assert((await page.locator('input[name="studentIdentifier"]').inputValue()) === "T.A.", "ordem do lote");
+  await page.fill("#f-participation", "participa ativamente das atividades propostas");
+  await page.click('button:has-text("Salvar e ir para o próximo")');
+  await page.getByText("Estudante 2 de 3").waitFor();
+  assert((await page.locator('input[name="studentIdentifier"]').inputValue()) === "T.B.", "não avançou para o próximo");
+});
+
 await test("Calendário: visões mês/semana/lista e compromisso pessoal", async () => {
   const { page } = sub;
   await page.goto("/app/calendario?mes=2027-06");
