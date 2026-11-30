@@ -1,0 +1,139 @@
+-- Testes de segurança/regra de negócio executados DIRETAMENTE no banco, simulando usuários reais
+-- (role authenticated/anon + JWT claims). Usa as contas de teste e2e.*@prontoprofe.test e
+-- REINICIA o estado delas no início (séries, assinaturas, solicitações).
+-- Uso: executar no SQL editor/MCP; o resultado é a tabela de asserções.
+create or replace function pg_temp.as_user(p uuid) returns void language plpgsql as $$
+begin
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', p, 'role', 'authenticated')::text, true);
+end $$;
+create or replace function pg_temp.as_anon() returns void language plpgsql as $$
+begin
+  perform set_config('role', 'anon', true);
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+end $$;
+create or replace function pg_temp.as_postgres() returns void language plpgsql as $$
+begin
+  perform set_config('role', 'postgres', true);
+  perform set_config('request.jwt.claims', '', true);
+end $$;
+
+create temp table results (n serial, test text, ok boolean, detail text);
+grant all on results to authenticated, anon; grant usage on sequence results_n_seq to authenticated, anon;
+
+do $$
+declare
+  free uuid := (select id from auth.users where email = 'e2e.gratuito@prontoprofe.test');
+  sub uuid := (select id from auth.users where email = 'e2e.assinante@prontoprofe.test');
+  adm uuid := (select id from auth.users where email = 'e2e.admin@prontoprofe.test');
+  net uuid := (select id from public.networks where slug = 'sme-sp');
+  g1 uuid := (select id from public.grades where code = 'EF1-1');
+  g2 uuid := (select id from public.grades where code = 'EF1-2');
+  g3 uuid := (select id from public.grades where code = 'EF1-3');
+  g4 uuid := (select id from public.grades where code = 'EF1-4');
+  docs uuid[] := (select array_agg(id) from public.legal_documents where is_current);
+  m2 uuid := (select id from public.materials where slug = 'demo-dezenas-e-unidades');
+  m3 uuid := (select id from public.materials where slug = 'demo-diagnostica-matematica-3');
+  mfree uuid := (select id from public.materials where slug = 'demo-caca-palavras-animais');
+  plan uuid := (select id from public.plans where slug = 'mensal-acumulo');
+  n int; b boolean; j jsonb; msg text; req uuid; sub_plan uuid;
+  procedure_ok boolean;
+begin
+  -- limpa estado anterior dos usuários de teste (dentro da transação)
+  delete from public.teacher_grades where user_id in (free, sub);
+  delete from public.grade_change_requests where user_id in (free, sub);
+  delete from public.subscriptions where user_id in (free, sub);
+  delete from public.lesson_plans where user_id in (free, sub);
+  delete from public.reports where user_id in (free, sub);
+  update public.profiles set onboarded_at = null, network_id = null, has_dual_position = false where id in (free, sub);
+
+  -- 1. dois anos sem acúmulo → recusado
+  perform pg_temp.as_user(free);
+  begin perform public.complete_onboarding('Prof Teste', net, array[g2, g4], false, docs); insert into results(test, ok) values ('onboarding: 2 anos sem acúmulo é recusado', false);
+  exception when others then insert into results(test, ok, detail) values ('onboarding: 2 anos sem acúmulo é recusado', true, sqlerrm); end;
+  -- 2. sem aceite dos termos → recusado
+  begin perform public.complete_onboarding('Prof Teste', net, array[g2], false, '{}'); insert into results(test, ok) values ('onboarding: exige aceite de termos', false);
+  exception when others then insert into results(test, ok, detail) values ('onboarding: exige aceite de termos', true, sqlerrm); end;
+  -- 3. onboarding válido (1 ano)
+  perform public.complete_onboarding('Prof Teste', net, array[g2], false, docs);
+  insert into results(test, ok) values ('onboarding: 1 ano (2º) concluído', (select count(*) from public.teacher_grades where user_id = free and active) = 1);
+  -- 4. repetir onboarding → recusado (não permite trocar série por aqui)
+  begin perform public.complete_onboarding('Prof Teste', net, array[g3], false, docs); insert into results(test, ok) values ('onboarding: não pode ser refeito', false);
+  exception when others then insert into results(test, ok, detail) values ('onboarding: não pode ser refeito', true, sqlerrm); end;
+  -- 5. inserir série diretamente → bloqueado por RLS
+  begin insert into public.teacher_grades (user_id, grade_id, slot) values (free, g3, 2); insert into results(test, ok) values ('RLS: professor não insere séries diretamente', false);
+  exception when others then insert into results(test, ok, detail) values ('RLS: professor não insere séries diretamente', true, sqlerrm); end;
+  -- 6. promover-se a admin → bloqueado
+  begin update public.profiles set role = 'admin' where id = free; insert into results(test, ok) values ('Trigger: professor não altera o próprio papel', false);
+  exception when others then insert into results(test, ok, detail) values ('Trigger: professor não altera o próprio papel', true, sqlerrm); end;
+  -- 7. catálogo: vê 2º ano + amostras grátis, não vê 3º
+  insert into results(test, ok, detail) values ('Catálogo: vê material do 2º ano', exists (select 1 from public.materials where id = m2), null);
+  insert into results(test, ok) values ('Catálogo: NÃO vê material do 3º ano', not exists (select 1 from public.materials where id = m3));
+  insert into results(test, ok) values ('Catálogo: vê amostra grátis de outro ano', exists (select 1 from public.materials where id = mfree));
+  -- 8. caminhos de arquivos não são expostos
+  insert into results(test, ok) values ('RLS: professor não lê material_files (caminhos)', (select count(*) from public.material_files) = 0);
+  -- 9. download sem assinatura → bloqueado
+  begin j := public.register_download(m2, 'main'); insert into results(test, ok) values ('Download: sem assinatura é bloqueado', false);
+  exception when others then insert into results(test, ok, detail) values ('Download: sem assinatura é bloqueado', sqlerrm = 'ASSINATURA_NECESSARIA', sqlerrm); end;
+  -- 10. amostra grátis → permitido e registrado com código
+  j := public.register_download(mfree, 'main');
+  insert into results(test, ok, detail) values ('Download: amostra grátis liberada e registrada', j->>'code' like 'D-____-____' and exists (select 1 from public.downloads where code = j->>'code'), j->>'code');
+  -- 11. download de série não autorizada (manipulando o id) → bloqueado
+  begin j := public.register_download(m3, 'main'); insert into results(test, ok) values ('Download: série não autorizada bloqueada', false);
+  exception when others then insert into results(test, ok, detail) values ('Download: série não autorizada bloqueada', true, sqlerrm); end;
+  -- 12. favoritar material não autorizado → bloqueado
+  begin insert into public.favorites (user_id, material_id) values (free, m3); insert into results(test, ok) values ('Favoritos: não contorna restrição de série', false);
+  exception when others then insert into results(test, ok, detail) values ('Favoritos: não contorna restrição de série', true, sqlerrm); end;
+  -- 13. funções administrativas → negadas
+  begin perform public.admin_metrics(); insert into results(test, ok) values ('Admin: métricas negadas a professor', false);
+  exception when others then insert into results(test, ok, detail) values ('Admin: métricas negadas a professor', true, sqlerrm); end;
+  begin perform public.set_material_status(m2, 'archived'); insert into results(test, ok) values ('Admin: professor não altera status editorial', false);
+  exception when others then insert into results(test, ok, detail) values ('Admin: professor não altera status editorial', true, sqlerrm); end;
+  -- 14. não vaza assinatura de terceiros
+  perform pg_temp.as_postgres();
+  insert into public.subscriptions (user_id, plan_id, status, price_cents, current_period_start, current_period_end) values (sub, plan, 'active', 4990, now(), now() + interval '30 days');
+  perform pg_temp.as_user(free);
+  insert into results(test, ok) values ('Privacidade: has_active_subscription(outro usuário) não vaza', public.has_active_subscription(sub) = false);
+  insert into results(test, ok) values ('RLS: professor não vê assinaturas de outros', (select count(*) from public.subscriptions where user_id = sub) = 0);
+
+  -- 15. professor assinante com acúmulo (2º + 4º)
+  perform pg_temp.as_user(sub);
+  perform public.complete_onboarding('Prof Assinante', net, array[g2, g4], true, docs);
+  insert into results(test, ok) values ('Acúmulo: dois anos autorizados', (select count(*) from public.teacher_grades where user_id = sub and active) = 2);
+  j := public.register_download(m2, 'main_bw');
+  insert into results(test, ok) values ('Download: assinante baixa versão P&B do seu ano', j->>'license_code' like 'PP-%');
+  begin j := public.register_download(m3, 'answer_key'); insert into results(test, ok) values ('Download: assinante não baixa gabarito de série não autorizada', false);
+  exception when others then insert into results(test, ok, detail) values ('Download: assinante não baixa gabarito de série não autorizada', true, sqlerrm); end;
+  insert into public.lesson_plans (user_id, plan_type, title) values (sub, 'weekly', 'Plano privado');
+  insert into public.reports (user_id, report_type, title, body) values (sub, 'bimestral', 'Relatório privado', 'x');
+  perform pg_temp.as_user(free);
+  insert into results(test, ok) values ('Isolamento: planejamentos de outro professor invisíveis', (select count(*) from public.lesson_plans where user_id = sub) = 0);
+  insert into results(test, ok) values ('Isolamento: relatórios de outro professor invisíveis', (select count(*) from public.reports where user_id = sub) = 0);
+  update public.reports set body = 'hack' where user_id = sub; get diagnostics n = row_count;
+  insert into results(test, ok) values ('Isolamento: não altera relatório de outro professor', n = 0);
+
+  -- 16. alteração de série durante o ano (nov) → pendente; 2ª solicitação bloqueada
+  select id into req from public.request_grade_change(array[g3], false, 'Nova atribuição');
+  insert into results(test, ok) values ('Série: troca no meio do ano fica pendente', (select status from public.grade_change_requests where id = req) = 'pending'
+     and (select array_agg(grade_id) from public.teacher_grades where user_id = free and active) = array[g2]);
+  begin perform public.request_grade_change(array[g4], false, 'outra'); insert into results(test, ok) values ('Série: não permite solicitações simultâneas', false);
+  exception when others then insert into results(test, ok, detail) values ('Série: não permite solicitações simultâneas', true, sqlerrm); end;
+  begin perform public.review_grade_change(req, true, null); insert into results(test, ok) values ('Série: professor não aprova a própria solicitação', false);
+  exception when others then insert into results(test, ok, detail) values ('Série: professor não aprova a própria solicitação', true, sqlerrm); end;
+  -- 17. admin aprova
+  perform pg_temp.as_user(adm);
+  perform public.review_grade_change(req, true, 'ok');
+  insert into results(test, ok) values ('Série: admin aprova e acesso muda (2º → 3º)', (select array_agg(grade_id) from public.teacher_grades where user_id = free and active) = array[g3]);
+  insert into results(test, ok) values ('Admin: métricas disponíveis', (public.admin_metrics()->>'total_users') is not null);
+  perform pg_temp.as_user(free);
+  insert into results(test, ok) values ('Série: material do 2º deixa de ser visível após troca', not exists (select 1 from public.materials where id = m2));
+
+  -- 18. anônimo
+  perform pg_temp.as_anon();
+  insert into results(test, ok) values ('Anônimo: vê somente amostras grátis', (select bool_and(is_free_sample) from public.materials) and exists (select 1 from public.materials));
+  insert into results(test, ok) values ('Anônimo: não lê perfis', (select count(*) from public.profiles) = 0);
+
+  perform pg_temp.as_postgres();
+end $$;
+
+select n, ok, test, detail from results order by n;

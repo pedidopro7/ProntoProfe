@@ -1,0 +1,22 @@
+# Banco de dados (Supabase `PRONTOPROFE`, ref `vllcgvjkzpttxypbvjhi`, sa-east-1)
+
+Migrations (aplicadas, em ordem): `..01_core_schema`, `..02_functions_rls`, `..03_seed_base`, `..04_harden_functions`, `..05_register_download`, `..06_seed_demo_materials`.
+
+## Entidades
+- Configuração: `app_settings` (billing, catalog, grade_change, downloads, watermark).
+- Currículo: `networks`, `grades`, `subjects`, `grade_subjects` (flag `confirmed_by_official_doc`), `curriculum_documents`, `curriculum_versions`, `learning_objectives` (flag `verified`; **nenhum código pré-cadastrado**).
+- Pessoas: `profiles` (role teacher/editor/reviewer/admin, `license_code`), `teacher_grades` (slot 1/2, histórico), `grade_change_requests`, `user_devices`, `consents`, `legal_documents`.
+- Comercial: `plans`, `coupons`, `subscriptions`, `payments`, `webhook_events` (único por provedor+evento).
+- Conteúdo: `materials` (kind, status editorial, versão, busca full-text pt), `material_files` (versões, `is_current`), `material_objectives`, `material_status_history`.
+- Uso: `downloads` (código único), `favorites`, `collections`, `collection_items`, `lesson_plans`, `reports`, `calendar_events`, `personal_events`, `notifications`, `notification_reads`, `support_tickets`, `abuse_alerts`, `audit_logs`, `rate_limits`.
+
+## Funções principais
+`has_active_subscription`, `has_grade`, `can_download_grade` (parâmetro de usuário forçado a `auth.uid()` para clientes via `effective_user`), `material_visible`, `complete_onboarding`, `request_grade_change`, `review_grade_change` (admin), `apply_grades` (interna), `set_material_status`, `publish_due_materials` (service), `register_download`, `admin_metrics` (staff), `handle_new_user` (gatilho), `guard_profile_update` (impede alterar papel/licença/rede/séries/suspensão).
+
+## RLS (resumo)
+Catálogo curricular e planos públicos: leitura livre; escrita admin/staff. Dados pessoais (perfis, planejamentos, relatórios, favoritos, coleções, downloads, compromissos, consentimentos, dispositivos): somente o dono (+ staff leitura onde necessário). `teacher_grades`: sem escrita pelo cliente. `material_files`: só staff (caminhos nunca chegam ao professor). Assinaturas/pagamentos: leitura própria; escrita só service role. `rate_limits`: sem políticas.
+
+## Promover um administrador
+```sql
+update public.profiles set role = 'admin' where id = (select id from auth.users where email = 'SEU_EMAIL');
+```

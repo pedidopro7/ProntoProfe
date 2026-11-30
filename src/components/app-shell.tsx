@@ -93,7 +93,7 @@ export function AppShell({ children, name, grades, unread, isStaff }: {
       <nav className="no-print safe-bottom fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-white lg:hidden" aria-label="Atalhos">
         {MOBILE.map((i) => (
           <Link key={i.href} href={i.href} className={cn("flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold", isActive(path, i.href) ? "text-orange" : "text-muted")}>
-            <i.icon className="h-5 w-5" />{i.label.replace("Minha ", "")}
+            <i.icon className="h-5 w-5" />{i.label.replace("Minha b", "B")}
           </Link>
         ))}
       </nav>

@@ -1,0 +1,338 @@
+// Testes end-to-end reais (navegador + Supabase de homologação).
+// Pré-requisitos: app rodando (BASE_URL, padrão http://localhost:3000) e .env.test.local com as contas e2e.
+// Uso: npm run e2e   (ou BASE_URL=https://... node tests/e2e/run.mjs)
+import { createRequire } from "module";
+import { readFileSync, mkdirSync } from "fs";
+const require = createRequire(import.meta.url);
+const { chromium, devices } = require("playwright");
+const { PDFDocument } = require("pdf-lib");
+
+const env = Object.fromEntries(readFileSync(".env.test.local", "utf8").split("\n").filter(Boolean).map((l) => l.split(/=(.*)/s).slice(0, 2)));
+const BASE = process.env.BASE_URL || "http://localhost:3000";
+const SHOTS = process.env.SHOTS_DIR || "tests/e2e/screenshots";
+mkdirSync(SHOTS, { recursive: true });
+
+const results = [];
+async function test(name, fn) {
+  const t = Date.now();
+  try { await fn(); results.push({ name, ok: true, ms: Date.now() - t }); console.log("✓", name); }
+  catch (e) { results.push({ name, ok: false, error: String(e?.message ?? e).slice(0, 300) }); console.log("✗", name, "\n   ", String(e?.message ?? e).slice(0, 300)); }
+}
+const assert = (c, m) => { if (!c) throw new Error(m); };
+
+const browser = await chromium.launch();
+async function login(email, password, viewport) {
+  const ctx = await browser.newContext({ ...(viewport ?? {}), acceptDownloads: true, baseURL: BASE });
+  const page = await ctx.newPage();
+  await page.goto("/entrar");
+  await page.fill('input[name="email"]', email);
+  await page.fill('input[name="password"]', password);
+  await Promise.all([page.waitForURL(/\/app/, { timeout: 20000 }), page.click('button:has-text("Entrar")')]);
+  return { ctx, page };
+}
+
+// ---------- Público ----------
+await test("Landing: carrega com headline, planos do banco e FAQ", async () => {
+  const ctx = await browser.newContext({ baseURL: BASE }); const page = await ctx.newPage();
+  const res = await page.goto("/");
+  assert(res.status() === 200, "status " + res.status());
+  await page.getByRole("heading", { name: /Sua aula pronta/ }).waitFor();
+  assert(await page.getByText("R$ 39,90").count() > 0, "preço do plano não exibido");
+  assert(await page.getByText(/não é uma plataforma oficial/i).count() > 0, "aviso de independência ausente");
+  for (const [w, name] of [[1440, "desktop"], [820, "tablet"], [390, "mobile"]]) {
+    await page.setViewportSize({ width: w, height: 900 });
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    assert(!overflow, `scroll horizontal em ${name}`);
+    await page.waitForTimeout(600); await page.screenshot({ path: `${SHOTS}/landing-${name}.png`, fullPage: false });
+  }
+  await ctx.close();
+});
+
+await test("SEO/PWA: manifest, robots, sitemap, service worker, OG", async () => {
+  const ctx = await browser.newContext({ baseURL: BASE }); const page = await ctx.newPage();
+  const m = await (await page.request.get("/manifest.webmanifest")).json();
+  assert(m.display === "standalone" && m.icons.length >= 4, "manifest incompleto");
+  assert((await page.request.get("/sw.js")).ok(), "sw.js");
+  assert((await (await page.request.get("/robots.txt")).text()).includes("Disallow: /app"), "robots");
+  assert((await page.request.get("/sitemap.xml")).ok(), "sitemap");
+  await page.goto("/");
+  assert(await page.locator('meta[property="og:image"]').count() === 1, "og:image");
+  await ctx.close();
+});
+
+await test("Amostras públicas listam apenas materiais gratuitos", async () => {
+  const ctx = await browser.newContext({ baseURL: BASE }); const page = await ctx.newPage();
+  await page.goto("/amostras");
+  await page.getByText("Caça-palavras: animais").waitFor();
+  assert(await page.getByText("Dezenas e unidades").count() === 0, "material pago exposto");
+  await ctx.close();
+});
+
+await test("Rotas protegidas redirecionam visitante para login", async () => {
+  const ctx = await browser.newContext({ baseURL: BASE }); const page = await ctx.newPage();
+  for (const p of ["/app", "/admin", "/app/planejador"]) { await page.goto(p); assert(page.url().includes("/entrar"), p + " não redirecionou"); }
+  const r = await page.request.get("/api/download/00000000-0000-0000-0000-000000000000", { maxRedirects: 0 });
+  assert([302, 307, 308].includes(r.status()), "download anônimo deveria redirecionar: " + r.status());
+  await ctx.close();
+});
+
+await test("Login inválido mostra erro amigável", async () => {
+  const ctx = await browser.newContext({ baseURL: BASE }); const page = await ctx.newPage();
+  await page.goto("/entrar");
+  await page.fill('input[name="email"]', env.E2E_FREE_EMAIL); await page.fill('input[name="password"]', "senha-errada-123");
+  await page.click('button:has-text("Entrar")');
+  await page.getByText("E-mail ou senha incorretos.").waitFor();
+  await ctx.close();
+});
+
+await test("Cadastro: validação de senha fraca no servidor", async () => {
+  const ctx = await browser.newContext({ baseURL: BASE }); const page = await ctx.newPage();
+  await page.goto("/cadastrar");
+  await page.fill('input[name="name"]', "Teste"); await page.fill('input[name="email"]', "nao-enviar@prontoprofe.test");
+  await page.fill('input[name="password"]', "abcdefgh"); await page.check('input[name="accept"]');
+  await page.click('button:has-text("Criar conta")');
+  await page.getByText(/Use números na senha/).waitFor();
+  await ctx.close();
+});
+
+// ---------- Professor assinante (2º + 4º, acúmulo) ----------
+const sub = await login(env.E2E_SUB_EMAIL, env.E2E_SUB_PASSWORD, { viewport: { width: 1366, height: 900 } });
+let m2Url, m3Id;
+await test("Dashboard: saudação, seletor de dois anos e atalhos", async () => {
+  const { page } = sub;
+  await page.goto("/app");
+  await page.getByText("Prof").first().waitFor();
+  assert(await page.getByRole("link", { name: "2º ano" }).count() > 0 && await page.getByRole("link", { name: "4º ano" }).count() > 0, "seletor de anos ausente");
+  await page.waitForTimeout(600); await page.screenshot({ path: `${SHOTS}/dashboard-desktop.png` });
+});
+
+await test("Atividades: catálogo do 2º ano, filtro por disciplina e busca", async () => {
+  const { page } = sub;
+  await page.goto("/app/atividades");
+  await page.getByText("Dezenas e unidades").waitFor();
+  await page.goto("/app/atividades?disciplina=matematica");
+  assert(await page.getByText("Leitura: A formiga e o vento").count() === 0, "filtro de disciplina falhou");
+  await page.goto("/app/atividades?q=fábula");
+  await page.getByText("Leitura: A formiga e o vento").waitFor();
+  await page.goto("/app/atividades");
+  await page.getByText("Dezenas e unidades").click();
+  await page.waitForURL(/\/app\/material\//);
+  m2Url = page.url();
+});
+
+await test("Download personalizado: PDF com licença e código no metadado", async () => {
+  const { page } = sub;
+  await page.goto(m2Url);
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByText("Baixar PDF").click()]);
+  const path = await dl.path();
+  const pdf = await PDFDocument.load(readFileSync(path));
+  assert(/Licença PP-\d{6} · D-\w{4}-\w{4}/.test(pdf.getSubject() ?? ""), "metadado de licença ausente: " + pdf.getSubject());
+  assert(dl.suggestedFilename().startsWith("prontoprofe-"), "nome do arquivo");
+  const [bw] = await Promise.all([page.waitForEvent("download"), page.getByText("Versão econômica").click()]);
+  assert(bw.suggestedFilename().endsWith("-pb.pdf"), "P&B");
+});
+
+await test("Favoritar e criar pasta na biblioteca", async () => {
+  const { page } = sub;
+  await page.goto("/app/biblioteca?aba=pastas");
+  await page.fill('input[name="name"]', "Projeto E2E");
+  await page.click('button:has-text("Criar")');
+  await page.getByText("Projeto E2E").first().waitFor();
+  await page.goto(m2Url);
+  const fav = page.getByRole("button", { name: /Favoritar|Favorito/ });
+  if ((await fav.textContent()).includes("Favoritar")) await fav.click();
+  await page.getByRole("button", { name: "Favorito" }).waitFor();
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await page.waitForTimeout(800);
+  await page.goto("/app/biblioteca?aba=favoritos");
+  await page.getByText("Dezenas e unidades").waitFor();
+  await page.goto("/app/biblioteca?aba=historico");
+  await page.getByText(/código D-/).first().waitFor();
+});
+
+await test("Acesso direto a material de série não autorizada é negado", async () => {
+  const { page } = sub;
+  // id do material do 3º ano obtido pela conta admin abaixo; aqui testamos por URL inexistente/negada
+  const r = await page.goto("/app/material/00000000-0000-0000-0000-000000000000");
+  assert(r.status() === 404, "esperado 404, veio " + r.status());
+});
+
+await test("Planejador: criar, ver sugestões do acervo, imprimir e duplicar", async () => {
+  const { page } = sub;
+  await page.goto("/app/planejador/novo?tema=numeração");
+  await page.fill('input[name="title"]', "E2E Semana numeração");
+  await page.fill('textarea[name="content"]', "Dezenas e unidades com material dourado");
+  const sugg = page.locator('input[name="linked_material_ids"]');
+  if (await sugg.count()) await sugg.first().check();
+  await page.click('button:has-text("Salvar planejamento")');
+  await page.waitForURL(/\/app\/planejador\/[0-9a-f-]{36}\?salvo=1/);
+  await page.getByText("Planejamento salvo.").waitFor();
+  await page.click('a:has-text("Imprimir / PDF")');
+  await page.getByText("E2E Semana numeração").waitFor();
+  await page.goto("/app/planejador?ver=calendario");
+  await page.goto("/app/planejador");
+  await page.getByText("E2E Semana numeração").first().waitFor();
+});
+
+await test("Relatório: organizar observações, revisão obrigatória antes de imprimir", async () => {
+  const { page } = sub;
+  await page.goto("/app/relatorios/novo");
+  await page.fill('input[name="studentIdentifier"]', "A.B.C.");
+  await page.fill('input[name="period"]', "4º bimestre");
+  await page.fill('textarea[name="advances"]', "lê frases curtas com autonomia; participa das rodas de leitura");
+  await page.click('button:has-text("Organizar documento")');
+  await page.waitForURL(/\/app\/relatorios\/[0-9a-f-]{36}/);
+  const id = page.url().split("/").pop().split("?")[0];
+  assert(await page.getByText("Revise para exportar").count() === 1, "deveria exigir revisão");
+  await page.goto(`/app/relatorios/${id}/imprimir`);
+  assert(!page.url().includes("imprimir"), "impressão liberada sem revisão");
+  await page.check('input[name="reviewed"]');
+  await page.click('button:has-text("Salvar")');
+  await page.getByText(/marcado como revisado/).waitFor();
+  await page.goto(`/app/relatorios/${id}/imprimir`);
+  await page.getByText("Lê frases curtas com autonomia.").waitFor();
+});
+
+await test("Calendário: visões mês/semana/lista e compromisso pessoal", async () => {
+  const { page } = sub;
+  await page.goto("/app/calendario?mes=2027-06");
+  await page.getByText("Dia Mundial do Meio Ambiente").first().click();
+  await page.getByText("Materiais relacionados").waitFor();
+  await page.goto("/app/calendario?ver=lista&mes=2027-06");
+  await page.goto("/app/calendario?ver=semana");
+  await page.fill('aside input[name="title"], input[name="title"]', "E2E Reunião pedagógica");
+  await page.click('button:has-text("Adicionar")');
+  await page.goto("/app/calendario?ver=lista");
+  await page.getByText("E2E Reunião pedagógica").first().waitFor();
+});
+
+await test("Perfil: dados, séries, sessões e exportação LGPD", async () => {
+  const { page } = sub;
+  await page.goto("/app/perfil");
+  await page.getByText(/Licença individual PP-/).waitFor();
+  const r = await page.request.get("/api/conta/exportar");
+  const j = await r.json();
+  assert(j.account?.email === env.E2E_SUB_EMAIL && Array.isArray(j.downloads), "exportação incompleta");
+});
+
+await test("Assinatura: mostra status ativo e histórico", async () => {
+  const { page } = sub;
+  await page.goto("/app/assinatura");
+  await page.getByText("Ativa").first().waitFor();
+});
+
+await test("Admin bloqueado para professor", async () => {
+  const { page } = sub;
+  await page.goto("/admin");
+  assert(page.url().endsWith("/app"), "professor acessou o admin: " + page.url());
+});
+
+await test("Mobile: navegação inferior e sem scroll horizontal", async () => {
+  const ctx = await browser.newContext({ ...devices["iPhone 13"], baseURL: BASE, storageState: await sub.ctx.storageState() });
+  const page = await ctx.newPage();
+  for (const p of ["/app", "/app/atividades", "/app/planejador", "/app/biblioteca", "/app/calendario"]) {
+    await page.goto(p);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    assert(!overflow, "scroll horizontal em " + p);
+  }
+  await page.goto("/app");
+  await page.getByRole("navigation", { name: "Atalhos" }).waitFor();
+  await page.waitForTimeout(600); await page.screenshot({ path: `${SHOTS}/dashboard-mobile.png` });
+  await page.goto(m2Url); await page.waitForTimeout(600); await page.screenshot({ path: `${SHOTS}/material-mobile.png` });
+  await ctx.close();
+});
+
+// ---------- Professor sem assinatura (3º ano) ----------
+const free = await login(env.E2E_FREE_EMAIL, env.E2E_FREE_PASSWORD, { viewport: { width: 1280, height: 860 } });
+await test("Sem assinatura: vê seu ano, CTA de assinatura e bloqueio de download", async () => {
+  const { page } = free;
+  await page.goto("/app");
+  await page.getByText(/Assine para baixar/).waitFor();
+  await page.goto("/app/avaliacoes");
+  await page.getByText("Avaliação diagnóstica de Matemática").click();
+  await page.waitForURL(/\/app\/material\//);
+  m3Id = page.url().split("/").pop();
+  await page.getByText("Assine para baixar este material.").waitFor();
+  const r = await page.request.get(`/api/download/${m3Id}`, { maxRedirects: 0 });
+  assert([303, 307].includes(r.status()) && (r.headers().location ?? "").includes("/app/assinatura"), "download sem assinatura não foi bloqueado: " + r.status());
+});
+
+await test("Sem assinatura: amostra grátis pode ser baixada", async () => {
+  const { page } = free;
+  await page.goto("/app/jogos");
+  // amostra de outro ano não aparece no catálogo do ano, mas é acessível pela página de amostras
+  await page.goto("/amostras");
+  await page.getByText("Caça-palavras: animais").waitFor();
+  const href = await page.locator('a:has-text("Baixar amostra")').first().getAttribute("href");
+  const id = decodeURIComponent(href).split("/").pop();
+  const r = await page.request.get(`/api/download/${id}`);
+  assert(r.status() === 200 && r.headers()["content-type"] === "application/pdf", "amostra: " + r.status());
+  assert((r.headers()["cache-control"] ?? "").includes("no-store"), "PDF não deveria ser cacheado");
+});
+
+await test("Assinante não baixa material de série não autorizada (manipulação de URL)", async () => {
+  const r = await sub.page.request.get(`/api/download/${m3Id}?arquivo=answer_key`, { maxRedirects: 0 });
+  assert(r.status() === 403, "esperado 403, veio " + r.status());
+  const r2 = await sub.page.request.get(`/api/download/${m3Id}?arquivo=../../etc/passwd`, { maxRedirects: 0 });
+  assert(r2.status() >= 400, "papel de arquivo inválido aceito");
+});
+
+await test("Checkout em homologação não simula pagamento", async () => {
+  const { page } = free;
+  await page.goto("/app/assinatura");
+  await page.fill('input[name="cpf"]', "529.982.247-25");
+  await page.click('button:has-text("Continuar para pagamento")');
+  await page.getByText(/homologação|gateway|Plano indisponível|já possui/).first().waitFor({ timeout: 20000 });
+});
+
+await test("Webhook sem token é rejeitado", async () => {
+  const r = await free.page.request.post("/api/webhooks/asaas", { data: { event: "PAYMENT_CONFIRMED" } });
+  assert([401, 503].includes(r.status()), "webhook aceito sem token: " + r.status());
+});
+
+// ---------- Administrador ----------
+const adm = await login(env.E2E_ADMIN_EMAIL, env.E2E_ADMIN_PASSWORD, { viewport: { width: 1440, height: 900 } });
+await test("Admin: painel e todas as seções carregam", async () => {
+  const { page } = adm;
+  for (const p of ["/admin", "/admin/materiais", "/admin/materiais/novo", "/admin/materiais/lote", "/admin/professores", "/admin/solicitacoes", "/admin/alertas", "/admin/financeiro", "/admin/planos", "/admin/suporte", "/admin/calendario", "/admin/curriculo", "/admin/notificacoes", "/admin/configuracoes", "/admin/auditoria"]) {
+    const r = await page.goto(p);
+    assert(r.status() === 200, `${p} → ${r.status()}`);
+    assert(await page.getByText(/Application error|Erro ao carregar/).count() === 0, "erro em " + p);
+  }
+  await page.goto("/admin"); await page.waitForTimeout(600); await page.screenshot({ path: `${SHOTS}/admin-dashboard.png` });
+});
+
+await test("Admin: criar rascunho, bloquear publicação sem PDF e arquivar", async () => {
+  const { page } = adm;
+  await page.goto("/admin/materiais/novo");
+  await page.fill('input[name="title"]', "E2E Material rascunho");
+  await page.click('button:has-text("Criar rascunho")');
+  await page.waitForURL(/\/admin\/materiais\/[0-9a-f-]{36}\?criado=1/);
+  // rascunho → aguardando revisão → aprovado → tentar publicar sem PDF
+  for (const s of ["awaiting_review", "approved"]) {
+    await page.selectOption('select[name="status"]', s);
+    await page.click('button:has-text("Atualizar status")');
+    await page.waitForURL(/ok=status/);
+  }
+  await page.selectOption('select[name="status"]', "published");
+  await page.click('button:has-text("Atualizar status")');
+  await page.getByText("Envie o PDF principal antes de publicar.").waitFor();
+  await page.selectOption('select[name="status"]', "awaiting_fix");
+  await page.click('button:has-text("Atualizar status")');
+  await page.waitForURL(/ok=status/);
+  await page.waitForTimeout(600); await page.screenshot({ path: `${SHOTS}/admin-material.png` });
+});
+
+await test("Admin: professor gratuito visível com histórico de série", async () => {
+  const { page } = adm;
+  await page.goto("/admin/professores?q=Prof%20Teste");
+  await page.getByText(/E2E Professor Gratuito|Prof Teste/).first().click();
+  await page.getByText("Anos autorizados (histórico)").waitFor();
+  await page.getByText("revogado").first().waitFor();
+});
+
+await browser.close();
+const failed = results.filter((r) => !r.ok);
+console.log(`\n${results.length - failed.length}/${results.length} testes E2E passaram.`);
+import("fs").then(({ writeFileSync }) => writeFileSync("tests/e2e/last-run.json", JSON.stringify({ base: BASE, at: new Date().toISOString(), results }, null, 2)));
+process.exitCode = failed.length ? 1 : 0;
