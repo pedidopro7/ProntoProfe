@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cn } from "@/lib/cn";
 import type { ComponentProps, ReactNode } from "react";
+import { EmptyIllustration } from "@/components/illustrations";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger" | "navy";
 const variants: Record<Variant, string> = {
@@ -13,7 +14,7 @@ const variants: Record<Variant, string> = {
 const sizes = { sm: "h-9 px-3 text-sm", md: "h-11 px-5 text-[15px]", lg: "h-13 px-7 text-base" };
 
 export function buttonClass(variant: Variant = "primary", size: keyof typeof sizes = "md", extra?: string) {
-  return cn("inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors disabled:opacity-50 disabled:pointer-events-none select-none", variants[variant], sizes[size], extra);
+  return cn("inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition active:scale-[.98] disabled:opacity-50 disabled:pointer-events-none select-none", variants[variant], sizes[size], extra);
 }
 
 export function Button({ variant = "primary", size = "md", className, ...p }: ComponentProps<"button"> & { variant?: Variant; size?: keyof typeof sizes }) {
@@ -72,6 +73,7 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
 export function EmptyState({ title, text, action }: { title: string; text?: ReactNode; action?: ReactNode }) {
   return (
     <div className="rounded-2xl border border-dashed border-navy-100 bg-white px-6 py-12 text-center">
+      <EmptyIllustration className="mx-auto mb-3 h-24 w-24" />
       <p className="font-display text-lg font-bold text-navy">{title}</p>
       {text && <p className="mx-auto mt-1 max-w-md text-sm text-muted">{text}</p>}
       {action && <div className="mt-5">{action}</div>}

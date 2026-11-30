@@ -1,4 +1,8 @@
 # Changelog
+## 0.2.0 — 2026-11-30
+- Visual premium: ilustrações próprias (SVG), capas reais dos PDFs, landing com vitrine e linha do tempo, painel inicial redesenhado, página do material com pré-visualização, microinterações e carregamento.
+- Next.js 15.5.29 (correção de segurança que bloqueava o deploy).
+
 ## 0.1.0 — 2026-11-30
 - Fundação completa: schema, RLS, funções de negócio, seed, materiais demonstrativos.
 - Landing, auth, onboarding, área do professor, ferramentas pedagógicas, admin.

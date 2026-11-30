@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/site/chrome";
 import { ButtonLink } from "@/components/ui";
+import { HeroIllustration } from "@/components/illustrations";
+import { PaperPreview } from "@/components/paper-preview";
 import { createClient } from "@/lib/supabase/server";
 import { brl } from "@/lib/format";
 import {
@@ -32,7 +34,8 @@ export default async function Home() {
       <main>
         {/* HERO */}
         <section className="relative overflow-hidden bg-gradient-to-b from-orange-soft/70 to-white">
-          <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-12 md:grid-cols-[1.05fr_1fr] md:pb-24 md:pt-20">
+          <div className="pointer-events-none absolute inset-0 opacity-[.35] [background-image:radial-gradient(#FFB980_1px,transparent_1px)] [background-size:22px_22px] [mask-image:linear-gradient(to_bottom,black,transparent_70%)]" aria-hidden />
+          <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-12 md:grid-cols-[1.05fr_1fr] md:pb-24 md:pt-20">
             <div className="fade-in">
               <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-bold text-navy shadow-sm ring-1 ring-line">
                 <span className="h-2 w-2 rounded-full bg-orange" /> Ensino Fundamental I · Rede municipal de São Paulo
@@ -77,6 +80,8 @@ export default async function Home() {
             })}
           </div>
         </section>
+
+        <WeekTimeline />
 
         {/* ANTES E DEPOIS */}
         <section className="bg-navy py-16 text-white md:py-24">
@@ -130,6 +135,8 @@ export default async function Home() {
           </div>
         </section>
 
+        <Showcase />
+
         {/* COMO FUNCIONA */}
         <section id="como-funciona" className="scroll-mt-20 bg-orange-soft/60 py-16 md:py-24">
           <div className="mx-auto max-w-6xl px-4">
@@ -155,7 +162,7 @@ export default async function Home() {
         <section className="mx-auto max-w-6xl px-4 py-16 md:py-24">
           <div className="grid gap-10 md:grid-cols-2 md:items-center">
             <div>
-              <h2 className="text-3xl font-black text-navy md:text-4xl">Seu tempo também importa.</h2>
+              <h2 className="text-3xl font-black text-navy md:text-4xl">Feito para valorizar o professor.</h2>
               <p className="mt-4 text-lg text-muted">O ProntoProfe não substitui o seu conhecimento — ele cuida do trabalho repetitivo para que você possa se concentrar no que realmente importa: seus alunos, e a sua vida fora da escola.</p>
               <ButtonLink href="/cadastrar" className="mt-7">Começar agora</ButtonLink>
             </div>
@@ -242,38 +249,84 @@ export default async function Home() {
   );
 }
 
-/** Demonstração estilizada da plataforma (representa a interface real, sem dados fictícios de uso). */
+/** Composição do hero: ilustração da marca + folhas reais do acervo demonstrativo. */
 function ProductPreview() {
-  const subjects = [["Língua Portuguesa", "bg-navy"], ["Matemática", "bg-orange"], ["Ciências", "bg-emerald-600"], ["História", "bg-amber-700"]];
   return (
-    <div className="relative mx-auto w-full max-w-md md:max-w-none" aria-label="Demonstração da área do professor">
-      <div className="absolute -right-10 -top-10 h-64 w-64 rounded-full bg-orange/15 blur-3xl" aria-hidden />
-      <div className="relative rounded-[28px] border border-line bg-white p-5 shadow-[0_30px_80px_-20px_rgb(11_45_91/0.35)]">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold text-muted">Boa tarde,</p>
-            <p className="font-display text-lg font-extrabold text-navy">Professora 👋</p>
-          </div>
-          <span className="rounded-full bg-navy-50 px-3 py-1 text-xs font-bold text-navy">2º ano</span>
-        </div>
-        <p className="mt-5 text-xs font-bold uppercase tracking-wider text-muted">Disciplinas</p>
-        <div className="mt-2 grid grid-cols-2 gap-2">
-          {subjects.map(([s, c]) => (
-            <div key={s} className="flex items-center gap-2 rounded-xl border border-line p-3 text-sm font-semibold text-navy">
-              <span className={`h-2.5 w-2.5 rounded-full ${c}`} />{s}
-            </div>
-          ))}
-        </div>
-        <p className="mt-5 text-xs font-bold uppercase tracking-wider text-muted">Novos este mês</p>
-        <div className="mt-2 space-y-2">
-          {[["Leitura e interpretação: fábulas", "Atividade · 3 páginas"], ["Sistema de numeração: dezenas", "Atividade · 2 páginas"], ["Caça-palavras: animais", "Jogo · 1 página"]].map(([t, m]) => (
-            <div key={t} className="flex items-center justify-between rounded-xl bg-canvas p-3">
-              <div><p className="text-sm font-bold text-navy">{t}</p><p className="text-xs text-muted">{m}</p></div>
-              <span className="grid h-8 w-8 place-items-center rounded-lg bg-orange text-white"><Download className="h-4 w-4" /></span>
-            </div>
-          ))}
-        </div>
+    <div className="relative mx-auto w-full max-w-lg" aria-hidden>
+      <HeroIllustration className="w-full drop-shadow-sm" />
+      <div className="absolute -left-2 bottom-4 w-28 -rotate-6 rounded-xl bg-white p-1.5 shadow-[0_20px_40px_-16px_rgb(11_45_91/.45)] transition hover:rotate-0 sm:w-32">
+        <PaperPreview cover="/previews/demo-dezenas-e-unidades.webp" title="Dezenas e unidades" priority />
+      </div>
+      <div className="absolute -right-1 top-6 w-24 rotate-6 rounded-xl bg-white p-1.5 shadow-[0_20px_40px_-16px_rgb(11_45_91/.45)] sm:w-28">
+        <PaperPreview cover="/previews/demo-caca-palavras-animais.webp" title="Caça-palavras" />
+      </div>
+      <div className="absolute bottom-0 right-6 flex items-center gap-2 rounded-2xl bg-white px-3 py-2 text-sm font-bold text-navy shadow-[0_12px_30px_-12px_rgb(11_45_91/.4)]">
+        <span className="grid h-7 w-7 place-items-center rounded-lg bg-orange text-white"><Download className="h-4 w-4" /></span>PDF pronto para imprimir
       </div>
     </div>
+  );
+}
+
+const SHOWCASE = [
+  ["demo-fabula-formiga-vento", "Leitura: A formiga e o vento", "Língua Portuguesa · 2º ano", "#0B2D5B"],
+  ["demo-dezenas-e-unidades", "Dezenas e unidades", "Matemática · 2º ano", "#FF7A00"],
+  ["demo-caca-palavras-animais", "Caça-palavras: animais", "Jogo · 1º ano", "#B23A6F"],
+  ["demo-diagnostica-matematica-3", "Avaliação diagnóstica", "Matemática · 3º ano · com gabarito", "#FF7A00"],
+  ["demo-meio-ambiente-4", "Cuidando do meio ambiente", "Ciências · 4º ano", "#2E7D5B"],
+] as const;
+
+function Showcase() {
+  return (
+    <section className="overflow-hidden bg-gradient-to-b from-white to-canvas py-16 md:py-24">
+      <div className="mx-auto max-w-6xl px-4">
+        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+          <div className="max-w-xl">
+            <p className="text-sm font-bold uppercase tracking-wider text-orange-700">Veja por dentro</p>
+            <h2 className="mt-2 text-3xl font-black text-navy md:text-4xl">Materiais bonitos, claros e prontos para a sala.</h2>
+            <p className="mt-3 text-lg text-muted">A4, com versão econômica em preto e branco quando faz sentido, gabarito nas avaliações e objetivo pedagógico claro.</p>
+          </div>
+          <ButtonLink href="/amostras" variant="secondary">Baixar amostras grátis</ButtonLink>
+        </div>
+        <div className="-mx-4 mt-10 flex snap-x gap-5 overflow-x-auto px-4 pb-6 md:mx-0 md:grid md:grid-cols-5 md:overflow-visible md:px-0">
+          {SHOWCASE.map(([slug, title, meta, color], i) => (
+            <figure key={slug} className={`w-44 shrink-0 snap-start md:w-auto ${i % 2 ? "md:translate-y-6" : ""}`}>
+              <div className="rounded-2xl p-3" style={{ background: `${color}14` }}>
+                <PaperPreview cover={`/previews/${slug}.webp`} title={title} className="transition duration-300 hover:-translate-y-1 hover:rotate-1" />
+              </div>
+              <figcaption className="mt-3 px-1"><p className="font-bold leading-snug text-navy">{title}</p><p className="text-xs text-muted">{meta}</p></figcaption>
+            </figure>
+          ))}
+        </div>
+        <p className="mt-6 text-center text-xs text-muted">Exemplos demonstrativos produzidos para apresentar a plataforma.</p>
+      </div>
+    </section>
+  );
+}
+
+function WeekTimeline() {
+  const steps = [
+    ["Domingo", "Antes", "Tarde inteira procurando atividades e montando a semana.", false],
+    ["Domingo", "Com o ProntoProfe", "Planejamento semanal montado em minutos, com materiais sugeridos do acervo.", true],
+    ["Terça, 22h", "Antes", "Formatando a avaliação e o gabarito para o dia seguinte.", false],
+    ["Terça, 22h", "Com o ProntoProfe", "Avaliação pronta, baixada e impressa. Noite livre.", true],
+  ] as const;
+  return (
+    <section className="mx-auto max-w-6xl px-4 py-16 md:py-24">
+      <h2 className="text-center text-3xl font-black text-navy md:text-4xl">Seu tempo também importa.</h2>
+      <p className="mx-auto mt-3 max-w-xl text-center text-lg text-muted">O que muda na prática, na rotina de quem dá aula.</p>
+      <div className="mt-10 grid gap-4 md:grid-cols-2">
+        {[0, 2].map((i) => (
+          <div key={i} className="overflow-hidden rounded-3xl border border-line bg-white">
+            <p className="bg-canvas px-6 py-3 text-sm font-black uppercase tracking-wider text-navy">{steps[i][0]}</p>
+            {[steps[i], steps[i + 1]].map(([, label, text, good]) => (
+              <div key={label} className={`flex gap-4 px-6 py-5 ${good ? "bg-orange-soft/60" : ""}`}>
+                {good ? <Sun className="mt-0.5 h-5 w-5 shrink-0 text-orange" /> : <Moon className="mt-0.5 h-5 w-5 shrink-0 text-navy-200" />}
+                <div><p className={`text-xs font-bold uppercase tracking-wider ${good ? "text-orange-700" : "text-muted"}`}>{label}</p><p className={`mt-1 ${good ? "font-semibold text-navy" : "text-muted"}`}>{text}</p></div>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }

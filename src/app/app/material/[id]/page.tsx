@@ -3,6 +3,8 @@ import Link from "next/link";
 import { requireTeacher } from "@/lib/session";
 import { Alert, Badge, ButtonLink, Card, Select, Button } from "@/components/ui";
 import { FavoriteButton } from "@/components/favorite-button";
+import { PaperPreview } from "@/components/paper-preview";
+import { SubjectIcon } from "@/components/subject-icon";
 import { addToCollection } from "@/app/app/actions";
 import { KIND_LABEL, KIND_ROUTE, MONTHS, DIFFICULTY, ASSESSMENT_CATEGORIES, GAME_CATEGORIES, type MaterialKind } from "@/lib/constants";
 import { dateBR } from "@/lib/format";
@@ -13,7 +15,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const ctx = await requireTeacher();
   const { supabase, user } = ctx;
   const { data: m } = await supabase.from("materials")
-    .select("*, subject:subjects(name,color), grade:grades(id,name), objectives:material_objectives(objective:learning_objectives(code,description,verified))")
+    .select("*, subject:subjects(name,color,icon), grade:grades(id,name), objectives:material_objectives(objective:learning_objectives(code,description,verified))")
     .eq("id", id).maybeSingle();
   if (!m) notFound();
 
@@ -29,8 +31,15 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   return (
     <div className="mx-auto max-w-4xl">
       <Link href={`/app/${KIND_ROUTE[kind]}`} className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-muted hover:text-navy"><ArrowLeft className="h-4 w-4" />{KIND_LABEL[kind] === "Jogo" ? "Jogos" : KIND_LABEL[kind] + "s"}</Link>
-      <div className="grid gap-6 md:grid-cols-[1fr_300px]">
+      <div className="grid gap-6 md:grid-cols-[1fr_320px]">
         <div>
+          <div className="mb-6 rounded-3xl p-6 sm:p-10" style={{ background: `linear-gradient(160deg, ${m.subject?.color ?? "#0B2D5B"}1f, ${m.subject?.color ?? "#0B2D5B"}08)` }}>
+            <div className="flex items-end justify-center gap-4">
+              <PaperPreview cover={m.cover_url} title={m.title} color={m.subject?.color} size="lg" priority className="w-[min(70%,300px)] shadow-[0_30px_60px_-24px_rgb(11_45_91/.45)]" />
+              {m.page_count && m.page_count > 1 && <div className="hidden w-24 -translate-y-3 rotate-3 sm:block"><PaperPreview title="" color={m.subject?.color} /></div>}
+            </div>
+            <p className="mt-4 text-center text-xs text-muted">Pré-visualização da primeira página · o PDF baixado é identificado com a sua licença</p>
+          </div>
           <div className="flex flex-wrap gap-1.5">
             <Badge>{KIND_LABEL[kind]}</Badge>
             {category && <Badge tone="gray">{category}</Badge>}
@@ -38,7 +47,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             {m.is_demo && <Badge tone="orange">Material demonstrativo</Badge>}
           </div>
           <h1 className="mt-3 text-2xl font-black text-navy sm:text-3xl">{m.title}</h1>
-          <p className="mt-1 text-muted">{m.subject?.name} · {m.grade?.name}{m.reference_month ? ` · ${MONTHS[m.reference_month - 1]}` : ""}</p>
+          <p className="mt-1 flex items-center gap-1.5 font-semibold" style={{ color: m.subject?.color }}><SubjectIcon name={m.subject?.icon} className="h-4 w-4" />{m.subject?.name} <span className="text-muted">· {m.grade?.name}</span><span className="text-muted">{m.reference_month ? ` · ${MONTHS[m.reference_month - 1]}` : ""}</span></p>
           {m.description && <p className="mt-5 leading-relaxed text-ink">{m.description}</p>}
 
 
@@ -61,7 +70,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           {m.is_demo && <div className="mt-4"><Alert tone="warn">Este é um material demonstrativo para testar a plataforma. Não foi validado como conteúdo curricular.</Alert></div>}
         </div>
 
-        <aside className="space-y-4">
+        <aside className="space-y-4 md:sticky md:top-6 md:self-start">
           <Card className="p-5">
             <dl className="space-y-2.5 text-sm">
               {m.page_count && <div className="flex justify-between"><dt className="text-muted">Páginas</dt><dd className="font-semibold text-navy">{m.page_count}</dd></div>}

@@ -90,7 +90,7 @@ export async function Catalog({ kind, basePath, sp }: {
       ) : (
         <>
           <p className="mb-3 text-sm text-muted">{count} {count === 1 ? "material" : "materiais"}{grade ? ` · ${grade.name}` : ""}</p>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
             {rows.map((m) => <MaterialCard key={m.id} m={m} isNew={!!m.published_at && new Date(m.published_at).getTime() > monthAgo} />)}
           </div>
           {(count ?? 0) > PAGE_SIZE && (

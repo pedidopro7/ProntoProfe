@@ -23,7 +23,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
     const { data } = await supabase.from("favorites").select("material:materials(" + MATERIAL_SELECT + ")").eq("user_id", user.id).order("created_at", { ascending: false });
     // Materiais que deixaram de ser autorizados não retornam (RLS) — favoritos não contornam restrições
     const rows = ((data ?? []) as unknown as { material: MaterialRow | null }[]).map((r) => r.material).filter((m): m is MaterialRow => !!m && match(m.title));
-    content = rows.length ? <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{rows.map((m) => <MaterialCard key={m.id} m={m} />)}</div>
+    content = rows.length ? <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">{rows.map((m) => <MaterialCard key={m.id} m={m} />)}</div>
       : <EmptyState title="Nenhum favorito" text="Favorite materiais para encontrá-los aqui." />;
   } else if (tab === "pastas") {
     const { data: cols } = await supabase.from("collections").select("id,name,collection_items(material:materials(" + MATERIAL_SELECT + "))").order("name");
@@ -42,7 +42,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
               <form action={renameCollection} className="flex gap-2"><input type="hidden" name="id" value={open.id} /><Input name="name" defaultValue={open.name} className="h-9" aria-label="Renomear" /><Button size="sm" variant="secondary">Renomear</Button></form>
               <form action={deleteCollection}><input type="hidden" name="id" value={open.id} /><Button size="sm" variant="danger">Excluir pasta</Button></form>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
               {open.collection_items.map((i) => i.material).filter((m): m is MaterialRow => !!m).map((m) => (
                 <div key={m.id} className="relative">
                   <MaterialCard m={m} />
@@ -53,7 +53,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
             {!open.collection_items.length && <EmptyState title="Pasta vazia" text="Abra um material e use “Salvar” para adicioná-lo aqui." />}
           </div>
         ) : list.length ? (
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
             {list.filter((c) => match(c.name)).map((c) => (
               <Link key={c.id} href={`/app/biblioteca?aba=pastas&pasta=${c.id}`} className="rounded-2xl border border-line bg-white p-5 hover:border-orange-100">
                 <p className="font-bold text-navy">{c.name}</p><p className="text-sm text-muted">{c.collection_items.filter((i) => i.material).length} materiais</p>
