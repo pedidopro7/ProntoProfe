@@ -1,0 +1,105 @@
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import { requireTeacher } from "@/lib/session";
+import { Alert, Badge, ButtonLink, Card, Select, Button } from "@/components/ui";
+import { FavoriteButton } from "@/components/favorite-button";
+import { addToCollection } from "@/app/app/actions";
+import { KIND_LABEL, KIND_ROUTE, MONTHS, DIFFICULTY, ASSESSMENT_CATEGORIES, GAME_CATEGORIES, type MaterialKind } from "@/lib/constants";
+import { dateBR } from "@/lib/format";
+import { Download, FileCheck2, Printer, ArrowLeft } from "lucide-react";
+
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const ctx = await requireTeacher();
+  const { supabase, user } = ctx;
+  const { data: m } = await supabase.from("materials")
+    .select("*, subject:subjects(name,color), grade:grades(id,name), objectives:material_objectives(objective:learning_objectives(code,description,verified))")
+    .eq("id", id).maybeSingle();
+  if (!m) notFound();
+
+  const [{ data: fav }, { data: cols }] = await Promise.all([
+    supabase.from("favorites").select("material_id").eq("user_id", user.id).eq("material_id", id).maybeSingle(),
+    supabase.from("collections").select("id,name").order("name"),
+  ]);
+  const kind = m.kind as MaterialKind;
+  const canDownload = m.is_free_sample || (ctx.hasAccess && ctx.grades.some((g) => g.id === m.grade.id)) || ctx.isStaff;
+  const category = [...ASSESSMENT_CATEGORIES, ...GAME_CATEGORIES].find(([v]) => v === m.category)?.[1];
+  const objectives = ((m.objectives ?? []) as { objective: { code: string | null; description: string; verified: boolean } }[]).map((o) => o.objective);
+
+  return (
+    <div className="mx-auto max-w-4xl">
+      <Link href={`/app/${KIND_ROUTE[kind]}`} className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-muted hover:text-navy"><ArrowLeft className="h-4 w-4" />{KIND_LABEL[kind] === "Jogo" ? "Jogos" : KIND_LABEL[kind] + "s"}</Link>
+      <div className="grid gap-6 md:grid-cols-[1fr_300px]">
+        <div>
+          <div className="flex flex-wrap gap-1.5">
+            <Badge>{KIND_LABEL[kind]}</Badge>
+            {category && <Badge tone="gray">{category}</Badge>}
+            {m.is_free_sample && <Badge tone="green">Amostra grátis</Badge>}
+            {m.is_demo && <Badge tone="orange">Material demonstrativo</Badge>}
+          </div>
+          <h1 className="mt-3 text-2xl font-black text-navy sm:text-3xl">{m.title}</h1>
+          <p className="mt-1 text-muted">{m.subject?.name} · {m.grade?.name}{m.reference_month ? ` · ${MONTHS[m.reference_month - 1]}` : ""}</p>
+          {m.description && <p className="mt-5 leading-relaxed text-ink">{m.description}</p>}
+
+
+          {m.instructions && (
+            <Card className="mt-6 p-5">
+              <h2 className="font-extrabold text-navy">Como aplicar</h2>
+              <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed text-muted">{m.instructions}</p>
+            </Card>
+          )}
+
+          <Card className="mt-4 p-5">
+            <h2 className="font-extrabold text-navy">Objetivos de aprendizagem</h2>
+            {objectives.length ? (
+              <ul className="mt-3 space-y-2 text-[15px]">
+                {objectives.map((o, i) => <li key={i} className="flex gap-2">{o.code && <Badge tone="navy" className="shrink-0">{o.code}</Badge>}<span>{o.description}</span></li>)}
+              </ul>
+            ) : <p className="mt-2 text-sm text-muted">{m.is_demo ? "Material demonstrativo: vínculo curricular pendente de revisão pedagógica." : "Vínculo curricular em revisão."}</p>}
+          </Card>
+
+          {m.is_demo && <div className="mt-4"><Alert tone="warn">Este é um material demonstrativo para testar a plataforma. Não foi validado como conteúdo curricular.</Alert></div>}
+        </div>
+
+        <aside className="space-y-4">
+          <Card className="p-5">
+            <dl className="space-y-2.5 text-sm">
+              {m.page_count && <div className="flex justify-between"><dt className="text-muted">Páginas</dt><dd className="font-semibold text-navy">{m.page_count}</dd></div>}
+              {m.estimated_minutes && <div className="flex justify-between"><dt className="text-muted">Tempo estimado</dt><dd className="font-semibold text-navy">{m.estimated_minutes} min</dd></div>}
+              {m.difficulty && <div className="flex justify-between"><dt className="text-muted">Nível</dt><dd className="font-semibold text-navy">{DIFFICULTY[m.difficulty as 1 | 2 | 3]}</dd></div>}
+              {m.theme && <div className="flex justify-between gap-3"><dt className="text-muted">Tema</dt><dd className="text-right font-semibold text-navy">{m.theme}</dd></div>}
+              <div className="flex justify-between"><dt className="text-muted">Publicado em</dt><dd className="font-semibold text-navy">{dateBR(m.published_at)}</dd></div>
+              <div className="flex justify-between"><dt className="text-muted">Versão</dt><dd className="font-semibold text-navy">{m.version}</dd></div>
+            </dl>
+            <div className="mt-5 space-y-2">
+              {canDownload ? (
+                <>
+                  <a href={`/api/download/${m.id}`} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-orange font-bold text-white hover:bg-orange-600"><Download className="h-5 w-5" />Baixar PDF</a>
+                  {m.has_bw_version && <a href={`/api/download/${m.id}?arquivo=main_bw`} className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-line font-semibold text-navy hover:bg-navy-50"><Printer className="h-4 w-4" />Versão econômica (P&B)</a>}
+                  {m.has_answer_key && <a href={`/api/download/${m.id}?arquivo=answer_key`} className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-line font-semibold text-navy hover:bg-navy-50"><FileCheck2 className="h-4 w-4" />Gabarito</a>}
+                  <p className="pt-1 text-center text-xs text-muted">PDF identificado com sua licença individual ({ctx.profile.license_code}).</p>
+                </>
+              ) : (
+                <>
+                  <Alert tone="warn">Assine para baixar este material.</Alert>
+                  <ButtonLink href="/app/assinatura" className="w-full">Ver planos</ButtonLink>
+                </>
+              )}
+            </div>
+          </Card>
+          <Card className="space-y-3 p-5">
+            <FavoriteButton materialId={m.id} initial={!!fav} />
+            {(cols ?? []).length > 0 && (
+              <form action={addToCollection} className="flex gap-2">
+                <input type="hidden" name="material_id" value={m.id} />
+                <Select name="collection_id" aria-label="Pasta" className="h-10 text-sm">{cols!.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>
+                <Button size="sm" variant="secondary" className="h-10">Salvar</Button>
+              </form>
+            )}
+            {(cols ?? []).length === 0 && <Link href="/app/biblioteca" className="block text-sm font-semibold text-navy underline">Criar uma pasta na biblioteca</Link>}
+          </Card>
+        </aside>
+      </div>
+    </div>
+  );
+}

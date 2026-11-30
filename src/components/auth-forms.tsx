@@ -1,0 +1,88 @@
+"use client";
+import Link from "next/link";
+import { useActionState } from "react";
+import { Alert, Button, Field, Input } from "@/components/ui";
+import { signIn, signUp, requestReset, updatePassword, signInWithGoogle, type FormState } from "@/app/(auth)/actions";
+
+function GoogleButton() {
+  return (
+    <form action={signInWithGoogle}>
+      <Button variant="secondary" className="w-full" type="submit">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+        Continuar com Google
+      </Button>
+    </form>
+  );
+}
+
+function Divider() {
+  return <div className="my-5 flex items-center gap-3 text-xs text-muted"><span className="h-px flex-1 bg-line" />ou<span className="h-px flex-1 bg-line" /></div>;
+}
+
+function Msg({ s }: { s: FormState }) {
+  if (s?.error) return <Alert tone="error">{s.error}</Alert>;
+  if (s?.ok) return <Alert tone="success">{s.ok}</Alert>;
+  return null;
+}
+
+export function LoginForm({ next, showGoogle }: { next?: string; showGoogle: boolean }) {
+  const [state, action, pending] = useActionState(signIn, undefined);
+  return (
+    <>
+      {showGoogle && <><GoogleButton /><Divider /></>}
+      <form action={action} className="space-y-4">
+        <input type="hidden" name="next" value={next ?? "/app"} />
+        <Field label="E-mail"><Input name="email" type="email" autoComplete="email" required /></Field>
+        <Field label="Senha"><Input name="password" type="password" autoComplete="current-password" required /></Field>
+        <div className="text-right text-sm"><Link href="/recuperar-senha" className="font-semibold text-navy hover:text-orange">Esqueci minha senha</Link></div>
+        <Msg s={state} />
+        <Button className="w-full" disabled={pending}>{pending ? "Entrando..." : "Entrar"}</Button>
+      </form>
+    </>
+  );
+}
+
+export function SignUpForm({ showGoogle }: { showGoogle: boolean }) {
+  const [state, action, pending] = useActionState(signUp, undefined);
+  if (state?.ok) return <Alert tone="success">{state.ok}</Alert>;
+  return (
+    <>
+      {showGoogle && <><GoogleButton /><Divider /></>}
+      <form action={action} className="space-y-4">
+        <Field label="Seu nome"><Input name="name" autoComplete="name" required /></Field>
+        <Field label="E-mail"><Input name="email" type="email" autoComplete="email" required /></Field>
+        <Field label="Senha" hint="Mínimo de 8 caracteres, com letras e números."><Input name="password" type="password" autoComplete="new-password" required minLength={8} /></Field>
+        <label className="flex gap-3 text-sm text-muted">
+          <input type="checkbox" name="accept" required className="mt-0.5 h-5 w-5 accent-[#FF7A00]" />
+          <span>Li e aceito os <Link href="/termos" target="_blank" className="font-semibold text-navy underline">Termos de Uso</Link> e a <Link href="/privacidade" target="_blank" className="font-semibold text-navy underline">Política de Privacidade</Link>.</span>
+        </label>
+        <Msg s={state} />
+        <Button className="w-full" disabled={pending}>{pending ? "Criando conta..." : "Criar conta"}</Button>
+      </form>
+    </>
+  );
+}
+
+export function ResetRequestForm() {
+  const [state, action, pending] = useActionState(requestReset, undefined);
+  return (
+    <form action={action} className="space-y-4">
+      <Field label="E-mail da sua conta"><Input name="email" type="email" required /></Field>
+      <Msg s={state} />
+      <Button className="w-full" disabled={pending}>Enviar link</Button>
+    </form>
+  );
+}
+
+export function NewPasswordForm() {
+  const [state, action, pending] = useActionState(updatePassword, undefined);
+  return (
+    <form action={action} className="space-y-4">
+      <Field label="Nova senha"><Input name="password" type="password" autoComplete="new-password" required minLength={8} /></Field>
+      <Field label="Confirme a nova senha"><Input name="confirm" type="password" autoComplete="new-password" required /></Field>
+      <Msg s={state} />
+      {state?.ok ? <Link href="/app" className="block text-center font-semibold text-navy">Ir para o ProntoProfe →</Link>
+        : <Button className="w-full" disabled={pending}>Salvar senha</Button>}
+    </form>
+  );
+}

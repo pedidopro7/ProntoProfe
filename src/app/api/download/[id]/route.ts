@@ -1,0 +1,79 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { readFile } from "fs/promises";
+import path from "path";
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient, hasServiceRole } from "@/lib/supabase/admin";
+import { personalizePdf } from "@/lib/watermark";
+import { hmac } from "@/lib/security";
+import { abbreviateName, dateBR, slugify } from "@/lib/format";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const CONTENT_ROOT = path.join(process.cwd(), "content");
+
+async function loadOriginal(bucket: string, p: string): Promise<Uint8Array> {
+  if (bucket === "bundled") {
+    // materiais demonstrativos versionados no repositório (fora de /public)
+    const full = path.normalize(path.join(CONTENT_ROOT, p));
+    if (!full.startsWith(CONTENT_ROOT + path.sep)) throw new Error("caminho inválido");
+    return new Uint8Array(await readFile(full));
+  }
+  if (!hasServiceRole()) throw new Error("STORAGE_NAO_CONFIGURADO");
+  const { data, error } = await createAdminClient().storage.from(bucket).download(p);
+  if (error || !data) throw new Error("arquivo não encontrado");
+  return new Uint8Array(await data.arrayBuffer());
+}
+
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const role = new URL(req.url).searchParams.get("arquivo") ?? "main";
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: "Material inválido." }, { status: 400 });
+
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.redirect(new URL(`/entrar?next=/app/material/${id}`, req.url));
+
+  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "0.0.0.0";
+  const ua = req.headers.get("user-agent") ?? "";
+  const device = req.cookies.get("pp_device")?.value ?? crypto.randomUUID();
+
+  const { data, error } = await supabase.rpc("register_download", {
+    p_material: id, p_file_role: role, p_ip_hash: hmac(ip), p_user_agent: ua.slice(0, 300), p_device_hash: hmac(device),
+  });
+  if (error) {
+    if (error.message.includes("ASSINATURA_NECESSARIA")) return NextResponse.redirect(new URL("/app/assinatura?motivo=download", req.url), 303);
+    const status = error.code === "42501" ? 403 : error.code === "P0003" ? 429 : 400;
+    return new NextResponse(errorPage(error.message), { status, headers: { "Content-Type": "text/html; charset=utf-8" } });
+  }
+  const info = data as { code: string; license_code: string; full_name: string | null; bucket: string; path: string; title: string; slug: string; watermark: { show_name?: string } };
+
+  try {
+    const original = await loadOriginal(info.bucket, info.path);
+    const holder = info.watermark?.show_name === "none" ? "" : info.watermark?.show_name === "full" ? (info.full_name ?? "") : abbreviateName(info.full_name);
+    const pdf = await personalizePdf(original, { holder, licenseCode: info.license_code, downloadCode: info.code, date: dateBR(new Date()) });
+    const suffix = role === "answer_key" ? "-gabarito" : role === "main_bw" ? "-pb" : "";
+    const res = new NextResponse(Buffer.from(pdf), {
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `attachment; filename="prontoprofe-${slugify(info.slug || info.title)}${suffix}.pdf"`,
+        "Cache-Control": "private, no-store, max-age=0",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+    if (!req.cookies.get("pp_device")) res.cookies.set("pp_device", device, { httpOnly: true, secure: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 365, path: "/" });
+    return res;
+  } catch (e) {
+    const msg = e instanceof Error && e.message === "STORAGE_NAO_CONFIGURADO"
+      ? "O armazenamento de arquivos ainda está sendo configurado. Tente novamente mais tarde."
+      : "Não foi possível preparar o arquivo agora. Tente novamente.";
+    return new NextResponse(errorPage(msg), { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } });
+  }
+}
+
+function errorPage(msg: string) {
+  const safe = msg.replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]!);
+  return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ProntoProfe</title>
+<body style="font-family:system-ui;background:#FFF2E5;color:#0B2D5B;display:grid;place-items:center;min-height:100vh;margin:0;padding:24px;text-align:center">
+<div><h1 style="font-size:20px">Não foi possível baixar</h1><p style="color:#5b6577">${safe}</p><p><a href="javascript:history.back()" style="color:#0B2D5B;font-weight:700">← Voltar</a></p></div></body>`;
+}

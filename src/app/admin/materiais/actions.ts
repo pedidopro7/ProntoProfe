@@ -1,0 +1,97 @@
+"use server";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { createClient } from "@/lib/supabase/server";
+import { slugify } from "@/lib/format";
+
+const n = (min: number, max: number) => z.preprocess((v) => (v === "" || v == null ? null : Number(v)), z.number().int().min(min).max(max).nullable());
+const schema = z.object({
+  kind: z.enum(["activity", "assessment", "game"]),
+  network_id: z.string().uuid(), grade_id: z.string().uuid(), subject_id: z.string().uuid(),
+  title: z.string().trim().min(3).max(200),
+  description: z.string().trim().max(3000).optional(), theme: z.string().trim().max(200).optional(), category: z.string().trim().max(60).optional(),
+  instructions: z.string().trim().max(5000).optional(),
+  reference_month: n(1, 12), school_year: n(2020, 2100), difficulty: n(1, 3), page_count: n(1, 500), estimated_minutes: n(1, 600),
+});
+
+async function staff() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/entrar");
+  return { supabase, userId: user.id };
+}
+
+export async function saveMaterial(_: unknown, fd: FormData) {
+  const parsed = schema.safeParse(Object.fromEntries(fd.entries()));
+  if (!parsed.success) return { error: `${parsed.error.issues[0].path.join(".")}: ${parsed.error.issues[0].message}` };
+  const { supabase, userId } = await staff();
+  const id = String(fd.get("id") ?? "");
+  const flags = { has_answer_key: fd.get("has_answer_key") === "on", has_bw_version: fd.get("has_bw_version") === "on", is_free_sample: fd.get("is_free_sample") === "on", is_demo: fd.get("is_demo") === "on" };
+  const values = { ...parsed.data, ...flags, description: parsed.data.description || null, theme: parsed.data.theme || null, category: parsed.data.category || null, instructions: parsed.data.instructions || null, updated_by: userId };
+  if (id) {
+    const { error } = await supabase.from("materials").update(values).eq("id", id);
+    if (error) return { error: error.message };
+    revalidatePath(`/admin/materiais/${id}`);
+    return { ok: "Alterações salvas." };
+  }
+  const slug = `${slugify(parsed.data.title)}-${Math.random().toString(36).slice(2, 6)}`;
+  const { data, error } = await supabase.from("materials").insert({ ...values, slug, status: "draft", created_by: userId }).select("id").single();
+  if (error) return { error: error.message };
+  await supabase.from("material_status_history").insert({ material_id: data.id, to_status: "draft", changed_by: userId, note: "Criado" }).then(() => null, () => null);
+  redirect(`/admin/materiais/${data.id}?criado=1`);
+}
+
+export async function changeStatus(fd: FormData) {
+  const { supabase } = await staff();
+  const id = String(fd.get("id"));
+  const scheduled = String(fd.get("scheduled_for") ?? "");
+  const { error } = await supabase.rpc("set_material_status", {
+    p_material: id, p_status: String(fd.get("status")), p_note: String(fd.get("note") ?? "") || null,
+    p_scheduled: scheduled ? new Date(scheduled).toISOString() : null,
+  });
+  revalidatePath(`/admin/materiais/${id}`);
+  redirect(`/admin/materiais/${id}${error ? `?erro=${encodeURIComponent(error.message)}` : "?ok=status"}`);
+}
+
+export async function registerFile(input: { materialId: string; role: string; bucket: string; path: string; size: number }) {
+  const { supabase, userId } = await staff();
+  const { data: prev } = await supabase.from("material_files").select("version").eq("material_id", input.materialId).eq("file_role", input.role).order("version", { ascending: false }).limit(1);
+  const version = (prev?.[0]?.version ?? 0) + 1;
+  await supabase.from("material_files").update({ is_current: false }).eq("material_id", input.materialId).eq("file_role", input.role);
+  const { error } = await supabase.from("material_files").insert({ material_id: input.materialId, file_role: input.role, storage_bucket: input.bucket, storage_path: input.path, version, size_bytes: input.size, uploaded_by: userId });
+  if (error) return { error: error.message };
+  if (input.role === "main" && version > 1) {
+    // substituição do PDF principal incrementa a versão do material
+    const { data: m } = await supabase.from("materials").select("version").eq("id", input.materialId).single();
+    await supabase.from("materials").update({ version: (m?.version ?? 1) + 1 }).eq("id", input.materialId);
+  }
+  if (input.role === "answer_key") await supabase.from("materials").update({ has_answer_key: true }).eq("id", input.materialId);
+  if (input.role === "main_bw") await supabase.from("materials").update({ has_bw_version: true }).eq("id", input.materialId);
+  revalidatePath(`/admin/materiais/${input.materialId}`);
+  return { ok: true };
+}
+
+export async function duplicateMaterial(fd: FormData) {
+  const { supabase, userId } = await staff();
+  const { data: m } = await supabase.from("materials").select("*").eq("id", String(fd.get("id"))).single();
+  if (!m) return;
+  const { id: _i, search: _s, created_at: _c, updated_at: _u, published_at: _p, scheduled_for: _sf, archived_at: _a, status: _st, version: _v, slug, ...rest } = m;
+  void _i; void _s; void _c; void _u; void _p; void _sf; void _a; void _st; void _v;
+  const { data } = await supabase.from("materials").insert({ ...rest, title: `${m.title} (cópia)`, slug: `${slug}-c${Math.random().toString(36).slice(2, 5)}`, status: "draft", created_by: userId }).select("id").single();
+  if (data) redirect(`/admin/materiais/${data.id}`);
+}
+
+export async function linkObjective(fd: FormData) {
+  const { supabase } = await staff();
+  const id = String(fd.get("material_id"));
+  await supabase.from("material_objectives").upsert({ material_id: id, objective_id: String(fd.get("objective_id")), reviewed: fd.get("reviewed") === "on" });
+  revalidatePath(`/admin/materiais/${id}`);
+}
+
+export async function unlinkObjective(fd: FormData) {
+  const { supabase } = await staff();
+  const id = String(fd.get("material_id"));
+  await supabase.from("material_objectives").delete().eq("material_id", id).eq("objective_id", String(fd.get("objective_id")));
+  revalidatePath(`/admin/materiais/${id}`);
+}

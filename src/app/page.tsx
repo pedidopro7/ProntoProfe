@@ -1,103 +1,279 @@
-import Image from "next/image";
+import Link from "next/link";
+import { SiteFooter, SiteHeader } from "@/components/site/chrome";
+import { ButtonLink } from "@/components/ui";
+import { createClient } from "@/lib/supabase/server";
+import { brl } from "@/lib/format";
+import {
+  BookOpen, CalendarDays, CheckCircle2, ClipboardList, FileText, Gamepad2, Clock, Moon, Search, Sun,
+  FolderHeart, NotebookPen, ShieldCheck, Download, ChevronDown,
+} from "lucide-react";
 
-export default function Home() {
+export const revalidate = 300;
+
+const FAQ = [
+  ["O ProntoProfe é da Prefeitura de São Paulo?", "Não. O ProntoProfe é uma empresa independente. Produzimos materiais tendo como referência o Currículo da Cidade de São Paulo, mas não somos uma plataforma oficial nem conveniada à Prefeitura ou à Secretaria Municipal de Educação."],
+  ["Quais anos escolares são atendidos?", "Do 1º ao 5º ano do Ensino Fundamental I. Ao criar sua conta, você informa o ano em que leciona e passa a acessar todas as disciplinas desse ano."],
+  ["Trabalho em duas escolas, com anos diferentes. Como fica?", "Quem tem acúmulo de cargo pode selecionar até dois anos escolares e usar uma única conta individual. Se você leciona no mesmo ano nas duas escolas, pode usar os materiais nas duas turmas."],
+  ["Posso trocar o ano escolar depois?", "Sim. Mudanças legítimas acontecem — você pode solicitar a alteração pelo seu perfil. No início do ano letivo a troca é imediata; durante o ano, ela passa por uma análise rápida da nossa equipe."],
+  ["Posso imprimir quantas cópias quiser?", "Sim, para os seus próprios alunos e turmas. A assinatura é individual: não é permitido repassar os arquivos a outros professores, compartilhar a conta ou publicar os materiais."],
+  ["Com que frequência há materiais novos?", "O acervo é atualizado todos os meses, acompanhando o andamento do ano letivo."],
+  ["Como faço para cancelar?", "Pela área “Assinatura”, a qualquer momento, sem burocracia. Você continua com acesso até o fim do período já pago."],
+  ["Quais formas de pagamento são aceitas?", "Pix, boleto e cartão de crédito, processados por um gateway de pagamento brasileiro. O ProntoProfe não armazena os dados do seu cartão."],
+];
+
+export default async function Home() {
+  const supabase = await createClient();
+  const { data: plans } = await supabase.from("plans").select("id,slug,name,description,price_cents,interval,max_grades,features")
+    .eq("is_active", true).eq("is_public", true).order("sort_order");
+
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+    <>
+      <SiteHeader />
+      <main>
+        {/* HERO */}
+        <section className="relative overflow-hidden bg-gradient-to-b from-orange-soft/70 to-white">
+          <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-12 md:grid-cols-[1.05fr_1fr] md:pb-24 md:pt-20">
+            <div className="fade-in">
+              <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-bold text-navy shadow-sm ring-1 ring-line">
+                <span className="h-2 w-2 rounded-full bg-orange" /> Ensino Fundamental I · Rede municipal de São Paulo
+              </p>
+              <h1 className="text-4xl font-black leading-[1.08] text-navy sm:text-5xl md:text-[56px]">
+                Sua aula pronta.<br /><span className="text-orange">Seu tempo de volta.</span>
+              </h1>
+              <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted">
+                Atividades, avaliações, planejamentos e ferramentas pedagógicas alinhados ao currículo da sua rede de ensino.
+                Tudo em um só lugar, para você dedicar menos tempo à preparação das aulas e mais tempo à sua vida.
+              </p>
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                <ButtonLink href="/cadastrar" size="lg">Criar minha conta</ButtonLink>
+                <ButtonLink href="/amostras" size="lg" variant="secondary">Ver amostras grátis</ButtonLink>
+              </div>
+              <p className="mt-4 text-sm text-muted">Cancele quando quiser. Sem fidelidade.</p>
+            </div>
+            <ProductPreview />
+          </div>
+        </section>
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
+        {/* PROBLEMA */}
+        <section className="mx-auto max-w-6xl px-4 py-16 md:py-24">
+          <div className="mx-auto max-w-2xl text-center">
+            <h2 className="text-3xl font-black text-navy md:text-4xl">O trabalho da escola não precisa ir para casa.</h2>
+            <p className="mt-4 text-lg text-muted">Quem é professor conhece bem esta rotina:</p>
+          </div>
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              [Moon, "22h, e ainda preparando a atividade de amanhã."],
+              [CalendarDays, "O domingo vira dia de planejar a semana."],
+              [Search, "Horas procurando materiais em dezenas de sites."],
+              [FileText, "Relatórios que tomam noites inteiras."],
+            ].map(([Icon, t], i) => {
+              const I = Icon as typeof Moon;
+              return (
+                <div key={i} className="rounded-2xl border border-line bg-white p-6">
+                  <I className="h-7 w-7 text-navy-600" aria-hidden />
+                  <p className="mt-4 font-semibold leading-snug text-navy">{t as string}</p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* ANTES E DEPOIS */}
+        <section className="bg-navy py-16 text-white md:py-24">
+          <div className="mx-auto max-w-6xl px-4">
+            <h2 className="text-center text-3xl font-black md:text-4xl">Mais tempo para viver. Menos tempo para planejar.</h2>
+            <div className="mt-12 grid gap-6 md:grid-cols-2">
+              <div className="rounded-2xl bg-white/5 p-7 ring-1 ring-white/10">
+                <p className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-navy-200"><Moon className="h-4 w-4" /> Sem o ProntoProfe</p>
+                <ul className="mt-5 space-y-3 text-[15px] text-white/80">
+                  {["Busca materiais em vários sites, sem saber se estão alinhados ao currículo","Adapta e formata cada atividade do zero","Monta avaliações e gabaritos no fim de semana","Escreve relatórios partindo de uma página em branco","Perde datas comemorativas e oportunidades de projeto"].map((t) => (
+                    <li key={t} className="flex gap-3"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-white/40" />{t}</li>
+                  ))}
+                </ul>
+              </div>
+              <div className="rounded-2xl bg-white p-7 text-ink">
+                <p className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-orange-700"><Sun className="h-4 w-4" /> Com o ProntoProfe</p>
+                <ul className="mt-5 space-y-3 text-[15px]">
+                  {["Materiais do seu ano, organizados por disciplina e mês","PDFs prontos para imprimir, em A4","Avaliações com gabarito, prontas para aplicar","Relatórios organizados a partir das suas observações","Calendário pedagógico com sugestões de atividades"].map((t) => (
+                    <li key={t} className="flex gap-3"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-orange" />{t}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* MATERIAIS */}
+        <section id="materiais" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-16 md:py-24">
+          <div className="max-w-2xl">
+            <h2 className="text-3xl font-black text-navy md:text-4xl">Tudo o que você precisa, em um só lugar.</h2>
+            <p className="mt-4 text-lg text-muted">Materiais produzidos e revisados pela equipe pedagógica do ProntoProfe, tendo como referência o Currículo da Cidade de São Paulo.</p>
+          </div>
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              [BookOpen, "Atividades pedagógicas", "Organizadas por ano, disciplina, mês e conteúdo, com objetivos de aprendizagem claros. Novidades todo mês."],
+              [ClipboardList, "Avaliações", "Diagnósticas, mensais, bimestrais, sondagens, revisões e recuperação — com gabarito quando aplicável."],
+              [Gamepad2, "Jogos pedagógicos", "Caça-palavras, cruzadinhas, bingo matemático, jogos da memória e desafios prontos para imprimir."],
+              [NotebookPen, "Planejador de aulas", "Planejamentos diários, semanais, mensais e bimestrais, com sugestões de materiais do acervo."],
+              [FileText, "Relatórios pedagógicos", "Organize suas observações em pareceres e relatórios profissionais, sempre revisados por você."],
+              [CalendarDays, "Calendário pedagógico", "Datas comemorativas, feriados e seus compromissos, conectados a materiais sobre cada tema."],
+            ].map(([Icon, title, text]) => {
+              const I = Icon as typeof BookOpen;
+              return (
+                <div key={title as string} className="group rounded-2xl border border-line bg-white p-6 transition hover:border-orange-100 hover:shadow-[var(--shadow-soft)]">
+                  <span className="inline-grid h-11 w-11 place-items-center rounded-xl bg-orange-soft text-orange-700"><I className="h-5 w-5" /></span>
+                  <h3 className="mt-4 text-lg font-extrabold text-navy">{title as string}</h3>
+                  <p className="mt-2 text-[15px] leading-relaxed text-muted">{text as string}</p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* COMO FUNCIONA */}
+        <section id="como-funciona" className="scroll-mt-20 bg-orange-soft/60 py-16 md:py-24">
+          <div className="mx-auto max-w-6xl px-4">
+            <h2 className="text-center text-3xl font-black text-navy md:text-4xl">Simples desde o primeiro acesso.</h2>
+            <ol className="mt-12 grid gap-6 md:grid-cols-4">
+              {[
+                ["Crie sua conta", "Em menos de um minuto, com e-mail ou Google."],
+                ["Informe seu ano", "Escolha o ano em que leciona (ou dois, se tiver acúmulo de cargo)."],
+                ["Escolha a disciplina", "Encontre o material do mês em poucos cliques."],
+                ["Baixe e imprima", "PDF em A4, pronto para a sala de aula."],
+              ].map(([t, d], i) => (
+                <li key={t} className="rounded-2xl bg-white p-6 shadow-sm">
+                  <span className="grid h-10 w-10 place-items-center rounded-full bg-navy font-display text-lg font-black text-white">{i + 1}</span>
+                  <p className="mt-4 text-lg font-extrabold text-navy">{t}</p>
+                  <p className="mt-1 text-[15px] text-muted">{d}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* BENEFÍCIOS */}
+        <section className="mx-auto max-w-6xl px-4 py-16 md:py-24">
+          <div className="grid gap-10 md:grid-cols-2 md:items-center">
+            <div>
+              <h2 className="text-3xl font-black text-navy md:text-4xl">Seu tempo também importa.</h2>
+              <p className="mt-4 text-lg text-muted">O ProntoProfe não substitui o seu conhecimento — ele cuida do trabalho repetitivo para que você possa se concentrar no que realmente importa: seus alunos, e a sua vida fora da escola.</p>
+              <ButtonLink href="/cadastrar" className="mt-7">Começar agora</ButtonLink>
+            </div>
+            <ul className="grid gap-3">
+              {[
+                [Clock, "Praticidade", "Materiais prontos, organizados pelo momento do ano letivo."],
+                [ShieldCheck, "Segurança pedagógica", "Conteúdos com finalidade clara e revisão antes da publicação."],
+                [FolderHeart, "Organização", "Favoritos, pastas e histórico em uma biblioteca só sua."],
+                [Download, "Em qualquer lugar", "Pelo celular, tablet ou computador. Instale como aplicativo, se quiser."],
+              ].map(([Icon, t, d]) => {
+                const I = Icon as typeof Clock;
+                return (
+                  <li key={t as string} className="flex gap-4 rounded-2xl border border-line bg-white p-5">
+                    <I className="h-6 w-6 shrink-0 text-orange" />
+                    <div><p className="font-extrabold text-navy">{t as string}</p><p className="text-[15px] text-muted">{d as string}</p></div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </section>
+
+        {/* AMOSTRAS */}
+        <section className="mx-auto max-w-6xl px-4">
+          <div className="flex flex-col items-start justify-between gap-6 rounded-3xl bg-navy p-8 text-white md:flex-row md:items-center md:p-12">
+            <div>
+              <h2 className="text-2xl font-black md:text-3xl">Veja a qualidade antes de assinar.</h2>
+              <p className="mt-2 max-w-xl text-white/75">Baixe amostras gratuitas de atividades, avaliações e jogos. Basta criar uma conta gratuita.</p>
+            </div>
+            <ButtonLink href="/amostras" size="lg">Ver amostras grátis</ButtonLink>
+          </div>
+        </section>
+
+        {/* PLANOS */}
+        <section id="planos" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-16 md:py-24">
+          <div className="mx-auto max-w-2xl text-center">
+            <h2 className="text-3xl font-black text-navy md:text-4xl">Planos simples, sem surpresas.</h2>
+            <p className="mt-4 text-lg text-muted">Assinatura individual. Cancele quando quiser.</p>
+          </div>
+          <div className="mx-auto mt-10 grid max-w-3xl gap-5 md:grid-cols-2">
+            {(plans ?? []).map((p, i) => (
+              <div key={p.id} className={`relative flex flex-col rounded-3xl border bg-white p-7 ${i === 0 ? "border-orange shadow-[var(--shadow-soft)]" : "border-line"}`}>
+                <p className="text-lg font-extrabold text-navy">{p.name}</p>
+                <p className="mt-1 text-sm text-muted">{p.description}</p>
+                <p className="mt-6"><span className="font-display text-4xl font-black text-navy">{brl(p.price_cents)}</span><span className="text-muted">/{p.interval === "yearly" ? "ano" : "mês"}</span></p>
+                <ul className="mt-6 flex-1 space-y-2.5 text-[15px]">
+                  {(p.features as string[]).map((f) => <li key={f} className="flex gap-2.5"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-orange" />{f}</li>)}
+                </ul>
+                <ButtonLink href="/cadastrar" className="mt-7" variant={i === 0 ? "primary" : "navy"}>Assinar</ButtonLink>
+              </div>
+            ))}
+          </div>
+          <p className="mt-6 text-center text-xs text-muted">Valores e condições podem ser atualizados; o preço vigente é sempre exibido antes da confirmação do pagamento.</p>
+        </section>
+
+        {/* FAQ */}
+        <section id="duvidas" className="scroll-mt-20 bg-white py-16 md:py-24">
+          <div className="mx-auto max-w-3xl px-4">
+            <h2 className="text-center text-3xl font-black text-navy md:text-4xl">Perguntas frequentes</h2>
+            <div className="mt-10 divide-y divide-line rounded-2xl border border-line">
+              {FAQ.map(([q, a]) => (
+                <details key={q} className="group p-5 [&_summary::-webkit-details-marker]:hidden">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-bold text-navy">
+                    {q}<ChevronDown className="h-5 w-5 shrink-0 transition group-open:rotate-180" />
+                  </summary>
+                  <p className="mt-3 leading-relaxed text-muted">{a}</p>
+                </details>
+              ))}
+            </div>
+            <p className="mt-8 text-center text-muted">Ainda com dúvidas? <Link href="/contato" className="font-semibold text-navy underline underline-offset-4">Fale com a gente</Link>.</p>
+          </div>
+        </section>
+
+        {/* CTA FINAL */}
+        <section className="bg-gradient-to-b from-white to-orange-soft py-20 text-center">
+          <div className="mx-auto max-w-2xl px-4">
+            <h2 className="text-3xl font-black text-navy md:text-4xl">Porque sua vida não termina na sala de aula.</h2>
+            <ButtonLink href="/cadastrar" size="lg" className="mt-8">Criar minha conta</ButtonLink>
+          </div>
+        </section>
       </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+      <SiteFooter />
+    </>
+  );
+}
+
+/** Demonstração estilizada da plataforma (representa a interface real, sem dados fictícios de uso). */
+function ProductPreview() {
+  const subjects = [["Língua Portuguesa", "bg-navy"], ["Matemática", "bg-orange"], ["Ciências", "bg-emerald-600"], ["História", "bg-amber-700"]];
+  return (
+    <div className="relative mx-auto w-full max-w-md md:max-w-none" aria-label="Demonstração da área do professor">
+      <div className="absolute -right-10 -top-10 h-64 w-64 rounded-full bg-orange/15 blur-3xl" aria-hidden />
+      <div className="relative rounded-[28px] border border-line bg-white p-5 shadow-[0_30px_80px_-20px_rgb(11_45_91/0.35)]">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-xs font-semibold text-muted">Boa tarde,</p>
+            <p className="font-display text-lg font-extrabold text-navy">Professora 👋</p>
+          </div>
+          <span className="rounded-full bg-navy-50 px-3 py-1 text-xs font-bold text-navy">2º ano</span>
+        </div>
+        <p className="mt-5 text-xs font-bold uppercase tracking-wider text-muted">Disciplinas</p>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          {subjects.map(([s, c]) => (
+            <div key={s} className="flex items-center gap-2 rounded-xl border border-line p-3 text-sm font-semibold text-navy">
+              <span className={`h-2.5 w-2.5 rounded-full ${c}`} />{s}
+            </div>
+          ))}
+        </div>
+        <p className="mt-5 text-xs font-bold uppercase tracking-wider text-muted">Novos este mês</p>
+        <div className="mt-2 space-y-2">
+          {[["Leitura e interpretação: fábulas", "Atividade · 3 páginas"], ["Sistema de numeração: dezenas", "Atividade · 2 páginas"], ["Caça-palavras: animais", "Jogo · 1 página"]].map(([t, m]) => (
+            <div key={t} className="flex items-center justify-between rounded-xl bg-canvas p-3">
+              <div><p className="text-sm font-bold text-navy">{t}</p><p className="text-xs text-muted">{m}</p></div>
+              <span className="grid h-8 w-8 place-items-center rounded-lg bg-orange text-white"><Download className="h-4 w-4" /></span>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
