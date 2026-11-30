@@ -101,7 +101,7 @@ let m2Url, m3Id;
 await test("Dashboard: saudação, seletor de dois anos e atalhos", async () => {
   const { page } = sub;
   await page.goto("/app");
-  await page.getByText("Prof").first().waitFor();
+  await page.getByRole("link", { name: "4º ano" }).waitFor();
   assert(await page.getByRole("link", { name: "2º ano" }).count() > 0 && await page.getByRole("link", { name: "4º ano" }).count() > 0, "seletor de anos ausente");
   await page.waitForTimeout(600); await page.screenshot({ path: `${SHOTS}/dashboard-desktop.png` });
 });
@@ -302,21 +302,27 @@ await test("Admin: painel e todas as seções carregam", async () => {
   await page.goto("/admin"); await page.waitForTimeout(600); await page.screenshot({ path: `${SHOTS}/admin-dashboard.png` });
 });
 
-await test("Admin: criar rascunho, bloquear publicação sem PDF e arquivar", async () => {
+await test("Admin: rascunho, upload com capa automática e fluxo editorial", async () => {
   const { page } = adm;
   await page.goto("/admin/materiais/novo");
   await page.fill('input[name="title"]', "E2E Material rascunho");
   await page.click('button:has-text("Criar rascunho")');
   await page.waitForURL(/\/admin\/materiais\/[0-9a-f-]{36}\?criado=1/);
+  // envia PDF principal: capa e nº de páginas devem ser gerados automaticamente no navegador
+  await page.locator('input[accept="application/pdf"]').first().setInputFiles("content/demo/lp-fabula-formiga-vento.pdf");
+  await page.getByText(/2 página\(s\) detectada\(s\); capa gerada automaticamente/).waitFor({ timeout: 30000 });
+  await page.reload();
+  assert(await page.locator('input[name="page_count"]').inputValue() === "2", "nº de páginas não gravado");
+  assert(await page.locator('img[alt="Pré-visualização: Capa"]').count() === 1, "capa não exibida");
   // rascunho → aguardando revisão → aprovado → tentar publicar sem PDF
   for (const s of ["awaiting_review", "approved"]) {
     await page.selectOption('select[name="status"]', s);
     await page.click('button:has-text("Atualizar status")');
     await page.waitForURL(/ok=status/);
   }
-  await page.selectOption('select[name="status"]', "published");
+  await page.selectOption('select[name="status"]', "scheduled");
   await page.click('button:has-text("Atualizar status")');
-  await page.getByText("Envie o PDF principal antes de publicar.").waitFor();
+  await page.getByText("Informe a data de agendamento.").waitFor();
   await page.selectOption('select[name="status"]', "awaiting_fix");
   await page.click('button:has-text("Atualizar status")');
   await page.waitForURL(/ok=status/);

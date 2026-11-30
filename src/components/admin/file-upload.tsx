@@ -3,6 +3,7 @@ import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { registerFile, setCover } from "@/app/admin/materiais/actions";
 import { PaperPreview } from "@/components/paper-preview";
+import { autoCover } from "@/components/admin/auto-cover";
 import { Alert } from "@/components/ui";
 
 const ROLES = [["main", "PDF principal (colorido)"], ["main_bw", "PDF preto e branco"], ["answer_key", "Gabarito"]] as const;
@@ -20,8 +21,13 @@ export function FileUpload({ materialId, cover }: { materialId: string; cover?: 
     const { error } = await supabase.storage.from("materials-private").upload(path, file, { contentType: "application/pdf", upsert: false });
     if (error) { setBusy(false); return setMsg({ t: "error", m: `Falha no envio: ${error.message}` }); }
     const r = await registerFile({ materialId, role, bucket: "materials-private", path, size: file.size });
+    let extra = "";
+    if (!r?.error && role === "main") {
+      const a = await autoCover(materialId, file, Boolean(cover) && !cover!.includes("/auto-"));
+      if (a) extra = ` ${a.pages} página(s) detectada(s)${a.cover ? "; capa gerada automaticamente" : ""}.`;
+    }
     setBusy(false);
-    setMsg(r?.error ? { t: "error", m: r.error } : { t: "success", m: "Arquivo enviado. Versões anteriores foram preservadas no histórico." });
+    setMsg(r?.error ? { t: "error", m: r.error } : { t: "success", m: "Arquivo enviado. Versões anteriores foram preservadas." + extra });
   }
   async function uploadCover(file: File | undefined) {
     if (!file) return;
@@ -43,7 +49,7 @@ export function FileUpload({ materialId, cover }: { materialId: string; cover?: 
         <div className="w-14 shrink-0"><PaperPreview cover={cover} title="Capa" /></div>
         <label className="flex flex-1 flex-col gap-1 text-sm">
           <span className="font-semibold text-navy">Capa / pré-visualização</span>
-          <span className="text-xs text-muted">Imagem da 1ª página (PNG/JPG/WEBP). Pública — nunca envie o PDF aqui.</span>
+          <span className="text-xs text-muted">Gerada automaticamente ao enviar o PDF principal. Para trocar, envie uma imagem (PNG/JPG/WEBP).</span>
           <input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={(e) => uploadCover(e.target.files?.[0])} className="text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-orange-soft file:px-3 file:py-2 file:font-semibold file:text-navy" />
         </label>
       </div>

@@ -1,4 +1,8 @@
 # Changelog
+## 0.4.0 — 2026-11-30
+- Capa e nº de páginas gerados automaticamente a partir do PDF (no navegador, pdf.js), inclusive no upload em lote.
+- CONTENT_GUIDE.md para a equipe de conteúdo.
+
 ## 0.3.0 — 2026-11-30
 - Upload de capa (pré-visualização) no admin, bucket público `material-covers`.
 - Cabeçalhos com ícone; planejador e relatórios em cards; calendário do planejador com cores por tipo; KPIs do admin.

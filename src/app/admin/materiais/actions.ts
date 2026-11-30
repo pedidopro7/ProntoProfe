@@ -96,11 +96,15 @@ export async function unlinkObjective(fd: FormData) {
   revalidatePath(`/admin/materiais/${id}`);
 }
 
-export async function setCover(materialId: string, url: string) {
+export async function setCover(materialId: string, url: string | null, pages?: number) {
   const { supabase } = await staff();
   const base = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/material-covers/`;
-  if (!url.startsWith(base)) return { error: "URL de capa inválida." };
-  const { error } = await supabase.from("materials").update({ cover_url: url }).eq("id", materialId);
+  if (url && !url.startsWith(base)) return { error: "URL de capa inválida." };
+  const patch: Record<string, unknown> = {};
+  if (url) patch.cover_url = url;
+  if (pages && pages > 0 && pages < 1000) patch.page_count = pages;
+  if (!Object.keys(patch).length) return { ok: true };
+  const { error } = await supabase.from("materials").update(patch).eq("id", materialId);
   if (error) return { error: error.message };
   revalidatePath(`/admin/materiais/${materialId}`);
   return { ok: true };

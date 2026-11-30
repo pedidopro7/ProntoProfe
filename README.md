@@ -18,6 +18,7 @@ Banco: migrations em `supabase/migrations` (já aplicadas no projeto Supabase **
 | Arquivo | Conteúdo |
 |---|---|
 | [PRD.md](PRD.md) | Produto, regras de negócio |
+| [CONTENT_GUIDE.md](CONTENT_GUIDE.md) | Como produzir e publicar conteúdos |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Arquitetura e decisões |
 | [DATABASE.md](DATABASE.md) | Modelo de dados, RLS, funções |
 | [SECURITY.md](SECURITY.md) | Segurança, LGPD, antipirataria |

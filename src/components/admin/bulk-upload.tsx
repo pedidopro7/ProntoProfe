@@ -5,6 +5,7 @@ import { registerFile } from "@/app/admin/materiais/actions";
 import { Button, Field, Select } from "@/components/ui";
 import { KIND_LABEL, MONTHS } from "@/lib/constants";
 import { slugify } from "@/lib/format";
+import { autoCover } from "@/components/admin/auto-cover";
 
 type O = { id: string; name: string };
 export function BulkUpload({ networks, grades, subjects }: { networks: O[]; grades: (O & { network_id: string })[]; subjects: O[] }) {
@@ -30,7 +31,8 @@ export function BulkUpload({ networks, grades, subjects }: { networks: O[]; grad
       const up = await supabase.storage.from("materials-private").upload(path, file, { contentType: "application/pdf" });
       if (up.error) { setLog((l) => [...l, `✗ ${file.name}: ${up.error.message}`]); continue; }
       await registerFile({ materialId: m.id, role: "main", bucket: "materials-private", path, size: file.size });
-      setLog((l) => [...l, `✓ ${title}`]);
+      const a = await autoCover(m.id, file, false);
+      setLog((l) => [...l, `✓ ${title}${a ? ` — ${a.pages} pág., capa ${a.cover ? "gerada" : "pendente"}` : ""}`]);
     }
     setBusy(false);
   }

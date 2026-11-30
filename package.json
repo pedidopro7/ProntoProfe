@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "node tests/e2e/run.mjs",
-    "demo:pdfs": "node scripts/generate-demo-pdfs.mjs"
+    "demo:pdfs": "node scripts/generate-demo-pdfs.mjs",
+    "postinstall": "node -e \"require('fs').copyFileSync('node_modules/pdfjs-dist/build/pdf.worker.min.mjs','public/pdf.worker.min.mjs')\""
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -18,6 +19,7 @@
     "lucide-react": "^1.84.0",
     "next": "^15.5.29",
     "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^4.10.38",
     "react": "^19.1.5",
     "react-dom": "^19.1.5",
     "server-only": "^0.0.1",
