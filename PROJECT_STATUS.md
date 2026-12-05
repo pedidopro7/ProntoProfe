@@ -1,16 +1,23 @@
-# Status do projeto — 30/11/2026
+# Status do projeto — homologação técnica (05/12/2026)
 
-## ✅ Funcional e testado
-Fundação (Next.js, design system, identidade), banco completo com RLS e migrations aplicadas, landing comercial com SEO/OG, autenticação (e-mail/senha, recuperação, confirmação, encerramento de sessões), onboarding com regra de ano/acúmulo, dashboard, atividades/avaliações/jogos com filtros e busca, download protegido e personalizado, biblioteca (favoritos, pastas, histórico), planejador, relatórios com revisão obrigatória, calendário, notificações, perfil (troca de série, dispositivos, exportação), atendimento, painel administrativo (13 seções, métricas reais), fluxo editorial, antiabuso, PWA, páginas legais (minutas).
+## Ambientes (verificados)
+| Item | Situação |
+|---|---|
+| Projeto Vercel | `pedido-pro/pronto-profe` (time PedidoPro) |
+| Production | branch `claude/prontoprofe-setup-infra-f83ze5` (é a branch de produção do projeto; não há deploys Preview) |
+| URL da versão por assinatura | **https://pronto-profe-nu.vercel.app** (alias: `pronto-profe-pedido-pro.vercel.app`) |
+| `pronto-profe.vercel.app` | **Não pertence a este projeto nem ao time PedidoPro.** Subdomínios `.vercel.app` são globais; esse nome já era de outra conta (onde aparece a versão SESI). Por isso a Vercel atribuiu `-nu`. A versão por assinatura só terá um nome “limpo” com domínio próprio. |
+| Proteção | Vercel Authentication em URLs geradas; domínio do projeto é público |
+| Supabase | `PRONTOPROFE` (`vllcgvjkzpttxypbvjhi`, sa-east-1), migrations 001–008 aplicadas |
+| Variáveis Vercel | SUPABASE_URL/ANON/SERVICE_ROLE, SITE_URL, APP_SECRET, CRON_SECRET configuradas. `NEXT_PUBLIC_SITE_URL` estava com o placeholder `https://SEU-DOMINIO.vercel.app` → **corrigido** para a URL de homologação. **Faltam:** ASAAS_API_URL, ASAAS_API_KEY, ASAAS_WEBHOOK_TOKEN. |
+| Cron | `vercel.json`: `/api/cron/publicar` diário 09:17 UTC; endpoint exige `CRON_SECRET` (401 sem ele, testado em produção). Execução agendada não observada nesta sessão. |
 
-## 🟡 Implementado, aguardando credenciais/homologação
-- Pagamentos Asaas (checkout, cancelamento, webhook idempotente, cron) — requer `ASAAS_API_KEY` (sandbox), `ASAAS_WEBHOOK_TOKEN`, `SUPABASE_SERVICE_ROLE_KEY`.
-- Upload de PDFs ao Storage privado e download deles — requer `SUPABASE_SERVICE_ROLE_KEY` no servidor.
-- Exclusão automática de conta — requer service role (até lá, orienta via Atendimento).
-- Login Google — requer configurar provedor no Supabase e `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED=true`.
-- Deploy Vercel — projeto não encontrado pelas ferramentas desta sessão.
+## Comprovado em https://pronto-profe-nu.vercel.app (E2E 38/38)
+Landing, PWA (manifest/SW), amostras, login, onboarding/acesso por série, acúmulo (2 anos), download personalizado, **upload real de PDF no Storage privado → revisão → publicação → download identificado pelo professor autorizado + histórico**, bloqueio de outra série (403/404), Storage privado inacessível diretamente, planejador, relatórios, calendário, busca, perfil/LGPD, admin completo, **permissões de editor** (sem aprovar/publicar, sem financeiro/planos/configurações/auditoria), professor sem acesso ao admin, webhook recusa requisição sem token.
 
-## 🔴 Depende de decisão / equipe
-Preço final e adicional de acúmulo · conteúdo curricular oficial (objetivos, grade de componentes, calendário letivo SME) · produção do acervo real · revisão jurídica · canais de atendimento · fotos/imagens de marketing reais.
+## Comprovado localmente contra o banco real
+- Ciclo de cobrança (12/12): checkout pendente, confirmação, duplicado, fora de ordem, falha de gravação → 500 e reentrega, renovação, atraso com carência, bloqueio pós-carência, reativação, cancelamento, expiração pelo cron.
+- Segurança do banco (40/40), incluindo assinatura vencida, máximo de 2 anos e editor sem publicar.
 
-Materiais atuais são **demonstrativos** (`is_demo`), sem vínculo curricular.
+## Bloqueado (depende de terceiros/credenciais) — ver PENDING_TASKS.md
+Asaas sandbox real, entrega de e-mail (confirmação/recuperação) em caixa real, configuração de URLs no Supabase Auth, PWA em aparelhos físicos.
