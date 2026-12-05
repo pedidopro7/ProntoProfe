@@ -6,7 +6,7 @@ Commit testado: ver CHANGELOG 0.7.0. URL de homologação: **https://pronto-prof
 |---|---|---|
 | Typecheck / Lint / Build | local | ✅ sem erros |
 | Unitários (Vitest) | local | ✅ 28/28 (inclui 12 do Mercado Pago) |
-| Segurança do banco (SQL simulando usuários) | Supabase real | ✅ 40/40 |
+| Segurança do banco (SQL simulando usuários) | Supabase real | ✅ 47/47 (inclui cobrança) |
 | Mercado Pago — cartão e Pix (simulador da API do MP + navegador + Supabase real) | app local | ✅ 18/18 |
 | End-to-end (Playwright) | app local + Supabase real | ✅ 38/38 |
 | End-to-end (Playwright) | **https://pronto-profe-nu.vercel.app** | ✅ 38/38 (2 execuções, antes e depois da migration 008) |

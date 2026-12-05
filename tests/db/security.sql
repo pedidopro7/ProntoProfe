@@ -42,6 +42,7 @@ begin
   -- limpa estado anterior dos usuários de teste (dentro da transação)
   delete from public.teacher_grades where user_id in (free, sub);
   delete from public.grade_change_requests where user_id in (free, sub);
+  delete from public.payments where user_id in (free, sub);
   delete from public.subscriptions where user_id in (free, sub);
   delete from public.lesson_plans where user_id in (free, sub);
   delete from public.reports where user_id in (free, sub);
@@ -176,6 +177,35 @@ begin
   insert into results(test, ok) values ('Editor: não lê pagamentos', (select count(*) from public.payments) = 0);
   perform pg_temp.as_postgres();
   delete from public.materials where id = mid;
+end $$;
+
+-- ===== Bloco 3: cobrança (Mercado Pago) =====
+do $$
+declare
+  free uuid := (select id from auth.users where email = 'e2e.gratuito@prontoprofe.test');
+  sub uuid := (select id from auth.users where email = 'e2e.assinante@prontoprofe.test');
+  plan uuid := (select id from public.plans where slug = 'mensal-acumulo');
+  sid uuid; r text; prev timestamptz;
+begin
+  perform pg_temp.as_user(free);
+  begin r := public.billing_apply_payment(gen_random_uuid(), 'x', 'approved', 1, 'pix'); insert into results(test, ok) values ('Cobrança: professor não aplica pagamento', false);
+  exception when others then insert into results(test, ok, detail) values ('Cobrança: professor não aplica pagamento', true, sqlerrm); end;
+  begin insert into public.charges (subscription_id, user_id, amount_cents, due_date) values (gen_random_uuid(), free, 1, current_date); insert into results(test, ok) values ('Cobrança: professor não cria cobrança', false);
+  exception when others then insert into results(test, ok, detail) values ('Cobrança: professor não cria cobrança', true, sqlerrm); end;
+  perform pg_temp.as_anon();
+  insert into results(test, ok) values ('Anônimo: não lê cobranças', (select count(*) from public.charges) = 0);
+  perform pg_temp.as_postgres();
+  select id, current_period_end into sid, prev from public.subscriptions where user_id = sub and status = 'active';
+  begin insert into public.subscriptions (user_id, plan_id, status, price_cents) values (sub, plan, 'pending', 4990); insert into results(test, ok) values ('Cobrança: no máximo uma assinatura viva por professor', false);
+  exception when others then insert into results(test, ok, detail) values ('Cobrança: no máximo uma assinatura viva por professor', true, sqlerrm); end;
+  r := public.billing_apply_payment(sid, 'sec_test_pay', 'approved', 4990, 'card');
+  insert into results(test, ok, detail) values ('Cobrança: 1ª aplicação estende', r = 'applied', r);
+  r := public.billing_apply_payment(sid, 'sec_test_pay', 'approved', 4990, 'card');
+  insert into results(test, ok, detail) values ('Cobrança: reaplicação é duplicata', r = 'duplicate', r);
+  insert into results(test, ok) values ('Cobrança: estendeu exatamente 1 mês', (select current_period_end::date from public.subscriptions where id = sid) = (prev + interval '1 month')::date);
+  delete from public.payments where provider_payment_id = 'sec_test_pay';
+  update public.subscriptions set current_period_end = prev where id = sid;
+  delete from public.notifications where user_id = sub and title = 'Pagamento confirmado';
 end $$;
 
 select n, ok, test, detail from results order by n;
