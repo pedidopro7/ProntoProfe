@@ -346,14 +346,14 @@ await test("Assinante não baixa material de série não autorizada (manipulaç�
 await test("Checkout em homologação não simula pagamento", async () => {
   const { page } = free;
   await page.goto("/app/assinatura");
-  await page.fill('input[name="cpf"]', "529.982.247-25");
-  await page.click('button:has-text("Continuar para pagamento")');
-  await page.getByText(/homologação|gateway|Plano indisponível|já possui/).first().waitFor({ timeout: 20000 });
+  await page.click('button:has-text("Assinar com cartão")');
+  await page.getByText(/homologação|não foi liberada|Mercado Pago|iniciar o pagamento|Plano indisponível|já possui/).first().waitFor({ timeout: 20000 });
+  assert(!/mercadopago\.com/.test(page.url()), "abriu checkout real sem homologação");
 });
 
-await test("Webhook sem token é rejeitado", async () => {
-  const r = await free.page.request.post("/api/webhooks/asaas", { data: { event: "PAYMENT_CONFIRMED" } });
-  assert([401, 503].includes(r.status()), "webhook aceito sem token: " + r.status());
+await test("Webhook Mercado Pago sem assinatura válida é rejeitado", async () => {
+  const r = await free.page.request.post("/api/webhooks/mercadopago?data.id=1&type=payment", { data: { type: "payment", data: { id: "1" } } });
+  assert([401, 503].includes(r.status()), "webhook aceito sem assinatura: " + r.status());
 });
 
 // ---------- Administrador ----------

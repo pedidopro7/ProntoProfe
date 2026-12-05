@@ -1,6 +1,6 @@
 # Banco de dados (Supabase `PRONTOPROFE`, ref `vllcgvjkzpttxypbvjhi`, sa-east-1)
 
-Migrations (aplicadas, em ordem): `..01_core_schema`, `..02_functions_rls`, `..03_seed_base`, `..04_harden_functions`, `..05_register_download`, `..06_seed_demo_materials`, `..07_material_cover`, `20261205000008_revoke_setting_public`.
+Migrations (aplicadas, em ordem): `..01_core_schema`, `..02_functions_rls`, `..03_seed_base`, `..04_harden_functions`, `..05_register_download`, `..06_seed_demo_materials`, `..07_material_cover`, `20261205000008_revoke_setting_public`, `20261205000009_mercado_pago` (colunas `billing_method`/`checkout_url`, `payments.applied_at`, tabela `charges`, índices únicos de assinatura viva e de cobrança por vencimento, função `billing_apply_payment` só para service role).
 
 ## Entidades
 - Configuração: `app_settings` (billing, catalog, grade_change, downloads, watermark).

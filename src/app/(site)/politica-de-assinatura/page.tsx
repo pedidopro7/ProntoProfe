@@ -4,7 +4,7 @@ export default function Page() {
   return (
     <LegalPage title="Política de Assinatura e Cancelamento" version="2026-11-v1">
       <h2>1. Cobrança recorrente</h2>
-      <p>A assinatura é renovada automaticamente ao fim de cada período (mensal ou anual), pelo valor vigente informado antes da contratação. Pagamentos podem ser feitos por Pix, boleto ou cartão de crédito, conforme disponibilidade do gateway.</p>
+      <p>A assinatura é renovada automaticamente ao fim de cada período (mensal ou anual), pelo valor vigente informado antes da contratação. No cartão de crédito, a renovação é automática. No Pix, uma nova cobrança é disponibilizada no seu painel antes de cada vencimento. Os pagamentos são processados pelo Mercado Pago.</p>
       <h2>2. Liberação do acesso</h2>
       <p>O acesso completo ao acervo do(s) seu(s) ano(s) escolar(es) é liberado após a confirmação do pagamento pelo gateway.</p>
       <h2>3. Atraso</h2>

@@ -5,7 +5,7 @@
 - Gatilho impede autoescalada de privilégio e alteração direta de séries/licença.
 - Chave de serviço só no servidor (`server-only`); nenhum segredo com prefixo `NEXT_PUBLIC_`.
 - Downloads: autorização + registro atômicos no banco, limites/hora/dia, PDF gerado no servidor com identificação, `Cache-Control: private, no-store`, sem URL direta para originais, proteção contra path traversal nos arquivos empacotados.
-- Webhook: token comparado em tempo constante, idempotência por `webhook_events`, erros registrados.
+- Webhook Mercado Pago: validação HMAC de `x-signature` (com janela de 24h), estado sempre consultado na API do MP, aplicação idempotente no banco, valor pago menor que o cobrado não libera acesso, falhas → HTTP 500 (reenvio) sem marcar processado.
 - Cron protegido por `CRON_SECRET`.
 - Cabeçalhos: HSTS, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy; `poweredByHeader` desligado.
 - XSS: React escapa saída; nenhuma renderização de HTML não confiável; página de erro de download escapa mensagem.

@@ -4,7 +4,7 @@ import { Alert, Button, Field, Input } from "@/components/ui";
 import { startCheckout } from "@/app/app/assinatura/actions";
 import { brl } from "@/lib/format";
 import { cn } from "@/lib/cn";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, CreditCard, QrCode } from "lucide-react";
 
 type P = { id: string; name: string; description: string | null; price_cents: number; interval: string; max_grades: number; features: string[] };
 
@@ -12,6 +12,7 @@ export function CheckoutForm({ plans, gradesCount }: { plans: P[]; gradesCount: 
   const [state, action, pending] = useActionState(startCheckout, undefined);
   const eligible = plans.filter((p) => p.max_grades >= gradesCount);
   const [planId, setPlanId] = useState(eligible[0]?.id);
+  const [method, setMethod] = useState<"card" | "pix">("card");
   return (
     <form action={action} className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-2">
@@ -29,13 +30,22 @@ export function CheckoutForm({ plans, gradesCount }: { plans: P[]; gradesCount: 
           );
         })}
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="CPF do titular" hint="Exigido pelo gateway para emitir a cobrança. Não armazenamos o CPF."><Input name="cpf" inputMode="numeric" autoComplete="off" required placeholder="000.000.000-00" /></Field>
-        <Field label="Cupom (opcional)"><Input name="coupon" className="uppercase" /></Field>
-      </div>
-      <p className="text-sm text-muted">Você será direcionado(a) à página segura do gateway para pagar com <b>Pix, boleto ou cartão</b>. A renovação é automática e você pode cancelar quando quiser.</p>
-      {state?.error && <Alert tone="error">{state.error}</Alert>}{state?.ok && <Alert tone="success">{state.ok}</Alert>}
-      <Button size="lg" disabled={pending || !planId}>{pending ? "Preparando pagamento..." : "Continuar para pagamento"}</Button>
+      <fieldset>
+        <legend className="mb-2 text-sm font-semibold text-navy">Forma de pagamento</legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {([["card", "Cartão de crédito", "Renovação automática todo mês. Cancele quando quiser.", CreditCard], ["pix", "Pix", "Você paga a cada mês pelo link que aparece no seu painel.", QrCode]] as const).map(([v, l, d, Icon]) => (
+            <label key={v} className={cn("flex cursor-pointer gap-3 rounded-2xl border-2 p-4", method === v ? "border-orange bg-orange-soft/60" : "border-line")}>
+              <input type="radio" name="method" value={v} checked={method === v} onChange={() => setMethod(v)} className="sr-only" />
+              <Icon className="mt-0.5 h-5 w-5 shrink-0 text-orange" />
+              <span><span className="block font-bold text-navy">{l}</span><span className="text-sm text-muted">{d}</span></span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <Field label="Cupom (opcional)"><Input name="coupon" className="uppercase" /></Field>
+      <p className="text-sm text-muted">O pagamento é feito no ambiente seguro do <b>Mercado Pago</b>. O ProntoProfe não recebe nem armazena dados do seu cartão.</p>
+      {state?.error && <Alert tone="error">{state.error}</Alert>}
+      <Button size="lg" disabled={pending || !planId}>{pending ? "Abrindo o Mercado Pago..." : method === "card" ? "Assinar com cartão" : "Gerar Pix"}</Button>
     </form>
   );
 }

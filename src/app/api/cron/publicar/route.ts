@@ -1,23 +1,51 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient, hasServiceRole } from "@/lib/supabase/admin";
+import { mpConfigured } from "@/lib/mercadopago";
+import { ensurePixCharge } from "@/lib/billing";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
-/** Publica materiais agendados e expira assinaturas vencidas. Chamado pelo Vercel Cron. */
+/** Rotina diária: publica agendados, expira assinaturas, gera a cobrança Pix de cada vencimento e expira Pix vencidos. */
 export async function GET(req: NextRequest) {
   const secret = process.env.CRON_SECRET;
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   if (!hasServiceRole()) return NextResponse.json({ error: "not configured" }, { status: 503 });
   const admin = createAdminClient();
+  const nowIso = new Date().toISOString();
   const { data: published } = await admin.rpc("publish_due_materials");
-  const now = new Date().toISOString();
-  const { data: grace } = await admin.from("app_settings").select("value").eq("key", "billing").maybeSingle();
-  const graceDays = Number((grace?.value as { grace_days?: number } | null)?.grace_days ?? 3);
-  const { data: expired, error: e1 } = await admin.from("subscriptions").update({ status: "expired" }).eq("status", "canceled").lt("current_period_end", now).select("id");
-  const { data: overdue, error: e2 } = await admin.from("subscriptions").update({ status: "expired" }).eq("status", "past_due")
+  const { data: cfg } = await admin.from("app_settings").select("value").eq("key", "billing").maybeSingle();
+  const billing = (cfg?.value ?? {}) as { grace_days?: number; pix_days_before_due?: number };
+  const graceDays = Number(billing.grace_days ?? 3);
+
+  const { data: expired, error: e1 } = await admin.from("subscriptions").update({ status: "expired" }).eq("status", "canceled").lt("current_period_end", nowIso).select("id");
+  // vencida sem pagamento: active → past_due; past_due além da carência → expired
+  const { data: overdue, error: e2 } = await admin.from("subscriptions").update({ status: "past_due" }).eq("status", "active").lt("current_period_end", nowIso).select("id");
+  const { data: lapsed, error: e3 } = await admin.from("subscriptions").update({ status: "expired" }).eq("status", "past_due")
     .lt("current_period_end", new Date(Date.now() - graceDays * 864e5).toISOString()).select("id");
-  if (e1 || e2) { console.error("[cron] falha ao expirar assinaturas", e1?.message, e2?.message); return NextResponse.json({ error: "db" }, { status: 500 }); }
+  const { data: oldCharges } = await admin.from("charges").update({ status: "expired" }).eq("status", "pending").lt("expires_at", nowIso).select("id");
+  if (e1 || e2 || e3) { console.error("[cron] falha ao atualizar assinaturas", e1?.message, e2?.message, e3?.message); return NextResponse.json({ error: "db" }, { status: 500 }); }
+
+  // Pix: nova cobrança a cada vencimento (idempotente por assinatura + vencimento)
+  let pixCreated = 0, pixFailed = 0;
+  if (mpConfigured()) {
+    const limit = new Date(Date.now() + Number(billing.pix_days_before_due ?? 5) * 864e5).toISOString();
+    const { data: due } = await admin.from("subscriptions").select("id,user_id,price_cents,current_period_end,plan:plans(name)")
+      .eq("billing_method", "pix").in("status", ["active", "past_due"]).lte("current_period_end", limit).limit(200);
+    for (const s of due ?? []) {
+      try {
+        const dueDate = new Date(s.current_period_end).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+        const { data: u } = await admin.auth.admin.getUserById(s.user_id);
+        const r = await ensurePixCharge(admin, s, dueDate, u.user?.email ?? "", (s.plan as unknown as { name: string } | null)?.name ?? "Assinatura");
+        if (!r.reused) {
+          pixCreated++;
+          await admin.from("notifications").insert({ user_id: s.user_id, title: "Sua cobrança Pix está disponível", body: `Vencimento em ${dueDate.split("-").reverse().join("/")}.`, link: "/app/assinatura", category: "billing" });
+        }
+      } catch (e) { pixFailed++; console.error("[cron] pix", s.id, (e as Error).message); }
+    }
+  }
   await admin.from("rate_limits").delete().lt("window_start", new Date(Date.now() - 2 * 864e5).toISOString());
-  console.log("[cron] ok", { published, expired: (expired?.length ?? 0) + (overdue?.length ?? 0) });
-  return NextResponse.json({ published, expired: (expired?.length ?? 0) + (overdue?.length ?? 0) });
+  const out = { published, expired: (expired?.length ?? 0) + (lapsed?.length ?? 0), past_due: overdue?.length ?? 0, pix_created: pixCreated, pix_failed: pixFailed, pix_expired: oldCharges?.length ?? 0 };
+  console.log("[cron] ok", out);
+  return NextResponse.json(out, { status: pixFailed ? 207 : 200 });
 }

@@ -2,7 +2,7 @@
 
 **Sua aula pronta. Seu tempo de volta.** SaaS educacional por assinatura individual para professores do Ensino Fundamental I (início: rede municipal de São Paulo).
 
-Stack: Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Supabase (Postgres, Auth, Storage, RLS) · pdf-lib · Asaas (pagamentos) · PWA · Vercel.
+Stack: Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Supabase (Postgres, Auth, Storage, RLS) · pdf-lib · Mercado Pago (pagamentos) · PWA · Vercel.
 
 ## Rodando localmente
 ```bash

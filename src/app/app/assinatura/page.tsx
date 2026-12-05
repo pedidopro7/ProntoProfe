@@ -1,50 +1,68 @@
-import { CreditCard as CreditCard } from "lucide-react";
 import { requireTeacher } from "@/lib/session";
 import { Alert, Badge, Button, Card, PageHeader } from "@/components/ui";
 import { CheckoutForm } from "@/components/checkout-form";
-import { cancelMySubscription } from "./actions";
+import { CancelSubscription } from "@/components/cancel-subscription";
+import { payPixNow } from "./actions";
 import { brl, dateBR } from "@/lib/format";
 import { SUB_STATUS } from "@/lib/constants";
+import { CreditCard, QrCode } from "lucide-react";
 
 export const metadata = { title: "Assinatura" };
 
-const PAY: Record<string, string> = { pending: "Pendente", confirmed: "Confirmado", received: "Recebido", overdue: "Vencido", refunded: "Estornado", failed: "Falhou", canceled: "Cancelado" };
+const PAY: Record<string, string> = { pending: "Pendente", confirmed: "Autorizado", received: "Pago", overdue: "Vencido", refunded: "Estornado", failed: "Recusado", canceled: "Cancelado" };
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ motivo?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ motivo?: string; retorno?: string; erro?: string }> }) {
   const sp = await searchParams;
   const ctx = await requireTeacher();
   const { supabase, user, subscription: sub } = ctx;
-  const [{ data: plans }, { data: payments }] = await Promise.all([
+  const [{ data: plans }, { data: payments }, { data: charges }] = await Promise.all([
     supabase.from("plans").select("id,name,description,price_cents,interval,max_grades,features").eq("is_active", true).eq("is_public", true).order("sort_order"),
     supabase.from("payments").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(24),
+    supabase.from("charges").select("*").eq("user_id", user.id).in("status", ["pending", "creating"]).order("due_date").limit(1),
   ]);
-  const live = sub && ["active", "trialing", "past_due"].includes(sub.status);
+  const live = sub && ["active", "trialing", "past_due", "pending"].includes(sub.status);
+  const pix = sub?.billing_method === "pix";
+  const openCharge = charges?.[0];
+  const canceledWithAccess = sub?.status === "canceled" && !!sub.current_period_end && new Date(sub.current_period_end) > new Date();
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <PageHeader icon={<CreditCard />} title="Assinatura" subtitle="Individual, pessoal e intransferível." />
       {sp.motivo === "download" && <Alert tone="warn">Para baixar materiais do seu ano escolar é preciso ter uma assinatura ativa.</Alert>}
+      {sp.retorno && <Alert tone="info">Recebemos o retorno do Mercado Pago. Assim que o pagamento for confirmado, seu acesso é liberado automaticamente (geralmente em instantes).</Alert>}
+      {sp.erro && <Alert tone="error">Não foi possível abrir a cobrança agora. Tente novamente em instantes.</Alert>}
+
       {sub && (
         <Card className="p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div><p className="text-sm text-muted">Plano</p><p className="text-xl font-extrabold text-navy">{sub.plan?.name}</p></div>
             <Badge tone={ctx.hasAccess ? "green" : sub.status === "past_due" ? "red" : "orange"}>{SUB_STATUS[sub.status as keyof typeof SUB_STATUS]}</Badge>
           </div>
-          <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-3">
-            <div><dt className="text-muted">Valor</dt><dd className="font-semibold text-navy">{brl(sub.price_cents)}</dd></div>
-            <div><dt className="text-muted">{sub.status === "canceled" ? "Acesso até" : "Próxima renovação"}</dt><dd className="font-semibold text-navy">{dateBR(sub.current_period_end)}</dd></div>
+          <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-4">
+            <div><dt className="text-muted">Valor</dt><dd className="font-semibold text-navy">{brl(sub.price_cents)}/mês</dd></div>
+            <div><dt className="text-muted">Forma</dt><dd className="flex items-center gap-1 font-semibold text-navy">{pix ? <><QrCode className="h-4 w-4" />Pix</> : <><CreditCard className="h-4 w-4" />Cartão</>}</dd></div>
+            <div><dt className="text-muted">{sub.status === "canceled" ? "Acesso até" : pix ? "Próximo vencimento" : "Próxima renovação"}</dt><dd className="font-semibold text-navy">{dateBR(sub.current_period_end)}</dd></div>
             <div><dt className="text-muted">Licença</dt><dd className="font-semibold text-navy">{ctx.profile.license_code}</dd></div>
           </dl>
-          {sub.status === "past_due" && <div className="mt-4"><Alert tone="error">Identificamos um pagamento em atraso. Regularize pela fatura enviada ao seu e-mail para manter o acesso.</Alert></div>}
-          {(live || sub.status === "pending") && (
-            <form action={cancelMySubscription} className="mt-5 border-t border-line pt-4">
-              <p className="mb-2 text-sm text-muted">Ao cancelar, você mantém o acesso até o fim do período já pago. Sem multa.</p>
-              <Button variant="danger" size="sm">Cancelar assinatura</Button>
-            </form>
+
+          {pix && live && (
+            <div className="mt-5 flex flex-col gap-3 rounded-2xl bg-orange-soft p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="font-bold text-navy">{openCharge ? `Cobrança Pix — vencimento ${dateBR(openCharge.due_date)}` : "Pagamento por Pix"}</p>
+                <p className="text-sm text-muted">{openCharge ? `${brl(openCharge.amount_cents)} · pague pelo Mercado Pago; a liberação é automática.` : "A cobrança do próximo mês aparece aqui alguns dias antes do vencimento."}</p>
+              </div>
+              {(openCharge || sub.status !== "active") && <form action={payPixNow}><Button><QrCode className="h-4 w-4" />Pagar com Pix</Button></form>}
+            </div>
           )}
+          {sub.status === "pending" && !pix && sub.checkout_url && (
+            <div className="mt-5 rounded-2xl bg-orange-soft p-4 text-sm"><p className="font-bold text-navy">Falta autorizar o cartão no Mercado Pago.</p><a href={sub.checkout_url} className="mt-2 inline-block font-semibold text-navy underline">Continuar no Mercado Pago</a></div>
+          )}
+          {canceledWithAccess && <div className="mt-4"><Alert tone="info">Assinatura cancelada. Você mantém o acesso até {dateBR(sub.current_period_end)} e não haverá novas cobranças.</Alert></div>}
+          {sub.status === "past_due" && <div className="mt-4"><Alert tone="error">Identificamos um pagamento em atraso. Regularize para manter o acesso.</Alert></div>}
+          {live && <div className="mt-5 border-t border-line pt-4"><CancelSubscription card={!pix} /></div>}
         </Card>
       )}
-      {!live && (
+      {!live && !canceledWithAccess && (
         <Card className="p-6">
           <h2 className="mb-4 text-lg font-extrabold text-navy">{sub ? "Assinar novamente" : "Escolha seu plano"}</h2>
           <CheckoutForm plans={(plans ?? []) as never} gradesCount={ctx.grades.length || 1} />
@@ -55,9 +73,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
         <ul className="mt-3 divide-y divide-line text-sm">
           {(payments ?? []).map((p) => (
             <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-              <span>{dateBR(p.due_date)} · {brl(p.amount_cents)}</span>
-              <span className="flex items-center gap-2"><Badge tone={["confirmed", "received"].includes(p.status) ? "green" : p.status === "overdue" ? "red" : "gray"}>{PAY[p.status]}</Badge>
-                {p.invoice_url && <a href={p.invoice_url} target="_blank" rel="noopener noreferrer" className="font-semibold text-navy underline">Fatura</a>}</span>
+              <span>{dateBR(p.paid_at ?? p.created_at)} · {brl(p.amount_cents)} · {p.billing_type === "pix" ? "Pix" : "Cartão"}</span>
+              <Badge tone={["confirmed", "received"].includes(p.status) ? "green" : ["overdue", "failed"].includes(p.status) ? "red" : "gray"}>{PAY[p.status]}</Badge>
             </li>
           ))}
           {!(payments ?? []).length && <li className="py-2 text-muted">Nenhum pagamento registrado.</li>}

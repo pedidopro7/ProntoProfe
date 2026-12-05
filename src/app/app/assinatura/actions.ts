@@ -3,73 +3,132 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient, hasServiceRole } from "@/lib/supabase/admin";
-import { asaasConfigured, createCustomer, createSubscription, listSubscriptionPayments, cancelSubscription as asaasCancel } from "@/lib/asaas";
-import { isValidCpf } from "@/lib/cpf";
+import { mpConfigured, mpChargingAllowed, createPreapproval, getPreapproval, cancelPreapproval, MpError } from "@/lib/mercadopago";
+import { ensurePixCharge, siteUrl } from "@/lib/billing";
 import { finalPrice } from "@/lib/pricing";
 
-export async function startCheckout(_: unknown, fd: FormData) {
+type Admin = ReturnType<typeof createAdminClient>;
+const today = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+
+async function guard() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/entrar");
-  if (!asaasConfigured() || !hasServiceRole()) return { error: "Os pagamentos estão em fase de homologação e ainda não foram ativados. Avisaremos você assim que estiverem disponíveis." };
-
-  const cpf = String(fd.get("cpf") ?? "").replace(/\D/g, "");
-  if (!isValidCpf(cpf)) return { error: "CPF inválido. Ele é exigido pelo gateway para emitir a cobrança e não fica armazenado no ProntoProfe." };
-
+  if (!mpConfigured() || !hasServiceRole()) return { error: "Os pagamentos estão em fase de homologação e ainda não foram ativados. Avisaremos você assim que estiverem disponíveis." } as const;
   const admin = createAdminClient();
-  const [{ data: plan }, { data: profile }, { count: gradesCount }] = await Promise.all([
+  const { data: billing } = await admin.from("app_settings").select("value").eq("key", "billing").single();
+  if (!mpChargingAllowed(Boolean((billing?.value as { charge_real_payments?: boolean })?.charge_real_payments)))
+    return { error: "A cobrança ainda não foi liberada. Avisaremos você assim que estiver disponível." } as const;
+  return { user, admin } as const;
+}
+
+function friendly(e: unknown) {
+  if (e && typeof e === "object" && "digest" in e) throw e; // redirect do Next
+  return { error: e instanceof MpError ? `Não foi possível falar com o Mercado Pago (${e.status}). Tente novamente em instantes.` : "Não foi possível iniciar o pagamento. Tente novamente." };
+}
+
+/** Inicia a assinatura. Cliques repetidos reaproveitam a mesma assinatura pendente e o mesmo link de pagamento. */
+export async function startCheckout(_: unknown, fd: FormData) {
+  const g = await guard();
+  if ("error" in g) return { error: g.error };
+  const { user, admin } = g;
+  const method = fd.get("method") === "pix" ? "pix" : "card";
+  const [{ data: plan }, { count: gradesCount }] = await Promise.all([
     admin.from("plans").select("*").eq("id", String(fd.get("plan_id"))).eq("is_active", true).single(),
-    admin.from("profiles").select("full_name").eq("id", user.id).single(),
     admin.from("teacher_grades").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("active", true),
   ]);
   if (!plan) return { error: "Plano indisponível." };
   if ((gradesCount ?? 1) > plan.max_grades) return { error: "Você tem dois anos escolares: escolha o plano de acúmulo de cargo." };
 
-  const { data: existing } = await admin.from("subscriptions").select("id,status").eq("user_id", user.id).in("status", ["active", "trialing", "past_due", "pending"]).maybeSingle();
-  if (existing && existing.status !== "pending") return { error: "Você já possui uma assinatura ativa." };
-
   const code = String(fd.get("coupon") ?? "").trim().toUpperCase();
   const { data: coupon } = code ? await admin.from("coupons").select("*").eq("code", code).maybeSingle() : { data: null };
   if (code && !coupon) return { error: "Cupom inválido." };
   const price = finalPrice(plan, gradesCount ?? 1, coupon);
-
-  // Reaproveita assinatura pendente (evita duplicidade em cliques repetidos)
-  let subId = existing?.id;
-  if (!subId) {
-    const { data: sub, error } = await admin.from("subscriptions").insert({ user_id: user.id, plan_id: plan.id, coupon_id: coupon?.id ?? null, status: "pending", price_cents: price }).select("id").single();
-    if (error) return { error: "Não foi possível iniciar a assinatura." };
-    subId = sub.id;
-  }
+  if (price <= 0) return { error: "Valor inválido para cobrança." };
 
   try {
-    const customer = await createCustomer({ name: profile?.full_name || user.email!, email: user.email!, cpfCnpj: cpf, externalReference: user.id });
-    const today = new Date().toISOString().slice(0, 10);
-    const asaasSub = await createSubscription({
-      customer: customer.id, value: price / 100, cycle: plan.interval === "yearly" ? "YEARLY" : "MONTHLY",
-      description: `ProntoProfe — ${plan.name}`, externalReference: subId!, nextDueDate: today,
-    });
-    await admin.from("subscriptions").update({ provider_customer_id: customer.id, provider_subscription_id: asaasSub.id, plan_id: plan.id, price_cents: price, coupon_id: coupon?.id ?? null }).eq("id", subId);
-    if (coupon) await admin.from("coupons").update({ redemptions: coupon.redemptions + 1 }).eq("id", coupon.id);
-    const { data: payments } = await listSubscriptionPayments(asaasSub.id);
-    const first = payments?.[0];
-    if (first?.invoiceUrl) redirect(first.invoiceUrl);
-    return { ok: "Assinatura criada. Você receberá a cobrança por e-mail." };
+    // Reaproveita assinatura pendente idêntica (clique repetido) ou descarta a pendente diferente
+    const { data: live } = await admin.from("subscriptions").select("*").eq("user_id", user.id).in("status", ["pending", "trialing", "active", "past_due"]).maybeSingle();
+    if (live && live.status !== "pending") return { error: "Você já possui uma assinatura ativa." };
+    let sub = live;
+    if (sub && (sub.plan_id !== plan.id || sub.billing_method !== method || sub.price_cents !== price)) {
+      if (sub.provider_subscription_id) await cancelPreapproval(sub.provider_subscription_id).catch(() => null);
+      await admin.from("charges").update({ status: "canceled" }).eq("subscription_id", sub.id).in("status", ["creating", "pending"]);
+      await admin.from("subscriptions").update({ status: "expired" }).eq("id", sub.id);
+      sub = null;
+    }
+    if (!sub) {
+      const ins = await admin.from("subscriptions").insert({ user_id: user.id, plan_id: plan.id, coupon_id: coupon?.id ?? null, status: "pending", price_cents: price, provider: "mercadopago", billing_method: method }).select("*").single();
+      if (ins.error) {
+        if (ins.error.code !== "23505") throw new Error(ins.error.message);
+        sub = (await admin.from("subscriptions").select("*").eq("user_id", user.id).eq("status", "pending").single()).data; // corrida entre cliques
+      } else {
+        sub = ins.data;
+        if (coupon) await admin.from("coupons").update({ redemptions: coupon.redemptions + 1 }).eq("id", coupon.id);
+      }
+    }
+    if (!sub) return { error: "Não foi possível iniciar a assinatura." };
+
+    if (method === "card") {
+      if (!sub.checkout_url) {
+        const pre = await createPreapproval({ subscriptionId: sub.id, reason: `ProntoProfe — ${plan.name}`, amount: price / 100, payerEmail: user.email!, backUrl: `${siteUrl()}/app/assinatura?retorno=cartao`, yearly: plan.interval === "yearly" });
+        const upd = await admin.from("subscriptions").update({ provider_subscription_id: pre.id, checkout_url: pre.init_point }).eq("id", sub.id).select("checkout_url").single();
+        if (upd.error) throw new Error(upd.error.message);
+        sub.checkout_url = upd.data.checkout_url;
+      }
+      redirect(sub.checkout_url!);
+    }
+    const { charge } = await ensurePixCharge(admin, sub, today(), user.email!, plan.name);
+    redirect(charge.checkout_url);
   } catch (e) {
-    if (e && typeof e === "object" && "digest" in e) throw e; // redirect
-    return { error: `Não foi possível falar com o gateway de pagamento: ${(e as Error).message}` };
+    return friendly(e);
   }
 }
 
-export async function cancelMySubscription() {
+/** Professor no Pix: abre (ou gera) a cobrança do vencimento atual. Idempotente. */
+export async function payPixNow() {
+  const g = await guard();
+  if ("error" in g) redirect("/app/assinatura?erro=indisponivel");
+  const { user, admin } = g;
+  const { data: sub } = await admin.from("subscriptions").select("*, plan:plans(name)").eq("user_id", user.id).eq("billing_method", "pix").in("status", ["pending", "active", "past_due"]).maybeSingle();
+  if (!sub) redirect("/app/assinatura");
+  const due = sub.current_period_end ? new Date(sub.current_period_end).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }) : today();
+  let url: string;
+  try {
+    const { charge } = await ensurePixCharge(admin, sub, due, user.email!, sub.plan?.name ?? "Assinatura");
+    url = charge.checkout_url;
+  } catch { redirect("/app/assinatura?erro=pix"); }
+  redirect(url);
+}
+
+/**
+ * Cancelamento. Cartão: cancela a assinatura no Mercado Pago e CONFIRMA pela API que ficou "cancelled"
+ * antes de marcar como cancelada. O acesso segue até o fim do período pago.
+ */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export async function cancelMySubscription(_prev: unknown, _fd: FormData) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user || !hasServiceRole()) return;
-  const admin = createAdminClient();
-  const { data: sub } = await admin.from("subscriptions").select("*").eq("user_id", user.id).in("status", ["active", "trialing", "past_due", "pending"]).order("created_at", { ascending: false }).limit(1).maybeSingle();
-  if (!sub) return;
-  if (sub.provider_subscription_id && asaasConfigured()) await asaasCancel(sub.provider_subscription_id).catch(() => null);
-  // Mantém acesso até o fim do período já pago
-  await admin.from("subscriptions").update({ status: sub.status === "pending" ? "expired" : "canceled", canceled_at: new Date().toISOString(), cancel_at_period_end: true }).eq("id", sub.id);
-  await admin.from("audit_logs").insert({ actor_id: user.id, action: "subscription.canceled_by_user", entity: "subscription", entity_id: sub.id });
+  if (!user) redirect("/entrar");
+  if (!hasServiceRole()) return { error: "Cancelamento indisponível no momento. Fale com o atendimento." };
+  const admin: Admin = createAdminClient();
+  const { data: sub } = await admin.from("subscriptions").select("*").eq("user_id", user.id).in("status", ["pending", "trialing", "active", "past_due"]).maybeSingle();
+  if (!sub) return { error: "Nenhuma assinatura ativa." };
+  if (sub.billing_method === "card" && sub.provider_subscription_id) {
+    if (!mpConfigured()) return { error: "Cancelamento indisponível no momento. Fale com o atendimento." };
+    try {
+      await cancelPreapproval(sub.provider_subscription_id);
+      const check = await getPreapproval(sub.provider_subscription_id);
+      if (check.status !== "cancelled") return { error: "O Mercado Pago ainda não confirmou o cancelamento. Tente novamente em instantes." };
+    } catch (e) {
+      return { error: e instanceof MpError ? `Não foi possível cancelar no Mercado Pago (${e.status}). Nenhuma alteração foi feita; tente novamente.` : "Não foi possível cancelar agora." };
+    }
+  }
+  await admin.from("charges").update({ status: "canceled" }).eq("subscription_id", sub.id).in("status", ["creating", "pending"]);
+  const neverPaid = !sub.current_period_end || new Date(sub.current_period_end) < new Date();
+  const upd = await admin.from("subscriptions").update({ status: neverPaid && sub.status === "pending" ? "expired" : "canceled", canceled_at: new Date().toISOString(), cancel_at_period_end: true }).eq("id", sub.id);
+  if (upd.error) return { error: "Não foi possível registrar o cancelamento. Tente novamente." };
+  await admin.from("audit_logs").insert({ actor_id: user.id, action: "subscription.canceled_by_user", entity: "subscription", entity_id: sub.id, details: { method: sub.billing_method } });
   revalidatePath("/app", "layout");
+  return { ok: neverPaid ? "Assinatura cancelada." : `Assinatura cancelada. Você mantém o acesso até ${new Date(sub.current_period_end).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })} e não haverá novas cobranças.` };
 }

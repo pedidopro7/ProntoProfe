@@ -1,4 +1,11 @@
 # Changelog
+## 0.8.0 — 2026-12-05 (Mercado Pago)
+- Asaas substituído pelo Mercado Pago: cartão recorrente (Assinaturas/preapproval) e Pix avulso por vencimento (Checkout Pro), link no painel do professor e geração automática pelo cron.
+- Webhook com validação de `x-signature`, confirmação pela API e aplicação atômica/idempotente (`billing_apply_payment`); valor divergente não libera.
+- Cliques repetidos e webhooks duplicados/simultâneos não duplicam cobranças nem renovações (índices únicos + chaves de idempotência).
+- Cancelamento no cartão confirmado na API do MP antes de registrar; acesso mantido até o fim do período.
+- Migration 009; testes: 12 unitários + 18 de integração (simulador da API do MP, navegador real, banco real).
+
 ## 0.7.0 — 2026-12-05 (homologação técnica)
 - Webhook Asaas: lógica isolada e testada; falha de gravação → HTTP 500 sem marcar processado (Asaas reenvia); eventos fora de ordem não regridem a assinatura; localização pela referência externa; motivo de eventos ignorados registrado.
 - Cron expira também assinaturas em atraso além da carência e registra falhas.

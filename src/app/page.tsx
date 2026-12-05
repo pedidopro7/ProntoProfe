@@ -20,7 +20,7 @@ const FAQ = [
   ["Posso imprimir quantas cópias quiser?", "Sim, para os seus próprios alunos e turmas. A assinatura é individual: não é permitido repassar os arquivos a outros professores, compartilhar a conta ou publicar os materiais."],
   ["Com que frequência há materiais novos?", "O acervo é atualizado todos os meses, acompanhando o andamento do ano letivo."],
   ["Como faço para cancelar?", "Pela área “Assinatura”, a qualquer momento, sem burocracia. Você continua com acesso até o fim do período já pago."],
-  ["Quais formas de pagamento são aceitas?", "Pix, boleto e cartão de crédito, processados por um gateway de pagamento brasileiro. O ProntoProfe não armazena os dados do seu cartão."],
+  ["Quais formas de pagamento são aceitas?", "Cartão de crédito (renovação automática) ou Pix (cobrança mensal no seu painel), processados pelo Mercado Pago. O ProntoProfe não armazena os dados do seu cartão."],
 ];
 
 export default async function Home() {

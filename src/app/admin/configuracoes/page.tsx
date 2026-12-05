@@ -1,7 +1,7 @@
 import { requireAdmin } from "@/lib/session";
 import { Alert, Button, Card, PageHeader, Textarea } from "@/components/ui";
 import { saveSetting } from "../actions";
-import { asaasConfigured, asaasIsSandbox } from "@/lib/asaas";
+import { mpConfigured, mpEnv } from "@/lib/mercadopago";
 import { hasServiceRole } from "@/lib/supabase/admin";
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ erro?: string }> }) {
@@ -10,8 +10,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
   const { data } = await supabase.from("app_settings").select("*").order("key");
   const checks: [string, boolean, string][] = [
     ["Chave de serviço do Supabase (servidor)", hasServiceRole(), "Necessária para webhooks, storage privado, exclusão de conta e cron."],
-    ["Gateway Asaas", asaasConfigured(), asaasConfigured() ? (asaasIsSandbox() ? "Ambiente de homologação (sandbox)" : "PRODUÇÃO — cobranças reais") : "Defina ASAAS_API_KEY"],
-    ["Token do webhook Asaas", Boolean(process.env.ASAAS_WEBHOOK_TOKEN), "Defina ASAAS_WEBHOOK_TOKEN"],
+    ["Mercado Pago", mpConfigured(), mpConfigured() ? (mpEnv() === "sandbox" ? "Homologação (credenciais de teste)" : "PRODUÇÃO — cobrança real só com billing.charge_real_payments = true") : "Defina MP_ACCESS_TOKEN e MP_ENV"],
+    ["Assinatura secreta do webhook Mercado Pago", Boolean(process.env.MP_WEBHOOK_SECRET), "Defina MP_WEBHOOK_SECRET"],
     ["Segredo da aplicação", Boolean(process.env.APP_SECRET), "Defina APP_SECRET"],
     ["Segredo do cron", Boolean(process.env.CRON_SECRET), "Defina CRON_SECRET"],
     ["E-mail transacional (Resend)", Boolean(process.env.RESEND_API_KEY), "Opcional; Supabase Auth envia e-mails de conta"],

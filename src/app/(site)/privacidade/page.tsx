@@ -9,7 +9,7 @@ export default function Page() {
         <li><b>Cadastro:</b> nome, e-mail, rede de ensino, ano(s) escolar(es) e informação de acúmulo de cargo.</li>
         <li><b>Uso:</b> downloads realizados (data, material, código do download), favoritos, coleções, planejamentos, relatórios e compromissos que você criar.</li>
         <li><b>Segurança:</b> identificadores de dispositivo e endereço IP armazenados de forma pseudonimizada (hash), usados para proteger a conta e os conteúdos.</li>
-        <li><b>Pagamento:</b> status de assinatura e pagamentos. O CPF é enviado diretamente ao gateway de pagamento para emissão da cobrança e não é armazenado pelo ProntoProfe. Dados de cartão são digitados apenas no ambiente do gateway.</li>
+        <li><b>Pagamento:</b> status de assinatura e pagamentos. Pagamentos são processados pelo Mercado Pago; dados de cartão e documentos são informados apenas no ambiente do Mercado Pago e não são armazenados pelo ProntoProfe.</li>
       </ul>
       <h2>2. Dados de crianças e adolescentes</h2>
       <p>O ProntoProfe é destinado a professores. Nos relatórios pedagógicos, orientamos o uso de iniciais ou códigos em vez de nomes completos. Esses registros ficam acessíveis apenas ao professor que os criou, possuem prazo de retenção e podem ser excluídos a qualquer momento.</p>

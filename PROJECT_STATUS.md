@@ -9,15 +9,15 @@
 | `pronto-profe.vercel.app` | **Não pertence a este projeto nem ao time PedidoPro.** Subdomínios `.vercel.app` são globais; esse nome já era de outra conta (onde aparece a versão SESI). Por isso a Vercel atribuiu `-nu`. A versão por assinatura só terá um nome “limpo” com domínio próprio. |
 | Proteção | Vercel Authentication em URLs geradas; domínio do projeto é público |
 | Supabase | `PRONTOPROFE` (`vllcgvjkzpttxypbvjhi`, sa-east-1), migrations 001–008 aplicadas |
-| Variáveis Vercel | SUPABASE_URL/ANON/SERVICE_ROLE, SITE_URL, APP_SECRET, CRON_SECRET configuradas. `NEXT_PUBLIC_SITE_URL` estava com o placeholder `https://SEU-DOMINIO.vercel.app` → **corrigido** para a URL de homologação. **Faltam:** ASAAS_API_URL, ASAAS_API_KEY, ASAAS_WEBHOOK_TOKEN. |
+| Variáveis Vercel | SUPABASE_URL/ANON/SERVICE_ROLE, SITE_URL, APP_SECRET, CRON_SECRET configuradas. `NEXT_PUBLIC_SITE_URL` estava com o placeholder `https://SEU-DOMINIO.vercel.app` → **corrigido** para a URL de homologação. **Faltam:** `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`, `MP_ENV` (Mercado Pago). |
 | Cron | `vercel.json`: `/api/cron/publicar` diário 09:17 UTC; endpoint exige `CRON_SECRET` (401 sem ele, testado em produção). Execução agendada não observada nesta sessão. |
 
 ## Comprovado em https://pronto-profe-nu.vercel.app (E2E 38/38)
 Landing, PWA (manifest/SW), amostras, login, onboarding/acesso por série, acúmulo (2 anos), download personalizado, **upload real de PDF no Storage privado → revisão → publicação → download identificado pelo professor autorizado + histórico**, bloqueio de outra série (403/404), Storage privado inacessível diretamente, planejador, relatórios, calendário, busca, perfil/LGPD, admin completo, **permissões de editor** (sem aprovar/publicar, sem financeiro/planos/configurações/auditoria), professor sem acesso ao admin, webhook recusa requisição sem token.
 
 ## Comprovado localmente contra o banco real
-- Ciclo de cobrança (12/12): checkout pendente, confirmação, duplicado, fora de ordem, falha de gravação → 500 e reentrega, renovação, atraso com carência, bloqueio pós-carência, reativação, cancelamento, expiração pelo cron.
+- Mercado Pago (18/18, simulador da API): cartão recorrente e Pix por vencimento, cliques repetidos, webhooks duplicados/simultâneos, valor divergente, cancelamento confirmado na API, estorno, expiração.
 - Segurança do banco (40/40), incluindo assinatura vencida, máximo de 2 anos e editor sem publicar.
 
 ## Bloqueado (depende de terceiros/credenciais) — ver PENDING_TASKS.md
-Asaas sandbox real, entrega de e-mail (confirmação/recuperação) em caixa real, configuração de URLs no Supabase Auth, PWA em aparelhos físicos.
+Mercado Pago sandbox real (credenciais), entrega de e-mail (confirmação/recuperação) em caixa real, configuração de URLs no Supabase Auth, PWA em aparelhos físicos.
