@@ -403,6 +403,72 @@ await test("Admin: professor gratuito visível com histórico de série", async 
   await page.getByText("revogado").first().waitFor();
 });
 
+// ---------- Fluxo real: Storage privado → publicação → download autorizado ----------
+let realId = null;
+await test("Admin sobe PDF de teste no Storage privado, revisa e publica", async () => {
+  const { page } = adm;
+  await page.goto("/admin/materiais/novo");
+  await page.fill('input[name="title"]', "E2E Homologação PDF privado");
+  await page.selectOption('select[name="grade_id"]', { label: "2º ano" });
+  await page.selectOption('select[name="subject_id"]', { label: "Matemática" });
+  await page.click('button:has-text("Criar rascunho")');
+  await page.waitForURL(/\/admin\/materiais\/[0-9a-f-]{36}\?criado=1/);
+  realId = page.url().split("/").pop().split("?")[0];
+  await page.locator('input[accept="application/pdf"]').first().setInputFiles("content/demo/matematica-dezenas-unidades.pdf");
+  await page.getByText(/página\(s\) detectada\(s\)/).waitFor({ timeout: 30000 });
+  for (const st of ["awaiting_review", "approved", "published"]) {
+    await page.selectOption('select[name="status"]', st);
+    await page.click('button:has-text("Atualizar status")');
+    await page.waitForURL(/ok=status/);
+  }
+  await page.getByText("Publicado").first().waitFor();
+});
+
+await test("Professor autorizado baixa o PDF do Storage com identificação e histórico", async () => {
+  assert(realId, "material não criado");
+  const r = await sub.page.request.get(`/api/download/${realId}`);
+  assert(r.status() === 200 && r.headers()["content-type"] === "application/pdf", "download " + r.status() + " " + (await r.text()).slice(0, 200));
+  const pdf = await PDFDocument.load(await r.body());
+  const subj = pdf.getSubject() ?? "";
+  assert(/Licença PP-\d{6} · D-\w{4}-\w{4}/.test(subj), "sem identificação: " + subj);
+  const code = subj.match(/D-\w{4}-\w{4}/)[0];
+  await sub.page.goto("/app/biblioteca?aba=historico");
+  await sub.page.getByText(code).first().waitFor();
+});
+
+await test("Professor de outra série e sem assinatura não baixa o PDF publicado", async () => {
+  const r = await free.page.request.get(`/api/download/${realId}`, { maxRedirects: 0 });
+  assert(r.status() === 403, "esperado 403, veio " + r.status());
+  const p = await free.page.goto(`/app/material/${realId}`);
+  assert(p.status() === 404, "página do material visível para outra série: " + p.status());
+});
+
+await test("Arquivo original não é acessível diretamente no Storage", async () => {
+  const r = await free.page.request.get(`${env.SUPABASE_URL || "https://vllcgvjkzpttxypbvjhi.supabase.co"}/storage/v1/object/public/materials-private/${realId}/`, { maxRedirects: 0 });
+  assert(r.status() >= 400, "bucket privado respondeu " + r.status());
+});
+
+// ---------- Editor ----------
+const ed = await login(env.E2E_EDITOR_EMAIL, env.E2E_EDITOR_PASSWORD, { viewport: { width: 1440, height: 900 } });
+await test("Editor: cria rascunho e envia para revisão, mas não aprova nem publica", async () => {
+  const { page } = ed;
+  await page.goto("/admin/materiais/novo");
+  await page.fill('input[name="title"]', "E2E Material rascunho");
+  await page.click('button:has-text("Criar rascunho")');
+  await page.waitForURL(/\/admin\/materiais\/[0-9a-f-]{36}\?criado=1/);
+  const opts = await page.locator('select[name="status"] option').allTextContents();
+  assert(!opts.some((o) => /Aprovado|Publicado|Agendado/.test(o)), "editor vê opção de aprovar/publicar: " + opts.join(","));
+  await page.selectOption('select[name="status"]', "awaiting_review");
+  await page.click('button:has-text("Atualizar status")');
+  await page.waitForURL(/ok=status/);
+});
+await test("Editor: sem acesso a financeiro, planos, configurações e auditoria", async () => {
+  for (const p of ["/admin/financeiro", "/admin/planos", "/admin/configuracoes", "/admin/auditoria"]) {
+    await ed.page.goto(p);
+    assert(new URL(ed.page.url()).pathname === "/admin", `${p} acessível ao editor`);
+  }
+});
+
 await browser.close();
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} testes E2E passaram.`);

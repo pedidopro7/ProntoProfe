@@ -136,4 +136,46 @@ begin
   perform pg_temp.as_postgres();
 end $$;
 
+-- ===== Bloco 2: vencimento, limite de séries e papéis da equipe =====
+do $$
+declare
+  sub uuid := (select id from auth.users where email = 'e2e.assinante@prontoprofe.test');
+  ed uuid := (select id from auth.users where email = 'e2e.editor@prontoprofe.test');
+  g1 uuid := (select id from public.grades where code = 'EF1-1');
+  g2 uuid := (select id from public.grades where code = 'EF1-2');
+  g4 uuid := (select id from public.grades where code = 'EF1-4');
+  m2 uuid := (select id from public.materials where slug = 'demo-dezenas-e-unidades');
+  j jsonb; mid uuid;
+begin
+  -- assinatura vencida (ativa mas período terminou) → sem download
+  update public.subscriptions set current_period_end = now() - interval '1 day' where user_id = sub;
+  perform pg_temp.as_user(sub);
+  begin j := public.register_download(m2, 'main'); insert into results(test, ok) values ('Vencida: assinatura com período encerrado bloqueia download', false);
+  exception when others then insert into results(test, ok, detail) values ('Vencida: assinatura com período encerrado bloqueia download', sqlerrm = 'ASSINATURA_NECESSARIA', sqlerrm); end;
+  perform pg_temp.as_postgres();
+  update public.subscriptions set status = 'past_due', current_period_end = now() - interval '1 day' where user_id = sub;
+  perform pg_temp.as_user(sub);
+  insert into results(test, ok) values ('Carência: past_due dentro da carência mantém acesso', public.has_active_subscription());
+  perform pg_temp.as_postgres();
+  update public.subscriptions set status = 'active', current_period_end = now() + interval '30 days' where user_id = sub;
+  -- três séries → recusado mesmo com acúmulo
+  perform pg_temp.as_user(sub);
+  begin perform public.request_grade_change(array[g1, g2, g4], true, 'três'); insert into results(test, ok) values ('Acúmulo: no máximo dois anos escolares', false);
+  exception when others then insert into results(test, ok, detail) values ('Acúmulo: no máximo dois anos escolares', true, sqlerrm); end;
+  -- editor: cria rascunho mas não aprova/publica (nem por RPC nem por UPDATE direto)
+  perform pg_temp.as_user(ed);
+  insert into public.materials (kind, network_id, grade_id, subject_id, title, slug, status)
+  values ('activity', (select id from public.networks where slug='sme-sp'), g2, (select id from public.subjects where slug='matematica'), 'E2E Material rascunho', 'e2e-editor-' || gen_random_uuid(), 'draft') returning id into mid;
+  insert into results(test, ok) values ('Editor: cria rascunho', mid is not null);
+  begin perform public.set_material_status(mid, 'published'); insert into results(test, ok) values ('Editor: não publica via RPC', false);
+  exception when others then insert into results(test, ok, detail) values ('Editor: não publica via RPC', true, sqlerrm); end;
+  begin update public.materials set status = 'published' where id = mid; insert into results(test, ok) values ('Editor: não publica via UPDATE direto', false);
+  exception when others then insert into results(test, ok, detail) values ('Editor: não publica via UPDATE direto', true, sqlerrm); end;
+  begin perform public.review_grade_change(gen_random_uuid(), true, null); insert into results(test, ok) values ('Editor: não aprova troca de série', false);
+  exception when others then insert into results(test, ok, detail) values ('Editor: não aprova troca de série', true, sqlerrm); end;
+  insert into results(test, ok) values ('Editor: não lê pagamentos', (select count(*) from public.payments) = 0);
+  perform pg_temp.as_postgres();
+  delete from public.materials where id = mid;
+end $$;
+
 select n, ok, test, detail from results order by n;

@@ -42,3 +42,4 @@ next-env.d.ts
 !.env.example
 tests/e2e/screenshots/
 tests/e2e/last-run.json
+tests/integration/last-billing.json
