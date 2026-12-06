@@ -10,16 +10,27 @@ import { finalPrice } from "@/lib/pricing";
 type Admin = ReturnType<typeof createAdminClient>;
 const today = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
 
-async function guard() {
+/**
+ * Libera a cobrança quando: ambiente sandbox; OU billing.charge_real_payments = true;
+ * OU o plano está na lista billing.test_plans (plano oculto de teste interno, ex.: R$ 1,00).
+ */
+async function guard(planSlug?: string | null) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/entrar");
   if (!mpConfigured() || !hasServiceRole()) return { error: "Os pagamentos estão em fase de homologação e ainda não foram ativados. Avisaremos você assim que estiverem disponíveis." } as const;
   const admin = createAdminClient();
   const { data: billing } = await admin.from("app_settings").select("value").eq("key", "billing").single();
-  if (!mpChargingAllowed(Boolean((billing?.value as { charge_real_payments?: boolean })?.charge_real_payments)))
+  const cfg = (billing?.value ?? {}) as { charge_real_payments?: boolean; test_plans?: string[] };
+  const testPlan = !!planSlug && Array.isArray(cfg.test_plans) && cfg.test_plans.includes(planSlug);
+  if (!mpChargingAllowed(Boolean(cfg.charge_real_payments)) && !testPlan)
     return { error: "A cobrança ainda não foi liberada. Avisaremos você assim que estiver disponível." } as const;
   return { user, admin } as const;
+}
+async function planSlugOf(planId: string) {
+  if (!hasServiceRole()) return null;
+  const { data } = await createAdminClient().from("plans").select("slug").eq("id", planId).maybeSingle();
+  return data?.slug ?? null;
 }
 
 function friendly(e: unknown) {
@@ -29,7 +40,7 @@ function friendly(e: unknown) {
 
 /** Inicia a assinatura. Cliques repetidos reaproveitam a mesma assinatura pendente e o mesmo link de pagamento. */
 export async function startCheckout(_: unknown, fd: FormData) {
-  const g = await guard();
+  const g = await guard(await planSlugOf(String(fd.get("plan_id") ?? "")));
   if ("error" in g) return { error: g.error };
   const { user, admin } = g;
   const method = fd.get("method") === "pix" ? "pix" : "card";
@@ -87,7 +98,14 @@ export async function startCheckout(_: unknown, fd: FormData) {
 
 /** Professor no Pix: abre (ou gera) a cobrança do vencimento atual. Idempotente. */
 export async function payPixNow() {
-  const g = await guard();
+  const pre = await createClient();
+  const { data: { user: u0 } } = await pre.auth.getUser();
+  let slug: string | null = null;
+  if (u0 && hasServiceRole()) {
+    const { data: s0 } = await createAdminClient().from("subscriptions").select("plan:plans(slug)").eq("user_id", u0.id).eq("billing_method", "pix").in("status", ["pending", "active", "past_due"]).maybeSingle();
+    slug = (s0?.plan as unknown as { slug: string } | null)?.slug ?? null;
+  }
+  const g = await guard(slug);
   if ("error" in g) redirect("/app/assinatura?erro=indisponivel");
   const { user, admin } = g;
   const { data: sub } = await admin.from("subscriptions").select("*, plan:plans(name)").eq("user_id", user.id).eq("billing_method", "pix").in("status", ["pending", "active", "past_due"]).maybeSingle();

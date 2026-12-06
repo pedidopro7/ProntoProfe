@@ -1,4 +1,5 @@
 import { requireTeacher } from "@/lib/session";
+import { createAdminClient, hasServiceRole } from "@/lib/supabase/admin";
 import { Alert, Badge, Button, Card, PageHeader } from "@/components/ui";
 import { CheckoutForm } from "@/components/checkout-form";
 import { CancelSubscription } from "@/components/cancel-subscription";
@@ -11,7 +12,7 @@ export const metadata = { title: "Assinatura" };
 
 const PAY: Record<string, string> = { pending: "Pendente", confirmed: "Autorizado", received: "Pago", overdue: "Vencido", refunded: "Estornado", failed: "Recusado", canceled: "Cancelado" };
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ motivo?: string; retorno?: string; erro?: string; cancelada?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ motivo?: string; retorno?: string; erro?: string; cancelada?: string; plano?: string }> }) {
   const sp = await searchParams;
   const ctx = await requireTeacher();
   const { supabase, user, subscription: sub } = ctx;
@@ -21,6 +22,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
     supabase.from("charges").select("*").eq("user_id", user.id).order("due_date", { ascending: false }).limit(12),
   ]);
   const CHARGE: Record<string, [string, "orange" | "green" | "gray" | "red"]> = { creating: ["Gerando", "gray"], pending: ["Pendente", "orange"], paid: ["Paga", "green"], expired: ["Vencida", "red"], canceled: ["Cancelada", "gray"], failed: ["Falhou", "red"] };
+  // ?plano=<slug>: plano oculto de teste interno (somente slugs listados em billing.test_plans)
+  let allPlans = plans ?? [];
+  if (sp.plano && hasServiceRole()) {
+    const admin = createAdminClient();
+    const { data: cfg } = await admin.from("app_settings").select("value").eq("key", "billing").single();
+    const allowed = ((cfg?.value as { test_plans?: string[] })?.test_plans ?? []).includes(sp.plano);
+    if (allowed) {
+      const { data: hidden } = await admin.from("plans").select("id,name,description,price_cents,interval,max_grades,features").eq("slug", sp.plano).eq("is_active", true).maybeSingle();
+      if (hidden) allPlans = [hidden, ...allPlans];
+    }
+  }
   const live = sub && ["active", "trialing", "past_due", "pending"].includes(sub.status);
   const pix = sub?.billing_method === "pix";
   const openCharge = (charges ?? []).filter((c) => ["pending", "creating"].includes(c.status)).sort((a, b) => a.due_date.localeCompare(b.due_date))[0];
@@ -67,7 +79,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
       {!live && !canceledWithAccess && (
         <Card className="p-6">
           <h2 className="mb-4 text-lg font-extrabold text-navy">{sub ? "Assinar novamente" : "Escolha seu plano"}</h2>
-          <CheckoutForm plans={(plans ?? []) as never} gradesCount={ctx.grades.length || 1} />
+          <CheckoutForm plans={allPlans as never} gradesCount={ctx.grades.length || 1} />
         </Card>
       )}
       {(charges ?? []).length > 0 && (
