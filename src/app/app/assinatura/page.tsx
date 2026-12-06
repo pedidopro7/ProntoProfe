@@ -18,11 +18,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   const [{ data: plans }, { data: payments }, { data: charges }] = await Promise.all([
     supabase.from("plans").select("id,name,description,price_cents,interval,max_grades,features").eq("is_active", true).eq("is_public", true).order("sort_order"),
     supabase.from("payments").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(24),
-    supabase.from("charges").select("*").eq("user_id", user.id).in("status", ["pending", "creating"]).order("due_date").limit(1),
+    supabase.from("charges").select("*").eq("user_id", user.id).order("due_date", { ascending: false }).limit(12),
   ]);
+  const CHARGE: Record<string, [string, "orange" | "green" | "gray" | "red"]> = { creating: ["Gerando", "gray"], pending: ["Pendente", "orange"], paid: ["Paga", "green"], expired: ["Vencida", "red"], canceled: ["Cancelada", "gray"], failed: ["Falhou", "red"] };
   const live = sub && ["active", "trialing", "past_due", "pending"].includes(sub.status);
   const pix = sub?.billing_method === "pix";
-  const openCharge = charges?.[0];
+  const openCharge = (charges ?? []).filter((c) => ["pending", "creating"].includes(c.status)).sort((a, b) => a.due_date.localeCompare(b.due_date))[0];
   const canceledWithAccess = sub?.status === "canceled" && !!sub.current_period_end && new Date(sub.current_period_end) > new Date();
 
   return (
@@ -66,6 +67,19 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
         <Card className="p-6">
           <h2 className="mb-4 text-lg font-extrabold text-navy">{sub ? "Assinar novamente" : "Escolha seu plano"}</h2>
           <CheckoutForm plans={(plans ?? []) as never} gradesCount={ctx.grades.length || 1} />
+        </Card>
+      )}
+      {(charges ?? []).length > 0 && (
+        <Card className="p-6">
+          <h2 className="text-lg font-extrabold text-navy">Cobranças Pix</h2>
+          <ul className="mt-3 divide-y divide-line text-sm">
+            {charges!.map((c) => (
+              <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                <span>Vencimento {dateBR(c.due_date)} · {brl(c.amount_cents)}</span>
+                <Badge tone={CHARGE[c.status]?.[1] ?? "gray"}>{CHARGE[c.status]?.[0] ?? c.status}</Badge>
+              </li>
+            ))}
+          </ul>
         </Card>
       )}
       <Card className="p-6">

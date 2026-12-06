@@ -16,7 +16,7 @@ for (const m of mats ?? []) {
 }
 if (mats?.length) await db.from("materials").delete().in("id", mats.map((m) => m.id));
 const { data: users } = await db.auth.admin.listUsers({ perPage: 1000 });
-const test = (users?.users ?? []).filter((u) => /^e2e\..+@prontoprofe\.test$/.test(u.email ?? ""));
+const test = (users?.users ?? []).filter((u) => /^e2e\..+@prontoprofe\.test$/.test(u.email ?? "") || /Homologa/i.test(String(u.user_metadata?.full_name ?? "")));
 const ids = test.map((u) => u.id);
 for (const t of ["lesson_plans", "reports", "personal_events", "collections", "favorites", "downloads", "notifications", "user_devices"]) await db.from(t).delete().in("user_id", ids);
 if (process.argv.includes("--contas")) {

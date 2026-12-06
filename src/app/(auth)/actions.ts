@@ -19,7 +19,7 @@ function safeNext(n: FormDataEntryValue | null) {
 const translate = (m: string) =>
   /invalid login/i.test(m) ? "E-mail ou senha incorretos."
   : /email not confirmed/i.test(m) ? "Confirme seu e-mail pelo link que enviamos antes de entrar."
-  : /already registered|already been registered/i.test(m) ? "Este e-mail já possui cadastro. Tente entrar."
+  : /already registered|already been registered|duplicate key|users_email/i.test(m) ? "Este e-mail já possui cadastro. Entre com sua senha ou use “Esqueci minha senha”."
   : /rate limit|too many/i.test(m) ? "Muitas tentativas. Aguarde alguns minutos e tente novamente."
   : /weak|password should/i.test(m) ? "Senha fraca: use pelo menos 8 caracteres, com letras e números."
   : "Não foi possível concluir. Tente novamente.";
@@ -49,6 +49,9 @@ export async function signUp(_: FormState, fd: FormData): Promise<FormState> {
     options: { data: { full_name: parsed.data.name }, emailRedirectTo: `${await origin()}/auth/callback?next=/onboarding` },
   });
   if (error) return { error: translate(error.message) };
+  // Supabase não revela e-mails existentes: um cadastro já confirmado volta sem identidades
+  if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0)
+    return { error: "Este e-mail já possui cadastro. Entre com sua senha ou use “Esqueci minha senha”." };
   if (data.session) redirect("/onboarding");
   return { ok: "Enviamos um link de confirmação para o seu e-mail. Abra-o para ativar sua conta." };
 }
