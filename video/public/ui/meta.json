@@ -1,0 +1,101 @@
+{
+ "desk": {
+  "viewport": {
+   "width": 1440,
+   "height": 810
+  },
+  "shots": {
+   "d1-ano3": {
+    "url": "http://localhost:3000/app?ano=62858e34-ef82-4a08-8b30-035e3bb15ddf",
+    "boxes": {
+     "tab2": {
+      "x": 583.171875,
+      "y": 218,
+      "width": 72.421875,
+      "height": 32
+     },
+     "tab3": {
+      "x": 655.59375,
+      "y": 218,
+      "width": 72.640625,
+      "height": 32
+     }
+    }
+   },
+   "d2-ano2": {
+    "url": "http://localhost:3000/app?ano=a1787f89-11f8-4d66-b015-b338e8f2dbf8",
+    "boxes": {
+     "tab2": {
+      "x": 583.171875,
+      "y": 218,
+      "width": 72.421875,
+      "height": 32
+     },
+     "mat": {
+      "x": 1133.5,
+      "y": 444,
+      "width": 266.5,
+      "height": 74
+     },
+     "todas": {
+      "x": 1266.0625,
+      "y": 328,
+      "width": 133.9375,
+      "height": 20
+     }
+    }
+   },
+   "d3-mat": {
+    "url": "http://localhost:3000/app/atividades?ano=a1787f89-11f8-4d66-b015-b338e8f2dbf8&disciplina=matematica",
+    "boxes": {
+     "card": {
+      "x": 304,
+      "y": 388,
+      "width": 262,
+      "height": 374.21875
+     },
+     "chip": {
+      "x": 304,
+      "y": 232,
+      "width": 127.625,
+      "height": 36
+     }
+    }
+   },
+   "d4-material": {
+    "url": "http://localhost:3000/app/material/61904728-0daf-46fd-8340-4b19766f1098",
+    "boxes": {
+     "preview": {
+      "x": 474,
+      "y": 116,
+      "width": 300,
+      "height": 424.28125
+     },
+     "title": {
+      "x": 404,
+      "y": 684.28125,
+      "width": 552,
+      "height": 36
+     }
+    }
+   },
+   "d5-material2": {
+    "url": "http://localhost:3000/app/material/3e34d132-0239-485d-bbed-c4bd69623a26",
+    "boxes": {
+     "preview": {
+      "x": 474,
+      "y": 116,
+      "width": 300,
+      "height": 424.28125
+     },
+     "title": {
+      "x": 404,
+      "y": 684.28125,
+      "width": 552,
+      "height": 36
+     }
+    }
+   }
+  }
+ }
+}

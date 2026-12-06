@@ -1,4 +1,10 @@
 # Changelog
+## 0.8.2 — 2026-12-06 (VSL de lançamento — prévia)
+- Novo projeto Remotion em `video/` com a VSL horizontal (1920×1080, 71 s), a prévia dos 15 s iniciais e o corte vertical de 30 s (1080×1920).
+- Demonstração com capturas da interface do app (2º ano → Matemática → “Dezenas e unidades”) e aproximação da 1ª questão a partir do PDF do acervo.
+- Legendas pt-BR, faixas editáveis para locução e trilha, CTA “Ver atividades do meu ano”; frase de renovação mensal desligada até confirmação.
+- `video/` excluída do `tsconfig.json` e do ESLint do app.
+
 ## 0.8.1 — 2026-12-06 (homologação pré-lançamento)
 - Corrige: "Aprovar" troca de série no admin recusava a solicitação.
 - Cadastro: e-mail repetido com mensagem clara; link de confirmação aberto em outro aparelho orienta login.

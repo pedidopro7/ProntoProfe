@@ -19,3 +19,10 @@
 
 ## Produto (pós-lançamento)
 Exportação de planejamento em PDF com a marca; visualizar todas as páginas antes de baixar; e-mails transacionais próprios.
+
+## VSL de lançamento (prévia entregue em `video/out/`)
+12. **Locução definitiva** → `video/public/audio/` + prop `voiceoverFile`; reajustar tempos das legendas em `video/src/vsl/config.ts`.
+13. **Trilha aprovada** (opcional) → prop `musicFile` (volume padrão 0,12, abaixo da voz).
+14. **Renovação mensal do acervo:** confirmar por escrito para ligar `RENOVACAO_MENSAL_CONFIRMADA` (a interface também diz “Os materiais de Dezembro… estão prontos” e “Novos este mês”).
+15. **Acervo definitivo:** a demonstração usa os 5 materiais demonstrativos (marcados “Material demonstrativo”; vínculo curricular pendente). Recapturar as telas quando o acervo real for publicado — a frase “alinhadas ao Currículo da Cidade” depende disso.
+16. **Gravação de tela aprovada** (opcional): as telas atuais vêm do código do app com dados publicados do acervo, renderizadas localmente (sem conta em produção).

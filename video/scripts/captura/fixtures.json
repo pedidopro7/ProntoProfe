@@ -1,0 +1,375 @@
+{
+ "grades": [
+  {
+   "id": "a1787f89-11f8-4d66-b015-b338e8f2dbf8",
+   "name": "2º ano",
+   "code": "EF1-2",
+   "position": 2
+  },
+  {
+   "id": "62858e34-ef82-4a08-8b30-035e3bb15ddf",
+   "name": "3º ano",
+   "code": "EF1-3",
+   "position": 3
+  }
+ ],
+ "grade_subjects": [
+  {
+   "grade_id": "a1787f89-11f8-4d66-b015-b338e8f2dbf8",
+   "subject": {
+    "id": "1d1789a5-14f5-4bbb-8616-2e51ecb0ef9a",
+    "slug": "lingua-portuguesa",
+    "name": "Língua Portuguesa",
+    "color": "#0B2D5B",
+    "icon": "book-open"
+   }
+  },
+  {
+   "grade_id": "a1787f89-11f8-4d66-b015-b338e8f2dbf8",
+   "subject": {
+    "id": "4cc2cef7-fba4-4144-ad9a-d3560295b77d",
+    "slug": "matematica",
+    "name": "Matemática",
+    "color": "#FF7A00",
+    "icon": "calculator"
+   }
+  },
+  {
+   "grade_id": "a1787f89-11f8-4d66-b015-b338e8f2dbf8",
+   "subject": {
+    "id": "f3041872-09ff-4b94-84f3-dfe2923856c2",
+    "slug": "ciencias",
+    "name": "Ciências",
+    "color": "#2E7D5B",
+    "icon": "flask"
+   }
+  },
+  {
+   "grade_id": "a1787f89-11f8-4d66-b015-b338e8f2dbf8",
+   "subject": {
+    "id": "99365721-876a-4f59-bef9-e75661a9bef9",
+    "slug": "historia",
+    "name": "História",
+    "color": "#8A5A2B",
+    "icon": "landmark"
+   }
+  },
+  {
+   "grade_id": "a1787f89-11f8-4d66-b015-b338e8f2dbf8",
+   "subject": {
+    "id": "40759993-6375-4eae-b536-ebd6833a601f",
+    "slug": "geografia",
+    "name": "Geografia",
+    "color": "#1F6F8B",
+    "icon": "globe"
+   }
+  },
+  {
+   "grade_id": "a1787f89-11f8-4d66-b015-b338e8f2dbf8",
+   "subject": {
+    "id": "c54a1fb6-2e86-4c8f-950a-801d0e4cbb48",
+    "slug": "arte",
+    "name": "Arte",
+    "color": "#B23A6F",
+    "icon": "palette"
+   }
+  },
+  {
+   "grade_id": "a1787f89-11f8-4d66-b015-b338e8f2dbf8",
+   "subject": {
+    "id": "d00f92d2-e060-4c15-b59a-5b406858346f",
+    "slug": "educacao-fisica",
+    "name": "Educação Física",
+    "color": "#C2410C",
+    "icon": "activity"
+   }
+  },
+  {
+   "grade_id": "a1787f89-11f8-4d66-b015-b338e8f2dbf8",
+   "subject": {
+    "id": "49377fbb-a253-4a1c-98c4-5934647f73ed",
+    "slug": "lingua-inglesa",
+    "name": "Língua Inglesa",
+    "color": "#4B4FA8",
+    "icon": "languages"
+   }
+  },
+  {
+   "grade_id": "62858e34-ef82-4a08-8b30-035e3bb15ddf",
+   "subject": {
+    "id": "1d1789a5-14f5-4bbb-8616-2e51ecb0ef9a",
+    "slug": "lingua-portuguesa",
+    "name": "Língua Portuguesa",
+    "color": "#0B2D5B",
+    "icon": "book-open"
+   }
+  },
+  {
+   "grade_id": "62858e34-ef82-4a08-8b30-035e3bb15ddf",
+   "subject": {
+    "id": "4cc2cef7-fba4-4144-ad9a-d3560295b77d",
+    "slug": "matematica",
+    "name": "Matemática",
+    "color": "#FF7A00",
+    "icon": "calculator"
+   }
+  },
+  {
+   "grade_id": "62858e34-ef82-4a08-8b30-035e3bb15ddf",
+   "subject": {
+    "id": "f3041872-09ff-4b94-84f3-dfe2923856c2",
+    "slug": "ciencias",
+    "name": "Ciências",
+    "color": "#2E7D5B",
+    "icon": "flask"
+   }
+  },
+  {
+   "grade_id": "62858e34-ef82-4a08-8b30-035e3bb15ddf",
+   "subject": {
+    "id": "99365721-876a-4f59-bef9-e75661a9bef9",
+    "slug": "historia",
+    "name": "História",
+    "color": "#8A5A2B",
+    "icon": "landmark"
+   }
+  },
+  {
+   "grade_id": "62858e34-ef82-4a08-8b30-035e3bb15ddf",
+   "subject": {
+    "id": "40759993-6375-4eae-b536-ebd6833a601f",
+    "slug": "geografia",
+    "name": "Geografia",
+    "color": "#1F6F8B",
+    "icon": "globe"
+   }
+  },
+  {
+   "grade_id": "62858e34-ef82-4a08-8b30-035e3bb15ddf",
+   "subject": {
+    "id": "c54a1fb6-2e86-4c8f-950a-801d0e4cbb48",
+    "slug": "arte",
+    "name": "Arte",
+    "color": "#B23A6F",
+    "icon": "palette"
+   }
+  },
+  {
+   "grade_id": "62858e34-ef82-4a08-8b30-035e3bb15ddf",
+   "subject": {
+    "id": "d00f92d2-e060-4c15-b59a-5b406858346f",
+    "slug": "educacao-fisica",
+    "name": "Educação Física",
+    "color": "#C2410C",
+    "icon": "activity"
+   }
+  },
+  {
+   "grade_id": "62858e34-ef82-4a08-8b30-035e3bb15ddf",
+   "subject": {
+    "id": "49377fbb-a253-4a1c-98c4-5934647f73ed",
+    "slug": "lingua-inglesa",
+    "name": "Língua Inglesa",
+    "color": "#4B4FA8",
+    "icon": "languages"
+   }
+  }
+ ],
+ "materials": [
+  {
+   "network_id": "5f0cd3a0-05ad-4d62-86b8-9fb2c7a8b46b",
+   "school_year": 2026,
+   "status": "published",
+   "scheduled_for": null,
+   "published_at": "2026-11-30T02:41:02.130491+00:00",
+   "archived_at": null,
+   "version": 1,
+   "created_at": "2026-11-30T02:41:02.130491+00:00",
+   "updated_at": "2026-11-30T03:17:31.768036+00:00",
+   "reference_month": 11,
+   "is_demo": true,
+   "id": "9e1b3cd4-f752-4262-9b12-9bb886f103b3",
+   "kind": "game",
+   "grade_id": "f6dc1c45-a2ca-4e1d-ba0e-213bb24171c0",
+   "subject_id": "1d1789a5-14f5-4bbb-8616-2e51ecb0ef9a",
+   "title": "Caça-palavras: animais",
+   "slug": "demo-caca-palavras-animais",
+   "description": "Caça-palavras com nomes de animais em letras de forma, apoiando a leitura de palavras.",
+   "theme": "Animais",
+   "category": "caca-palavras",
+   "difficulty": 1,
+   "page_count": 1,
+   "estimated_minutes": 20,
+   "instructions": "Leia a lista de palavras com a turma antes de iniciar. Incentive a busca pela letra inicial.",
+   "has_answer_key": false,
+   "has_bw_version": false,
+   "is_free_sample": true,
+   "cover_url": "/previews/demo-caca-palavras-animais.webp",
+   "subject": {
+    "name": "Língua Portuguesa",
+    "color": "#0B2D5B",
+    "icon": "book-open"
+   },
+   "grade": {
+    "id": "f6dc1c45-a2ca-4e1d-ba0e-213bb24171c0",
+    "name": "1º ano"
+   }
+  },
+  {
+   "network_id": "5f0cd3a0-05ad-4d62-86b8-9fb2c7a8b46b",
+   "school_year": 2026,
+   "status": "published",
+   "scheduled_for": null,
+   "published_at": "2026-11-30T02:41:02.130491+00:00",
+   "archived_at": null,
+   "version": 1,
+   "created_at": "2026-11-30T02:41:02.130491+00:00",
+   "updated_at": "2026-11-30T03:17:31.768036+00:00",
+   "reference_month": 11,
+   "is_demo": true,
+   "id": "3e34d132-0239-485d-bbed-c4bd69623a26",
+   "kind": "activity",
+   "grade_id": "a1787f89-11f8-4d66-b015-b338e8f2dbf8",
+   "subject_id": "1d1789a5-14f5-4bbb-8616-2e51ecb0ef9a",
+   "title": "Leitura: A formiga e o vento",
+   "slug": "demo-fabula-formiga-vento",
+   "description": "Fábula original com questões de localização de informação, compreensão e reconhecimento da moral, além de registro por desenho.",
+   "theme": "Fábulas",
+   "category": null,
+   "difficulty": 2,
+   "page_count": 2,
+   "estimated_minutes": 50,
+   "instructions": "Faça a leitura compartilhada em voz alta antes da leitura individual. Converse sobre o significado da moral.",
+   "has_answer_key": false,
+   "has_bw_version": false,
+   "is_free_sample": false,
+   "cover_url": "/previews/demo-fabula-formiga-vento.webp",
+   "subject": {
+    "name": "Língua Portuguesa",
+    "color": "#0B2D5B",
+    "icon": "book-open"
+   },
+   "grade": {
+    "id": "a1787f89-11f8-4d66-b015-b338e8f2dbf8",
+    "name": "2º ano"
+   }
+  },
+  {
+   "network_id": "5f0cd3a0-05ad-4d62-86b8-9fb2c7a8b46b",
+   "school_year": 2026,
+   "status": "published",
+   "scheduled_for": null,
+   "published_at": "2026-11-30T02:41:02.130491+00:00",
+   "archived_at": null,
+   "version": 1,
+   "created_at": "2026-11-30T02:41:02.130491+00:00",
+   "updated_at": "2026-11-30T03:17:31.768036+00:00",
+   "reference_month": 11,
+   "is_demo": true,
+   "id": "61904728-0daf-46fd-8340-4b19766f1098",
+   "kind": "activity",
+   "grade_id": "a1787f89-11f8-4d66-b015-b338e8f2dbf8",
+   "subject_id": "4cc2cef7-fba4-4144-ad9a-d3560295b77d",
+   "title": "Dezenas e unidades",
+   "slug": "demo-dezenas-e-unidades",
+   "description": "Atividade de composição e decomposição de números até 99, com representação por barrinhas, antecessor/sucessor e problema contextualizado.",
+   "theme": "Sistema de numeração",
+   "category": null,
+   "difficulty": 2,
+   "page_count": 2,
+   "estimated_minutes": 50,
+   "instructions": "Retome o agrupamento de 10 em 10 com material concreto antes de aplicar. A questão 2 pode ser feita em duplas.",
+   "has_answer_key": false,
+   "has_bw_version": true,
+   "is_free_sample": false,
+   "cover_url": "/previews/demo-dezenas-e-unidades.webp",
+   "subject": {
+    "name": "Matemática",
+    "color": "#FF7A00",
+    "icon": "calculator"
+   },
+   "grade": {
+    "id": "a1787f89-11f8-4d66-b015-b338e8f2dbf8",
+    "name": "2º ano"
+   }
+  },
+  {
+   "network_id": "5f0cd3a0-05ad-4d62-86b8-9fb2c7a8b46b",
+   "school_year": 2026,
+   "status": "published",
+   "scheduled_for": null,
+   "published_at": "2026-11-30T02:41:02.130491+00:00",
+   "archived_at": null,
+   "version": 1,
+   "created_at": "2026-11-30T02:41:02.130491+00:00",
+   "updated_at": "2026-11-30T03:17:31.768036+00:00",
+   "reference_month": 11,
+   "is_demo": true,
+   "id": "6c88b96d-31d8-4092-89ca-e19dfb6118c2",
+   "kind": "assessment",
+   "grade_id": "62858e34-ef82-4a08-8b30-035e3bb15ddf",
+   "subject_id": "4cc2cef7-fba4-4144-ad9a-d3560295b77d",
+   "title": "Avaliação diagnóstica de Matemática",
+   "slug": "demo-diagnostica-matematica-3",
+   "description": "Seis questões sobre escrita numérica, adição e subtração, comparação, sequência e sistema monetário. Acompanha gabarito.",
+   "theme": "Diagnóstico",
+   "category": "diagnostica",
+   "difficulty": 2,
+   "page_count": 1,
+   "estimated_minutes": 40,
+   "instructions": "Aplique individualmente. Use o gabarito para mapear necessidades da turma.",
+   "has_answer_key": true,
+   "has_bw_version": false,
+   "is_free_sample": false,
+   "cover_url": "/previews/demo-diagnostica-matematica-3.webp",
+   "subject": {
+    "name": "Matemática",
+    "color": "#FF7A00",
+    "icon": "calculator"
+   },
+   "grade": {
+    "id": "62858e34-ef82-4a08-8b30-035e3bb15ddf",
+    "name": "3º ano"
+   }
+  },
+  {
+   "network_id": "5f0cd3a0-05ad-4d62-86b8-9fb2c7a8b46b",
+   "school_year": 2026,
+   "status": "published",
+   "scheduled_for": null,
+   "published_at": "2026-11-30T02:41:02.130491+00:00",
+   "archived_at": null,
+   "version": 1,
+   "created_at": "2026-11-30T02:41:02.130491+00:00",
+   "updated_at": "2026-11-30T03:17:31.768036+00:00",
+   "reference_month": 11,
+   "is_demo": true,
+   "id": "63951ede-a612-44ec-a806-474a47f411fa",
+   "kind": "activity",
+   "grade_id": "087cb15f-cf2b-47d0-88da-a15ea46b84c2",
+   "subject_id": "f3041872-09ff-4b94-84f3-dfe2923856c2",
+   "title": "Cuidando do meio ambiente",
+   "slug": "demo-meio-ambiente-4",
+   "description": "Classificação de atitudes, proposta de solução para um problema do bairro e criação de cartaz.",
+   "theme": "Meio ambiente",
+   "category": null,
+   "difficulty": 1,
+   "page_count": 1,
+   "estimated_minutes": 50,
+   "instructions": "Relacione com o Dia Mundial do Meio Ambiente (5 de junho) ou projetos da escola.",
+   "has_answer_key": false,
+   "has_bw_version": false,
+   "is_free_sample": true,
+   "cover_url": "/previews/demo-meio-ambiente-4.webp",
+   "subject": {
+    "name": "Ciências",
+    "color": "#2E7D5B",
+    "icon": "flask"
+   },
+   "grade": {
+    "id": "087cb15f-cf2b-47d0-88da-a15ea46b84c2",
+    "name": "4º ano"
+   }
+  }
+ ]
+}

@@ -1,0 +1,67 @@
+{
+ "viewport": {
+  "width": 390,
+  "height": 664
+ },
+ "shots": {
+  "m1-ano3": {
+   "scroll": 0,
+   "boxes": {
+    "tab2": {
+     "x": 44,
+     "y": 324,
+     "width": 72.421875,
+     "height": 32
+    }
+   }
+  },
+  "m2-ano2": {
+   "scroll": 0,
+   "boxes": {
+    "tab2": {
+     "x": 44,
+     "y": 324,
+     "width": 72.421875,
+     "height": 32
+    }
+   }
+  },
+  "m2b-ano2-disc": {
+   "scroll": 400,
+   "boxes": {
+    "mat": {
+     "x": 200,
+     "y": 308,
+     "width": 174,
+     "height": 74
+    }
+   }
+  },
+  "m3-mat": {
+   "scroll": 0,
+   "boxes": {}
+  },
+  "m3b-mat-card": {
+   "scroll": 250,
+   "boxes": {
+    "card": {
+     "x": 16,
+     "y": 310,
+     "width": 173,
+     "height": 311.546875
+    }
+   }
+  },
+  "m4-material": {
+   "scroll": 0,
+   "boxes": {
+    "preview": {
+     "x": 86.5,
+     "y": 140,
+     "width": 217,
+     "height": 306.890625
+    }
+   }
+  }
+ }
+}

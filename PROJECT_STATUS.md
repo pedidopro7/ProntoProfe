@@ -21,3 +21,6 @@ Landing, PWA (manifest/SW), amostras, login, onboarding/acesso por série, acúm
 
 ## Bloqueado (depende de terceiros/credenciais) — ver PENDING_TASKS.md
 Mercado Pago sandbox real (credenciais), entrega de e-mail (confirmação/recuperação) em caixa real, configuração de URLs no Supabase Auth, PWA em aparelhos físicos.
+
+## VSL de lançamento (06/12) — PRÉVIA
+Projeto Remotion em `video/` (ver `video/README.md` e `video/RELATORIO_ENTREGA.md`). Renderizados em `video/out/`: VSL horizontal 1920×1080 (71 s), prévia 15 s e corte vertical 1080×1920 (30 s). Exportação marcada como **prévia**: sem locução e sem trilha aprovadas, demonstração com os materiais demonstrativos do acervo e frase de renovação mensal pendente de confirmação.
