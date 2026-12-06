@@ -1,3 +1,5 @@
+> Homologação pré-lançamento de 06/12/2026 (commit `e61cf58`): ver **HOMOLOGACAO.md**.
+
 # Relatório de testes — homologação técnica (05/12/2026)
 
 Commit testado: ver CHANGELOG 0.7.0. URL de homologação: **https://pronto-profe-nu.vercel.app** (Production, branch `claude/prontoprofe-setup-infra-f83ze5`).

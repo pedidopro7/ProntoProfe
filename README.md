@@ -23,6 +23,7 @@ Banco: migrations em `supabase/migrations` (já aplicadas no projeto Supabase **
 | [DATABASE.md](DATABASE.md) | Modelo de dados, RLS, funções |
 | [SECURITY.md](SECURITY.md) | Segurança, LGPD, antipirataria |
 | [TEST_REPORT.md](TEST_REPORT.md) | Testes executados e resultados |
+| [HOMOLOGACAO.md](HOMOLOGACAO.md) | Homologação pré-lançamento (06/12) |
 | [PROJECT_STATUS.md](PROJECT_STATUS.md) | O que está pronto / em homologação / pendente |
 | [PENDING_TASKS.md](PENDING_TASKS.md) | Pendências reais |
 | [ROADMAP.md](ROADMAP.md) | Próximas fases |

@@ -1,4 +1,10 @@
 # Changelog
+## 0.8.1 — 2026-12-06 (homologação pré-lançamento)
+- Corrige: "Aprovar" troca de série no admin recusava a solicitação.
+- Cadastro: e-mail repetido com mensagem clara; link de confirmação aberto em outro aparelho orienta login.
+- Assinatura: histórico de cobranças Pix com status; aviso ao cancelar assinatura pendente.
+- Testes: cadastro do zero com e-mail real (mail.tm), jornada completa em produção, plano de acúmulo no simulador.
+
 ## 0.8.0 — 2026-12-05 (Mercado Pago)
 - Asaas substituído pelo Mercado Pago: cartão recorrente (Assinaturas/preapproval) e Pix avulso por vencimento (Checkout Pro), link no painel do professor e geração automática pelo cron.
 - Webhook com validação de `x-signature`, confirmação pela API e aplicação atômica/idempotente (`billing_apply_payment`); valor divergente não libera.
