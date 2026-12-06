@@ -11,7 +11,7 @@ export const metadata = { title: "Assinatura" };
 
 const PAY: Record<string, string> = { pending: "Pendente", confirmed: "Autorizado", received: "Pago", overdue: "Vencido", refunded: "Estornado", failed: "Recusado", canceled: "Cancelado" };
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ motivo?: string; retorno?: string; erro?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ motivo?: string; retorno?: string; erro?: string; cancelada?: string }> }) {
   const sp = await searchParams;
   const ctx = await requireTeacher();
   const { supabase, user, subscription: sub } = ctx;
@@ -31,6 +31,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
       <PageHeader icon={<CreditCard />} title="Assinatura" subtitle="Individual, pessoal e intransferível." />
       {sp.motivo === "download" && <Alert tone="warn">Para baixar materiais do seu ano escolar é preciso ter uma assinatura ativa.</Alert>}
       {sp.retorno && <Alert tone="info">Recebemos o retorno do Mercado Pago. Assim que o pagamento for confirmado, seu acesso é liberado automaticamente (geralmente em instantes).</Alert>}
+      {sp.cancelada === "pendente" && <Alert tone="success">Assinatura cancelada. Nenhuma cobrança foi feita.</Alert>}
       {sp.erro && <Alert tone="error">Não foi possível abrir a cobrança agora. Tente novamente em instantes.</Alert>}
 
       {sub && (

@@ -130,5 +130,5 @@ export async function cancelMySubscription(_prev: unknown, _fd: FormData) {
   if (upd.error) return { error: "Não foi possível registrar o cancelamento. Tente novamente." };
   await admin.from("audit_logs").insert({ actor_id: user.id, action: "subscription.canceled_by_user", entity: "subscription", entity_id: sub.id, details: { method: sub.billing_method } });
   revalidatePath("/app", "layout");
-  return { ok: neverPaid ? "Assinatura cancelada." : `Assinatura cancelada. Você mantém o acesso até ${new Date(sub.current_period_end).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })} e não haverá novas cobranças.` };
+  redirect(`/app/assinatura?cancelada=${neverPaid ? "pendente" : "1"}`);
 }

@@ -168,6 +168,22 @@ await test("Cartão: após o fim do período, cron expira e bloqueia", async () 
   assert((await sub(cardSub.id)).status === "expired" && (await canDownload()) === "ASSINATURA_NECESSARIA", "não expirou");
 });
 
+await test("Plano acúmulo: preapproval de R$ 49,90; voltar do checkout sem pagar não libera", async () => {
+  await page.goto("/app/assinatura");
+  await page.locator('label:has-text("Acúmulo de cargo")').click();
+  await Promise.all([page.waitForURL(new RegExp(`${MOCK}/checkout/`)), page.getByRole("button", { name: "Assinar com cartão" }).click()]);
+  const live = await liveSubs();
+  const pre = mp.preapprovals.get(live[0].provider_subscription_id);
+  assert(live[0].price_cents === 4990 && pre.auto_recurring.transaction_amount === 49.9, `valor ${live[0].price_cents} / ${pre.auto_recurring.transaction_amount}`);
+  await page.goto("/app/assinatura?retorno=cartao"); // volta do MP sem autorizar
+  await page.getByText(/Falta autorizar o cartão/).waitFor();
+  assert((await canDownload()) === "ASSINATURA_NECESSARIA", "liberou sem pagamento");
+  page.once("dialog", (d) => d.accept());
+  await page.click('button:has-text("Cancelar assinatura")');
+  await page.getByText(/Assinatura cancelada/).first().waitFor();
+  assert((await liveSubs()).length === 0, "pendente não foi encerrada");
+});
+
 // ================= PIX =================
 let pixSub, charge1;
 await test("Pix: clique duplo cria UMA assinatura, UMA cobrança e UMA preferência só com Pix", async () => {
