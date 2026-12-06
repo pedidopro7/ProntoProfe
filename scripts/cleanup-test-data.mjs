@@ -19,6 +19,13 @@ const { data: users } = await db.auth.admin.listUsers({ perPage: 1000 });
 const test = (users?.users ?? []).filter((u) => /^e2e\..+@prontoprofe\.test$/.test(u.email ?? "") || /Homologa/i.test(String(u.user_metadata?.full_name ?? "")));
 const ids = test.map((u) => u.id);
 for (const t of ["lesson_plans", "reports", "personal_events", "collections", "favorites", "downloads", "notifications", "user_devices"]) await db.from(t).delete().in("user_id", ids);
+const homologOnly = process.argv.includes("--homologacao");
+if (homologOnly) {
+  const h = test.filter((u) => /Homologa/i.test(String(u.user_metadata?.full_name ?? "")));
+  for (const t of ["payments", "charges", "subscriptions", "support_tickets", "grade_change_requests"]) await db.from(t).delete().in("user_id", h.map((u) => u.id));
+  for (const u of h) await db.auth.admin.deleteUser(u.id);
+  console.log(`contas de homologação apagadas: ${h.length}`);
+}
 if (process.argv.includes("--contas")) {
   for (const t of ["payments", "subscriptions"]) await db.from(t).delete().in("user_id", ids);
   for (const u of test) await db.auth.admin.deleteUser(u.id);

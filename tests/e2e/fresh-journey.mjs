@@ -14,6 +14,7 @@ const BASE = env.BASE_URL || "https://pronto-profe-nu.vercel.app";
 const MT = "https://api.mail.tm";
 const db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 const R = [];
+const RUN = Date.now().toString(36).slice(-5);
 const rec = (name, status, evidence = "") => { R.push({ name, status, evidence }); console.log(status === "PASSOU" ? "✓" : status === "BLOQUEADO" ? "■" : "✗", name, evidence ? `— ${evidence}` : ""); };
 const test = async (name, fn) => { try { const ev = await fn(); rec(name, "PASSOU", ev ?? ""); } catch (e) { rec(name, e.blocked ? "BLOQUEADO" : "FALHOU", String(e.message).slice(0, 220)); } };
 const blocked = (m) => Object.assign(new Error(m), { blocked: true });
@@ -43,6 +44,13 @@ const linkOf = (msg) => { const html = Array.isArray(msg.html) ? msg.html.join("
 
 const browser = await chromium.launch();
 async function signupAndConfirm(name) {
+  if (process.env.NO_EMAIL) { // limite de e-mail do Supabase atingido: conta nova criada via API admin (registrado no relatório)
+    const email = `pp${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}@homolog.prontoprofe.test`;
+    const password = `Prof${Math.random().toString(36).slice(2, 8)}7`;
+    const r = await db.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: name } });
+    if (r.error) throw new Error(r.error.message);
+    return { email, password, mb: { wait: async () => null }, link: "https://x/auth/v1/verify", dest: "", viaAdmin: true };
+  }
   const mb = await mailbox();
   const password = `Prof${Math.random().toString(36).slice(2, 8)}7`;
   const ctx = await browser.newContext({ baseURL: BASE });
@@ -66,6 +74,8 @@ async function login(email, password, extra = {}) {
   await page.goto("/entrar");
   await page.fill('input[name="email"]', email); await page.fill('input[name="password"]', password);
   await Promise.all([page.waitForURL(/\/(app|onboarding)/, { timeout: 30000 }), page.click('button:has-text("Entrar")')]);
+  await page.waitForLoadState("networkidle").catch(() => {});
+  await page.waitForTimeout(800);
   return { ctx, page };
 }
 const uidOf = async (email) => (await db.auth.admin.listUsers({ perPage: 1000 })).data.users.find((u) => u.email === email)?.id;
@@ -73,8 +83,8 @@ const g = Object.fromEntries(((await db.from("grades").select("id,code")).data ?
 
 // ================= 1. CADASTRO DO ZERO =================
 let A;
-await test("Cadastro A pelo formulário público + e-mail real recebido", async () => { A = await signupAndConfirm("Professora Alfa Homologação"); return `e-mail recebido; link → ${new URL(A.link).host}`; });
-await test("Link de confirmação redireciona ao domínio do ProntoProfe", async () => {
+await test(process.env.NO_EMAIL ? "Conta A nova (criada via API admin — limite de e-mail do Supabase)" : "Cadastro A pelo formulário público + e-mail real recebido", async () => { A = await signupAndConfirm(`Professora Alfa Homologação ${RUN}`); return A.viaAdmin ? "conta confirmada sem perfil configurado" : `e-mail recebido; link → ${new URL(A.link).host}`; });
+if (!process.env.NO_EMAIL) await test("Link de confirmação redireciona ao domínio do ProntoProfe", async () => {
   assert(A, "sem conta"); const host = A.dest ? new URL(A.dest).host : "";
   if (host !== new URL(BASE).host) throw blocked(`redireciona para ${host || "(vazio)"} — Supabase Auth → URL Configuration`);
   return A.dest;
@@ -131,7 +141,7 @@ await test("Senha incorreta mostra erro e não entra", async () => {
   await page.click('button:has-text("Entrar")'); await page.getByText("E-mail ou senha incorretos.").waitFor();
   return "mensagem 'E-mail ou senha incorretos.'";
 });
-await test("Recuperação de senha: e-mail chega e link volta ao domínio", async () => {
+if (!process.env.NO_EMAIL) await test("Recuperação de senha: e-mail chega e link volta ao domínio", async () => {
   const page = await (await browser.newContext({ baseURL: BASE })).newPage();
   const t0 = Date.now();
   await page.goto("/recuperar-senha"); await page.fill('input[name="email"]', A.email); await page.click('button:has-text("Enviar link")');
@@ -210,8 +220,8 @@ await test("Calendário e perfil: alterações persistem", async () => {
   const p = pa.page;
   await p.goto("/app/calendario"); await p.fill('input[name="title"]', "Homolog reunião fictícia"); await p.click('button:has-text("Adicionar")');
   await p.goto("/app/calendario?ver=lista"); await p.getByText("Homolog reunião fictícia").first().waitFor();
-  await p.goto("/app/perfil"); await p.fill('input[name="full_name"]', "Professora Alfa Editada"); await p.click('form:has(input[name="full_name"]) button'); await p.getByText("Dados atualizados.").waitFor();
-  await p.reload(); assert((await p.inputValue('input[name="full_name"]')) === "Professora Alfa Editada", "nome não persistiu");
+  await p.goto("/app/perfil"); await p.fill('input[name="full_name"]', `Professora Alfa Editada ${RUN}`); await p.click('form:has(input[name="full_name"]) button'); await p.getByText("Dados atualizados.").waitFor();
+  await p.reload(); assert((await p.inputValue('input[name="full_name"]')) === `Professora Alfa Editada ${RUN}`, "nome não persistiu");
   return "compromisso na lista; nome atualizado após recarregar";
 });
 await test("Favorito e pasta", async () => {
@@ -226,7 +236,7 @@ await test("Favorito e pasta", async () => {
 // ================= 3. ADMIN com a conta nova =================
 const adm = await login(env.E2E_ADMIN_EMAIL, env.E2E_ADMIN_PASSWORD, { viewport: { width: 1440, height: 900 } });
 await test("Admin localiza o professor novo com série e assinatura corretas", async () => {
-  await adm.page.goto("/admin/professores?q=Alfa"); await adm.page.getByText("Professora Alfa Editada").first().click();
+  await adm.page.goto("/admin/professores?q=Alfa"); await adm.page.getByText(`Professora Alfa Editada ${RUN}`).first().click();
   const t = await adm.page.textContent("main");
   assert(t.includes("2º ano") && /active/.test(t) && t.includes("Licença"), "dados divergentes");
   return "perfil, 2º ano, assinatura active, licença";
@@ -235,9 +245,9 @@ await test("Troca de série: solicitação do professor, aprovação no admin, n
   const p = pa.page;
   await p.goto("/app/perfil"); await p.click('button:has-text("3º ano")');
   await p.fill('textarea[name="reason"]', "Atribuição fictícia de teste"); await p.click('button:has-text("Solicitar alteração")');
-  await p.getByText(/Solicitação enviada|Alteração aplicada/).waitFor();
+  await p.getByText(/Solicitação em análise|Alteração aplicada/).first().waitFor();
   await adm.page.goto("/admin/solicitacoes");
-  const row = adm.page.locator("div.p-4", { hasText: "Professora Alfa Editada" }).first();
+  const row = adm.page.locator("div.p-4", { hasText: `Professora Alfa Editada ${RUN}` }).first();
   await row.locator('input[name="note"]').fill("Aprovado (teste)"); await row.getByRole("button", { name: "Aprovar" }).click();
   await adm.page.waitForTimeout(1500);
   await p.goto("/app/notificacoes"); await p.getByText("Alteração de série aprovada").first().waitFor();
@@ -246,9 +256,9 @@ await test("Troca de série: solicitação do professor, aprovação no admin, n
 });
 await test("Atendimento: professor abre, admin responde, professor vê a resposta", async () => {
   const p = pa.page;
-  await p.goto("/app/suporte"); await p.fill('input[name="subject"]', "Homolog dúvida fictícia"); await p.fill('textarea[name="message"]', "Mensagem de teste."); await p.click('button:has-text("Enviar")');
+  await p.goto("/app/suporte"); await p.fill('input[name="subject"]', `Homolog dúvida fictícia ${RUN}`); await p.fill('textarea[name="message"]', "Mensagem de teste."); await p.click('button:has-text("Enviar")');
   await adm.page.goto("/admin/suporte");
-  const card = adm.page.locator("div.p-5", { hasText: "Homolog dúvida fictícia" }).first();
+  const card = adm.page.locator("div.p-5", { hasText: `Homolog dúvida fictícia ${RUN}` }).first();
   await card.locator('textarea[name="reply"]').fill("Resposta de teste."); await card.locator('select[name="status"]').selectOption("closed"); await card.getByRole("button", { name: "Salvar" }).click();
   await adm.page.waitForTimeout(1200);
   await p.goto("/app/suporte"); await p.getByText("Resposta de teste.").waitFor();
@@ -271,7 +281,7 @@ await test("Admin publica PDF para o 3º ano, professor vê; arquivado some do c
 });
 await test("Financeiro, planos e auditoria coerentes", async () => {
   const a = adm.page;
-  await a.goto("/admin/planos"); const t = await a.textContent("main"); assert(t.includes("R$ 39,90") && t.includes("R$ 49,90"), "planos");
+  await a.goto("/admin/planos"); const t = (await a.textContent("main")).replace(/\u00a0/g, " "); assert(t.includes("R$ 39,90") && t.includes("R$ 49,90"), "planos");
   await a.goto("/admin/auditoria"); await a.getByText("grade_change.reviewed").first().waitFor();
   await a.goto("/admin/financeiro"); assert((await a.textContent("main")).includes("Últimos webhooks"), "financeiro");
   await a.goto("/admin/configuracoes"); const c = await a.textContent("main"); assert(/Mercado Pago/.test(c), "config");
@@ -281,7 +291,7 @@ await test("Financeiro, planos e auditoria coerentes", async () => {
 // ================= Conta B: acúmulo + isolamento =================
 let B;
 await test("Conta B do zero: acúmulo com 2º e 4º ano", async () => {
-  B = await signupAndConfirm("Professor Beta Homologação");
+  B = await signupAndConfirm(`Professor Beta Homologação ${RUN}`);
   const pb = await login(B.email, B.password);
   const p = pb.page;
   await p.click('button:has-text("Continuar")'); await p.click('button:has-text("Continuar")');
@@ -310,6 +320,26 @@ await test("Isolamento: B não lê dados de A pela API", async () => {
   const up = await c.from("reports").update({ body: "x" }).eq("user_id", A.id).select("id");
   assert((up.data ?? []).length === 0, "B alterou dado de A");
   return "planejamentos, relatórios, compromissos, assinaturas e downloads de A invisíveis/imutáveis para B";
+});
+await test("Troca de série recusada pelo admin mantém as séries e notifica", async () => {
+  const p = B.pb.page;
+  await p.goto("/app/perfil");
+  await p.click('button:has-text("4º ano")'); await p.click('button:has-text("3º ano")');
+  await p.fill('textarea[name="reason"]', "Pedido fictício para recusa"); await p.click('button:has-text("Solicitar alteração")');
+  await p.getByText(/Solicitação em análise/).first().waitFor();
+  await adm.page.goto("/admin/solicitacoes");
+  const row = adm.page.locator("div.p-4", { hasText: `Professor Beta Homologação ${RUN}` }).first();
+  await row.getByRole("button", { name: "Recusar" }).click(); await adm.page.waitForTimeout(1500);
+  const { data: rq } = await db.from("grade_change_requests").select("status").eq("user_id", B.id).order("created_at", { ascending: false }).limit(1).single();
+  const { data: gs } = await db.from("teacher_grades").select("grade_id").eq("user_id", B.id).eq("active", true);
+  assert(rq.status === "rejected" && gs.length === 2, `status ${rq.status}, séries ${gs.length}`);
+  await p.goto("/app/notificacoes"); await p.getByText("Alteração de série não aprovada").first().waitFor();
+  return "status rejected; séries mantidas; notificação exibida";
+});
+await test("Banco: aprovação registrada como approved", async () => {
+  const { data: rq } = await db.from("grade_change_requests").select("status").eq("user_id", A.id).order("created_at", { ascending: false }).limit(1).single();
+  assert(rq.status === "approved", "status " + rq.status);
+  return "approved";
 });
 await test("Professor e visitante sem acesso ao admin", async () => {
   await B.pb.page.goto("/admin"); assert(new URL(B.pb.page.url()).pathname === "/app", "professor entrou no admin");

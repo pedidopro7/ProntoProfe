@@ -14,12 +14,15 @@ async function audit(supabase: Awaited<ReturnType<typeof createClient>>, uid: st
 }
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 
-export async function reviewGradeRequest(fd: FormData) {
+// Uma ação por decisão: o valor do botão (submitter) não é repassado de forma confiável às server actions.
+async function reviewGradeRequest(fd: FormData, approve: boolean) {
   const { supabase } = await ctx();
-  const { error } = await supabase.rpc("review_grade_change", { p_request: s(fd, "id"), p_approve: s(fd, "approve") === "1", p_note: s(fd, "note") || null });
+  const { error } = await supabase.rpc("review_grade_change", { p_request: s(fd, "id"), p_approve: approve, p_note: s(fd, "note") || null });
   if (error) throw new Error(error.message);
   revalidatePath("/admin/solicitacoes");
 }
+export async function approveGradeRequest(fd: FormData) { await reviewGradeRequest(fd, true); }
+export async function rejectGradeRequest(fd: FormData) { await reviewGradeRequest(fd, false); }
 
 export async function setSuspension(fd: FormData) {
   const { supabase, uid } = await ctx();

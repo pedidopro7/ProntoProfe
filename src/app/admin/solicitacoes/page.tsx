@@ -1,6 +1,6 @@
 import { requireStaff } from "@/lib/session";
 import { Badge, Button, Card, EmptyState, Input, PageHeader } from "@/components/ui";
-import { reviewGradeRequest } from "../actions";
+import { approveGradeRequest, rejectGradeRequest } from "../actions";
 import { dateBR } from "@/lib/format";
 
 export default async function Page() {
@@ -26,11 +26,11 @@ export default async function Page() {
               <p className="mt-1">{fmt(r.previous_grade_ids)} → <b>{fmt(r.requested_grade_ids)}</b>{r.wants_dual_position && " · acúmulo de cargo"}</p>
               {r.reason && <p className="mt-1 text-muted">“{r.reason}”</p>}
               {r.status === "pending" && ctx.isAdmin && (
-                <form action={reviewGradeRequest} className="mt-3 flex flex-wrap gap-2">
+                <form action={approveGradeRequest} className="mt-3 flex flex-wrap gap-2">
                   <input type="hidden" name="id" value={r.id} />
                   <Input name="note" placeholder="Nota para o professor (opcional)" className="h-9 max-w-sm" />
-                  <Button size="sm" name="approve" value="1">Aprovar</Button>
-                  <Button size="sm" variant="danger" name="approve" value="0">Recusar</Button>
+                  <Button size="sm">Aprovar</Button>
+                  <Button size="sm" variant="danger" formAction={rejectGradeRequest}>Recusar</Button>
                 </form>
               )}
             </div>
