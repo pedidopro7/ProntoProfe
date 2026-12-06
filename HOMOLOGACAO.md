@@ -61,3 +61,12 @@
 3. Mercado Pago: liberar o primeiro ciclo real (ligar `charge_real_payments`) **ou** voltar temporariamente ao token de teste para homologar no sandbox. Pagamento deve ser feito por outra conta (não a do vendedor).
 4. PWA: instalar em um Android e um iPhone e conferir ícone, tela cheia e offline.
 5. Renovar credenciais compartilhadas no chat (Supabase secret, MP Access Token/Client Secret, assinatura do webhook) e atualizar a Vercel.
+
+## Atualização 06/12 (tarde) — e-mail e login
+| Cenário | Resultado | Evidência |
+|---|---|---|
+| Confirmação de cadastro com e-mail real | PASSOU | Remetente "ProntoProfe <prontoprofe@gmail.com>", assunto "Confirme seu e-mail no ProntoProfe", modelo próprio; link → /onboarding |
+| Recuperação de senha com e-mail real | PASSOU | Assunto "Crie uma nova senha no ProntoProfe"; link → /redefinir-senha; nova senha funciona; antiga recusada |
+| Redirects do Supabase Auth | PASSOU | Site URL/Redirect URLs configuradas |
+| Login com Google até a tela do Google | PASSOU | Provedor ativo; retorno para /auth/callback do domínio |
+| Login com Google completo (conta real) | PENDENTE | Requer teste manual com uma conta Google |
