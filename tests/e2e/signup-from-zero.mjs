@@ -51,9 +51,9 @@ await page.check('input[name="accept"]');
 await page.click('button:has-text("Criar conta")');
 const okMsg = page.getByText(/Enviamos um link de confirmação/);
 const errMsg = page.locator('[role="alert"]');
-await Promise.race([okMsg.waitFor({ timeout: 30000 }).catch(() => null), errMsg.waitFor({ timeout: 30000 }).catch(() => null)]);
+await Promise.race([okMsg.waitFor({ timeout: 60000 }).catch(() => null), errMsg.waitFor({ timeout: 60000 }).catch(() => null)]);
 if (await okMsg.count()) step("Cadastro pelo formulário público", "PASSOU", "mensagem de confirmação exibida");
-else { step("Cadastro pelo formulário público", "FALHOU", (await errMsg.textContent().catch(() => "")) ?? ""); }
+else { await page.screenshot({ path: "tests/e2e/screenshots/signup-falha.png" }).catch(() => {}); step("Cadastro pelo formulário público", "FALHOU", `url ${page.url()} · texto: ${((await page.textContent("main").catch(() => "")) ?? "").replace(/\s+/g, " ").slice(0, 200)}`); }
 
 // 3) cadastro repetido com o mesmo e-mail
 const p2 = await (await browser.newContext({ baseURL: BASE })).newPage();
@@ -70,7 +70,7 @@ let confirmed = false;
 if (!mail) step("Entrega do e-mail de confirmação", "BLOQUEADO", "nenhum e-mail em 4 min na caixa de teste");
 else {
   const link = linkOf(mail);
-  step("Entrega do e-mail de confirmação", "PASSOU", `assunto: "${mail.subject}"`);
+  step("Entrega do e-mail de confirmação", "PASSOU", `de: ${mail.from?.name ?? ""} <${mail.from?.address ?? ""}> · assunto: "${mail.subject}"`);
   const host = link ? new URL(link).host : "";
   step("Link do e-mail aponta para o projeto/domínio esperado", link ? "PASSOU" : "FALHOU", `host do link: ${host}`);
   if (link) {

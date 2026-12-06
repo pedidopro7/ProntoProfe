@@ -2,8 +2,10 @@
 
 ## Bloqueiam o lançamento da assinatura
 1. **Mercado Pago** — credenciais de produção e webhook (modo produção) configurados na Vercel em 06/12. Falta: **primeiro ciclo real** (Pix R$ 39,90 + assinatura no cartão, liberação, cancelamento) — exige ligar `billing.charge_real_payments` (Admin → Configurações) com autorização do responsável; estornar os pagamentos de teste pelo painel do MP depois. Recomendado: renovar Access Token/Client Secret de produção e a assinatura do webhook (foram compartilhados no chat) e atualizar a Vercel.
-2. **Supabase Auth → URL Configuration:** Site URL `https://pronto-profe-nu.vercel.app`; Redirect URLs `https://pronto-profe-nu.vercel.app/auth/callback` e `/auth/confirm`. (Não é legível/editável pelas ferramentas desta sessão.)
-3. **E-mail:** Supabase Auth → SMTP próprio (ex.: Resend) — o SMTP padrão tem limite muito baixo. **Teste bloqueado:** entrega real de confirmação e recuperação (exige caixa de e-mail real; não enviamos para endereços de teste).
+2. ✅ (06/12) **Supabase Auth → URL Configuration** — link de confirmação abre `pronto-profe-nu.vercel.app/onboarding` (testado com e-mail real).
+   Antes: Site URL `https://pronto-profe-nu.vercel.app`; Redirect URLs `https://pronto-profe-nu.vercel.app/auth/callback` e `/auth/confirm`. (Não é legível/editável pelas ferramentas desta sessão.)
+3. ✅ (06/12) **SMTP:** Gmail `prontoprofe@gmail.com` (remetente "ProntoProfe") — confirmado com e-mail real. Limite ~500/dia; migrar para Resend + domínio próprio antes das assinaturas pagas.
+   Antes: Supabase Auth → SMTP próprio (ex.: Resend) — o SMTP padrão tem limite muito baixo. **Teste bloqueado:** entrega real de confirmação e recuperação (exige caixa de e-mail real; não enviamos para endereços de teste).
 4. **Supabase Auth → proteção contra senhas vazadas** (Authentication → Passwords) — alerta ativo no Advisor.
 
 ## Login com Google (06/12)
