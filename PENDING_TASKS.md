@@ -6,6 +6,12 @@
 3. **E-mail:** Supabase Auth → SMTP próprio (ex.: Resend) — o SMTP padrão tem limite muito baixo. **Teste bloqueado:** entrega real de confirmação e recuperação (exige caixa de e-mail real; não enviamos para endereços de teste).
 4. **Supabase Auth → proteção contra senhas vazadas** (Authentication → Passwords) — alerta ativo no Advisor.
 
+## Login com Google (06/12)
+- Provedor Google ativo no Supabase (cliente OAuth "ProntoProfe Web", projeto Google Cloud `prontoprofe-516917`); botão ligado via `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED=true`.
+- Ao trocar para domínio próprio: adicionar o domínio em "Origens JavaScript autorizadas" do cliente OAuth. O redirect `https://vllcgvjkzpttxypbvjhi.supabase.co/auth/v1/callback` não muda.
+- Renovar a chave secreta do cliente OAuth (foi compartilhada no chat) e atualizar no Supabase.
+- Apple: exige Apple Developer (US$ 99/ano) — não configurado.
+
 ## Antes da abertura pública
 5. Contas de teste: `e2e.admin`, `e2e.assinante`, `e2e.gratuito`, `e2e.cobranca`, `e2e.editor` (@prontoprofe.test). Limpeza pronta: `node scripts/cleanup-test-data.mjs --contas` (requer `.env.local` com a chave de serviço). Crie antes a sua conta admin real (SQL em DATABASE.md).
 6. Arquivar os 5 materiais demonstrativos quando o acervo real estiver publicado.
