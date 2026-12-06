@@ -1,12 +1,7 @@
 # Pendências reais (05/12/2026)
 
 ## Bloqueiam o lançamento da assinatura
-1. **Mercado Pago (homologação)** — em mercadopago.com.br/developers → *Suas integrações* → criar aplicação (produto: Pagamentos online/Assinaturas):
-   - **Credenciais de teste** → copie o *Access Token* de teste e cadastre na Vercel (`pronto-profe` → Settings → Environment Variables, Production+Preview, tipo Sensitive): `MP_ACCESS_TOKEN`. Cadastre também `MP_ENV=sandbox`.
-   - **Webhooks** (na mesma aplicação, modo de teste): URL `https://pronto-profe-nu.vercel.app/api/webhooks/mercadopago`, eventos **Pagamentos** e **Planos e assinaturas** (inclui pagamentos autorizados). Copie a **Assinatura secreta** gerada e cadastre na Vercel como `MP_WEBHOOK_SECRET` (Sensitive). Faça Redeploy.
-   - **Contas de teste** (Suas integrações → Contas de teste): crie um *comprador* de teste; use o e-mail dele no cadastro de um professor de homologação para pagar com os cartões/Pix de teste.
-   - **Teste bloqueado até lá:** checkout real no sandbox (cartão de teste aprovado/recusado, Pix de teste) e notificações reais do MP. A lógica completa foi homologada com o simulador da API (18/18).
-   - **Não** ative `MP_ENV=production` nem `charge_real_payments` antes de validar o ciclo no sandbox.
+1. **Mercado Pago** — credenciais de produção e webhook (modo produção) configurados na Vercel em 06/12. Falta: **primeiro ciclo real** (Pix R$ 39,90 + assinatura no cartão, liberação, cancelamento) — exige ligar `billing.charge_real_payments` (Admin → Configurações) com autorização do responsável; estornar os pagamentos de teste pelo painel do MP depois. Recomendado: renovar Access Token/Client Secret de produção e a assinatura do webhook (foram compartilhados no chat) e atualizar a Vercel.
 2. **Supabase Auth → URL Configuration:** Site URL `https://pronto-profe-nu.vercel.app`; Redirect URLs `https://pronto-profe-nu.vercel.app/auth/callback` e `/auth/confirm`. (Não é legível/editável pelas ferramentas desta sessão.)
 3. **E-mail:** Supabase Auth → SMTP próprio (ex.: Resend) — o SMTP padrão tem limite muito baixo. **Teste bloqueado:** entrega real de confirmação e recuperação (exige caixa de e-mail real; não enviamos para endereços de teste).
 4. **Supabase Auth → proteção contra senhas vazadas** (Authentication → Passwords) — alerta ativo no Advisor.

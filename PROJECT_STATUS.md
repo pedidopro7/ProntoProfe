@@ -9,7 +9,7 @@
 | `pronto-profe.vercel.app` | **Não pertence a este projeto nem ao time PedidoPro.** Subdomínios `.vercel.app` são globais; esse nome já era de outra conta (onde aparece a versão SESI). Por isso a Vercel atribuiu `-nu`. A versão por assinatura só terá um nome “limpo” com domínio próprio. |
 | Proteção | Vercel Authentication em URLs geradas; domínio do projeto é público |
 | Supabase | `PRONTOPROFE` (`vllcgvjkzpttxypbvjhi`, sa-east-1), migrations 001–008 aplicadas |
-| Variáveis Vercel | SUPABASE_URL/ANON/SERVICE_ROLE, SITE_URL, APP_SECRET, CRON_SECRET configuradas. `NEXT_PUBLIC_SITE_URL` estava com o placeholder `https://SEU-DOMINIO.vercel.app` → **corrigido** para a URL de homologação. **Faltam:** `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`, `MP_ENV` (Mercado Pago). |
+| Variáveis Vercel | SUPABASE_URL/ANON/SERVICE_ROLE, SITE_URL, APP_SECRET, CRON_SECRET configuradas. `NEXT_PUBLIC_SITE_URL` estava com o placeholder `https://SEU-DOMINIO.vercel.app` → **corrigido** para a URL de homologação. Mercado Pago (06/12): `MP_ACCESS_TOKEN` (**produção**), `MP_WEBHOOK_SECRET` (webhook modo produção: Planos e assinaturas + Pagamentos) e `MP_ENV=production` configurados. Cobrança real **travada** até `billing.charge_real_payments = true`. |
 | Cron | `vercel.json`: `/api/cron/publicar` diário 09:17 UTC; endpoint exige `CRON_SECRET` (401 sem ele, testado em produção). Execução agendada não observada nesta sessão. |
 
 ## Comprovado em https://pronto-profe-nu.vercel.app (E2E 38/38)
