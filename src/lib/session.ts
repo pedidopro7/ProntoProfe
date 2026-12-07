@@ -14,13 +14,13 @@ export const getContext = cache(async () => {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
-  const [{ data: profile }, { data: tg }, { data: sub }] = await Promise.all([
+  const [{ data: profile }, { data: tg }, { data: sub }, { data: active }] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", user.id).single<Profile>(),
     supabase.from("teacher_grades").select("slot, grade:grades(id,name,code,position)").eq("user_id", user.id).eq("active", true).order("slot"),
     supabase.from("subscriptions").select("*, plan:plans(name,slug,max_grades,interval)").eq("user_id", user.id)
       .order("created_at", { ascending: false }).limit(1).maybeSingle(),
+    supabase.rpc("has_active_subscription"),
   ]);
-  const { data: active } = await supabase.rpc("has_active_subscription");
   const grades = ((tg ?? []) as unknown as { grade: Grade }[]).map((r) => r.grade);
   return {
     supabase, user, profile: profile!, grades, subscription: sub,

@@ -6,38 +6,31 @@ import { SubjectIcon } from "@/components/subject-icon";
 import { TimeBackIllustration } from "@/components/illustrations";
 import { WelcomeTour } from "@/components/welcome-tour";
 import { firstName, greeting, dateBR } from "@/lib/format";
-import { PLAN_TYPES, MONTHS } from "@/lib/constants";
+import { MONTHS } from "@/lib/constants";
 import { cn } from "@/lib/cn";
-import { NotebookPen, FileText, CalendarDays, ClipboardList, Gamepad2, ArrowRight, Bell } from "lucide-react";
+import { NotebookPen, FileText, ClipboardList, Gamepad2, ArrowRight } from "lucide-react";
 
 export const metadata = { title: "Início" };
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ ano?: string; bemvindo?: string }> }) {
   const sp = await searchParams;
   const ctx = await requireTeacher();
-  const { supabase, user, profile } = ctx;
+  const { supabase, profile } = ctx;
   const grade = pickGrade(ctx.grades, sp.ano);
   const gid = grade?.id ?? "";
-  const today = new Date().toISOString().slice(0, 10);
   const month = new Date().getMonth() + 1;
 
-  const [news, subjects, counts, events, plans, favs, history, notes] = await Promise.all([
+  const [news, subjects, counts] = await Promise.all([
     supabase.from("materials").select(MATERIAL_SELECT).eq("status", "published").eq("grade_id", gid)
       .gte("published_at", new Date(Date.now() - 31 * 864e5).toISOString()).order("published_at", { ascending: false }).limit(8),
     supabase.from("grade_subjects").select("subject:subjects(id,slug,name,color,icon)").eq("grade_id", gid),
     supabase.from("materials").select("subject_id").eq("status", "published").eq("grade_id", gid),
-    supabase.from("calendar_events").select("id,title,starts_on,event_type").gte("starts_on", today).order("starts_on").limit(4),
-    supabase.from("lesson_plans").select("id,title,plan_type,start_date").eq("user_id", user.id).order("updated_at", { ascending: false }).limit(3),
-    supabase.from("favorites").select("material:materials(" + MATERIAL_SELECT + ")").eq("user_id", user.id).order("created_at", { ascending: false }).limit(4),
-    supabase.from("downloads").select("created_at, material:materials(id,title)").eq("user_id", user.id).order("created_at", { ascending: false }).limit(5),
-    supabase.from("notifications").select("id,title,link,created_at").order("created_at", { ascending: false }).limit(3),
   ]);
 
   const subjectList = ((subjects.data ?? []) as unknown as { subject: { id: string; slug: string; name: string; color: string; icon: string } }[])
     .map((s) => s.subject).sort((a, b) => a.name.localeCompare(b.name));
   const countBy = new Map<string, number>();
   (counts.data ?? []).forEach((r) => countBy.set(r.subject_id, (countBy.get(r.subject_id) ?? 0) + 1));
-  const favRows = ((favs.data ?? []) as unknown as { material: MaterialRow | null }[]).map((f) => f.material).filter(Boolean) as MaterialRow[];
   const newRows = (news.data ?? []) as unknown as MaterialRow[];
   const q = (extra = "") => `${grade ? `?ano=${grade.id}` : "?"}${extra}`;
 
@@ -113,51 +106,6 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         ))}
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="p-5">
-          <div className="flex items-center justify-between"><h2 className="flex items-center gap-2 font-extrabold text-navy"><CalendarDays className="h-4 w-4 text-orange" />Próximas datas</h2><Link href="/app/calendario" className="text-sm font-semibold text-navy">Calendário</Link></div>
-          <ul className="mt-3 space-y-2">
-            {(events.data ?? []).map((e) => (
-              <li key={e.id}><Link href={`/app/calendario?mes=${e.starts_on.slice(0, 7)}&evento=${e.id}`} className="flex items-center gap-3 rounded-xl p-1.5 text-sm hover:bg-canvas">
-                <span className="w-12 shrink-0 rounded-lg bg-orange-soft py-1 text-center leading-tight"><span className="block text-base font-black text-navy">{e.starts_on.slice(8, 10)}</span><span className="text-[10px] font-bold uppercase text-orange-700">{MONTHS[Number(e.starts_on.slice(5, 7)) - 1].slice(0, 3)}</span></span>
-                <span className="font-semibold text-ink">{e.title}</span></Link></li>
-            ))}
-            {!(events.data ?? []).length && <li className="text-sm text-muted">Sem datas próximas cadastradas.</li>}
-          </ul>
-        </Card>
-        <Card className="p-5">
-          <div className="flex items-center justify-between"><h2 className="flex items-center gap-2 font-extrabold text-navy"><NotebookPen className="h-4 w-4 text-orange" />Planejamentos</h2><Link href="/app/planejador" className="text-sm font-semibold text-navy">Ver todos</Link></div>
-          <ul className="mt-3 space-y-1">
-            {(plans.data ?? []).map((p) => (
-              <li key={p.id}><Link href={`/app/planejador/${p.id}`} className="block rounded-xl p-2 text-sm hover:bg-canvas"><span className="font-semibold text-navy">{p.title}</span><span className="block text-xs text-muted">{PLAN_TYPES[p.plan_type as keyof typeof PLAN_TYPES]} · {dateBR(p.start_date)}</span></Link></li>
-            ))}
-            {!(plans.data ?? []).length && <li className="text-sm text-muted">Nenhum planejamento ainda. <Link href="/app/planejador/novo" className="font-semibold text-navy underline">Criar o primeiro</Link></li>}
-          </ul>
-        </Card>
-        <Card className="p-5">
-          <h2 className="flex items-center gap-2 font-extrabold text-navy"><Bell className="h-4 w-4 text-orange" />Avisos</h2>
-          <ul className="mt-3 space-y-2">
-            {(notes.data ?? []).map((n) => <li key={n.id} className="text-sm"><Link href={n.link ?? "/app/notificacoes"} className="font-semibold text-navy hover:text-orange">{n.title}</Link><span className="block text-xs text-muted">{dateBR(n.created_at)}</span></li>)}
-            {!(notes.data ?? []).length && <li className="text-sm text-muted">Nenhum aviso no momento.</li>}
-          </ul>
-        </Card>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section>
-          <h2 className="mb-3 text-xl font-extrabold text-navy">Seus favoritos</h2>
-          {favRows.length ? <div className="grid gap-2">{favRows.map((m) => <MaterialCard key={m.id} m={m} layout="row" />)}</div> : <EmptyState title="Nenhum favorito ainda" text="Toque em “Favoritar” em um material para encontrá-lo aqui." />}
-        </section>
-        <section>
-          <h2 className="mb-3 text-xl font-extrabold text-navy">Baixados recentemente</h2>
-          <Card className="divide-y divide-line">
-            {((history.data ?? []) as unknown as { created_at: string; material: { id: string; title: string } | null }[]).map((h, i) => (
-              <Link key={i} href={h.material ? `/app/material/${h.material.id}` : "#"} className="flex justify-between gap-3 p-4 text-sm hover:bg-canvas"><span className="font-semibold text-navy">{h.material?.title ?? "Material indisponível"}</span><span className="shrink-0 text-muted">{dateBR(h.created_at)}</span></Link>
-            ))}
-            {!(history.data ?? []).length && <p className="p-4 text-sm text-muted">Seus downloads aparecerão aqui.</p>}
-          </Card>
-        </section>
-      </div>
     </div>
   );
 }
