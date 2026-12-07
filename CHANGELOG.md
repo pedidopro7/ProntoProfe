@@ -1,4 +1,10 @@
 # Changelog
+## 0.9.0 — 2026-12-07 (lançamento)
+- Cobrança real ligada (`billing.charge_real_payments=true`) após Pix real de R$ 1,00 confirmado de ponta a ponta; plano de teste `teste-1-real` desativado (migration 010).
+- Desempenho: funções da Vercel em São Paulo (`gru1`, mesma região do banco); middleware não consulta o Supabase para visitantes sem sessão; consultas da sessão/layout em paralelo; landing estática (cache de 5 min).
+- Landing page 02 (compacta) ativa em `/`; Landing page 01 (completa) guardada em `/landing/01` (fora do Google).
+- Início do professor enxuto: boas-vindas, disciplinas, novidades e atalhos (favoritos, histórico, datas e avisos seguem em suas telas).
+- Telas de lista mostram carregamento imediato.
 ## 0.8.1 — 2026-12-06 (homologação pré-lançamento)
 - Corrige: "Aprovar" troca de série no admin recusava a solicitação.
 - Cadastro: e-mail repetido com mensagem clara; link de confirmação aberto em outro aparelho orienta login.

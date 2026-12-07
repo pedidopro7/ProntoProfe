@@ -12,7 +12,7 @@
 | Variáveis Vercel | SUPABASE_URL/ANON/SERVICE_ROLE, SITE_URL, APP_SECRET, CRON_SECRET configuradas. `NEXT_PUBLIC_SITE_URL` estava com o placeholder `https://SEU-DOMINIO.vercel.app` → **corrigido** para a URL de homologação. Mercado Pago (06/12): `MP_ACCESS_TOKEN` (**produção**), `MP_WEBHOOK_SECRET` (webhook modo produção: Planos e assinaturas + Pagamentos) e `MP_ENV=production` configurados. Cobrança real **travada** até `billing.charge_real_payments = true`. |
 | Cron | `vercel.json`: `/api/cron/publicar` diário 09:17 UTC; endpoint exige `CRON_SECRET` (401 sem ele, testado em produção). Execução agendada não observada nesta sessão. |
 
-## Comprovado em https://pronto-profe-nu.vercel.app (E2E 38/38)
+## Comprovado em https://pronto-profe-nu.vercel.app (E2E 38/38 em 07/12, após região gru1 + landing 02)
 Landing, PWA (manifest/SW), amostras, login, onboarding/acesso por série, acúmulo (2 anos), download personalizado, **upload real de PDF no Storage privado → revisão → publicação → download identificado pelo professor autorizado + histórico**, bloqueio de outra série (403/404), Storage privado inacessível diretamente, planejador, relatórios, calendário, busca, perfil/LGPD, admin completo, **permissões de editor** (sem aprovar/publicar, sem financeiro/planos/configurações/auditoria), professor sem acesso ao admin, webhook recusa requisição sem token.
 
 ## Comprovado localmente contra o banco real
