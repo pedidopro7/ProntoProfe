@@ -109,3 +109,50 @@ export async function setCover(materialId: string, url: string | null, pages?: n
   revalidatePath(`/admin/materiais/${materialId}`);
   return { ok: true };
 }
+
+const quickSchema = schema.omit({ grade_id: true, title: true }).extend({
+  title: z.string().trim().min(3, "Título muito curto").max(200),
+  grade_ids: z.array(z.string().uuid()).min(1, "Escolha pelo menos um ano").max(5),
+  is_free_sample: z.boolean().default(false),
+});
+
+/** Envio rápido: cria um material por ano escolar escolhido (o acesso do professor é por ano). */
+export async function createQuickMaterials(input: z.input<typeof quickSchema>) {
+  const parsed = quickSchema.safeParse(input);
+  if (!parsed.success) return { error: parsed.error.issues[0].message } as const;
+  const { supabase, userId } = await staff();
+  const { grade_ids, is_free_sample, ...d } = parsed.data;
+  const rows = grade_ids.map((grade_id) => ({
+    ...d, grade_id, is_free_sample, description: d.description || null, theme: d.theme || null, category: d.category || null,
+    instructions: d.instructions || null, slug: `${slugify(d.title)}-${Math.random().toString(36).slice(2, 6)}`,
+    status: "draft" as const, created_by: userId, updated_by: userId,
+  }));
+  const { data, error } = await supabase.from("materials").insert(rows).select("id,grade_id");
+  if (error) return { error: error.message } as const;
+  await supabase.from("material_status_history").insert(data.map((m) => ({ material_id: m.id, to_status: "draft", changed_by: userId, note: "Criado (envio rápido)" })));
+  return { ok: true, materials: data } as const;
+}
+
+/** Publica (ou agenda) direto. A regra de quem pode publicar continua no banco (set_material_status). */
+export async function publishNow(materialId: string, scheduledFor?: string | null) {
+  const { supabase } = await staff();
+  const { data: m } = await supabase.from("materials").select("status").eq("id", materialId).single();
+  if (m && !["approved", "scheduled", "published", "archived"].includes(m.status)) {
+    const { error } = await supabase.rpc("set_material_status", { p_material: materialId, p_status: "approved", p_note: "Aprovado no envio", p_scheduled: null });
+    if (error) return { error: error.message };
+  }
+  const { error } = await supabase.rpc("set_material_status", {
+    p_material: materialId, p_status: scheduledFor ? "scheduled" : "published", p_note: null,
+    p_scheduled: scheduledFor ? new Date(scheduledFor).toISOString() : null,
+  });
+  if (error) return { error: error.message };
+  revalidatePath(`/admin/materiais/${materialId}`);
+  revalidatePath("/admin/materiais");
+  return { ok: true };
+}
+
+export async function publishFromForm(fd: FormData) {
+  const id = String(fd.get("id"));
+  const r = await publishNow(id);
+  redirect(`/admin/materiais/${id}${r.error ? `?erro=${encodeURIComponent(r.error)}` : "?ok=status"}`);
+}

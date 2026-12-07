@@ -18,7 +18,7 @@ export function MaterialForm({ initial, networks, grades, subjects }: { initial?
       <Field label="Categoria">{cats.length ? <Select name="category" defaultValue={v("category")}><option value="">—</option>{cats.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select> : <Input name="category" defaultValue={v("category")} placeholder="Opcional" />}</Field>
       <Field label="Título" className="sm:col-span-2"><Input name="title" defaultValue={v("title")} required /></Field>
       <Field label="Descrição" className="sm:col-span-2"><Textarea name="description" defaultValue={v("description")} /></Field>
-      <Field label="Rede"><Select name="network_id" value={net} onChange={(e) => setNet(e.target.value)}>{networks.map((n) => <option key={n.id} value={n.id}>{n.name}</option>)}</Select></Field>
+      {networks.length > 1 ? <Field label="Rede"><Select name="network_id" value={net} onChange={(e) => setNet(e.target.value)}>{networks.map((n) => <option key={n.id} value={n.id}>{n.name}</option>)}</Select></Field> : <input type="hidden" name="network_id" value={net} />}
       <Field label="Ano escolar"><Select name="grade_id" defaultValue={v("grade_id")}>{grades.filter((g) => g.network_id === net).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</Select></Field>
       <Field label="Disciplina"><Select name="subject_id" defaultValue={v("subject_id")}>{subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>
       <Field label="Mês de referência"><Select name="reference_month" defaultValue={v("reference_month")}><option value="">—</option>{MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}</Select></Field>

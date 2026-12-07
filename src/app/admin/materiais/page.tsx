@@ -4,20 +4,28 @@ import { Badge, ButtonLink, Card, Input, PageHeader, Select, Button } from "@/co
 import { EDITORIAL_STATUS, KIND_LABEL, MONTHS, type MaterialKind, type EditorialStatus } from "@/lib/constants";
 import { dateBR } from "@/lib/format";
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ status?: string; q?: string; tipo?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ status?: string; q?: string; tipo?: string; ano?: string; disciplina?: string }> }) {
   const sp = await searchParams;
   const { supabase } = await requireStaff();
+  const [{ data: grades }, { data: subjects }] = await Promise.all([
+    supabase.from("grades").select("id,name").order("position"),
+    supabase.from("subjects").select("id,name").order("name"),
+  ]);
   let q = supabase.from("materials").select("id,title,kind,status,reference_month,updated_at,is_free_sample,is_demo,grade:grades(name),subject:subjects(name)").order("updated_at", { ascending: false }).limit(200);
   if (sp.status) q = q.eq("status", sp.status);
   if (sp.tipo) q = q.eq("kind", sp.tipo);
+  if (sp.ano) q = q.eq("grade_id", sp.ano);
+  if (sp.disciplina) q = q.eq("subject_id", sp.disciplina);
   if (sp.q) q = q.ilike("title", `%${sp.q}%`);
   const { data } = await q;
   const rows = (data ?? []) as unknown as { id: string; title: string; kind: MaterialKind; status: EditorialStatus; reference_month: number | null; updated_at: string; is_free_sample: boolean; is_demo: boolean; grade: { name: string }; subject: { name: string } }[];
   return (
     <>
-      <PageHeader title="Conteúdos" subtitle="Produção, revisão pedagógica e publicação." actions={<><ButtonLink href="/admin/materiais/lote" variant="secondary">Upload em lote</ButtonLink><ButtonLink href="/admin/materiais/novo">Novo material</ButtonLink></>} />
-      <form className="mb-4 grid gap-2 sm:grid-cols-[1fr_200px_160px_auto]">
+      <PageHeader title="Conteúdos" subtitle="Produção, revisão pedagógica e publicação." actions={<><ButtonLink href="/admin/materiais/lote" variant="secondary">Vários PDFs de uma vez</ButtonLink><ButtonLink href="/admin/materiais/novo">+ Enviar material</ButtonLink></>} />
+      <form className="mb-4 grid gap-2 sm:grid-cols-3 lg:grid-cols-[1fr_130px_170px_170px_150px_auto]">
         <Input name="q" defaultValue={sp.q} placeholder="Buscar título" />
+        <Select name="ano" defaultValue={sp.ano ?? ""}><option value="">Todos os anos</option>{(grades ?? []).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</Select>
+        <Select name="disciplina" defaultValue={sp.disciplina ?? ""}><option value="">Todas as disciplinas</option>{(subjects ?? []).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</Select>
         <Select name="status" defaultValue={sp.status ?? ""}><option value="">Todos os status</option>{Object.entries(EDITORIAL_STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
         <Select name="tipo" defaultValue={sp.tipo ?? ""}><option value="">Todos os tipos</option>{Object.entries(KIND_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
         <Button variant="navy">Filtrar</Button>

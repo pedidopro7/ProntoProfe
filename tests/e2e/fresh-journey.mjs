@@ -266,7 +266,7 @@ await test("Atendimento: professor abre, admin responde, professor vê a respost
 });
 await test("Admin publica PDF para o 3º ano, professor vê; arquivado some do catálogo", async () => {
   const a = adm.page;
-  await a.goto("/admin/materiais/novo"); await a.fill('input[name="title"]', "E2E Homolog publicação 3º");
+  await a.goto("/admin/materiais/novo/completo"); await a.fill('input[name="title"]', "E2E Homolog publicação 3º");
   await a.selectOption('select[name="grade_id"]', { label: "3º ano" }); await a.selectOption('select[name="subject_id"]', { label: "Ciências" });
   await a.click('button:has-text("Criar rascunho")'); await a.waitForURL(/criado=1/);
   const id = a.url().split("/").pop().split("?")[0];

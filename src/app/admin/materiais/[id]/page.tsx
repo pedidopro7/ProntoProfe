@@ -4,7 +4,7 @@ import { requireStaff } from "@/lib/session";
 import { Alert, Badge, Button, Card, Input, PageHeader, Select } from "@/components/ui";
 import { MaterialForm } from "@/components/admin/material-form";
 import { FileUpload } from "@/components/admin/file-upload";
-import { changeStatus, duplicateMaterial, linkObjective, unlinkObjective } from "../actions";
+import { changeStatus, duplicateMaterial, publishFromForm, linkObjective, unlinkObjective } from "../actions";
 import { taxonomy } from "../data";
 import { EDITORIAL_STATUS, type EditorialStatus } from "@/lib/constants";
 import { dateBR } from "@/lib/format";
@@ -44,7 +44,16 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <Card className="p-6"><MaterialForm initial={m} {...t} /></Card>
         <div className="space-y-5">
           <Card className="p-5">
-            <p className="font-extrabold text-navy">Fluxo editorial</p>
+            <p className="font-extrabold text-navy">Publicação</p>
+            {canPublish && m.status !== "published" && (
+              <form action={publishFromForm} className="mt-3">
+                <input type="hidden" name="id" value={id} />
+                <Button className="w-full">Publicar agora</Button>
+                <p className="mt-1.5 text-xs text-muted">Fica visível para professores do {t.grades.find((g) => g.id === m.grade_id)?.name}.</p>
+              </form>
+            )}
+            {m.status === "published" && <p className="mt-2 rounded-xl bg-green-50 p-3 text-sm font-semibold text-green-800">Publicado — visível para professores do {t.grades.find((g) => g.id === m.grade_id)?.name}.</p>}
+            <p className="mt-5 text-sm font-bold text-navy">Outro status</p>
             <form action={changeStatus} className="mt-3 space-y-2">
               <input type="hidden" name="id" value={id} />
               <Select name="status">{options.map((s) => <option key={s} value={s}>{EDITORIAL_STATUS[s]}</option>)}</Select>

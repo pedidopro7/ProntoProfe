@@ -370,7 +370,7 @@ await test("Admin: painel e todas as seções carregam", async () => {
 
 await test("Admin: rascunho, upload com capa automática e fluxo editorial", async () => {
   const { page } = adm;
-  await page.goto("/admin/materiais/novo");
+  await page.goto("/admin/materiais/novo/completo");
   await page.fill('input[name="title"]', "E2E Material rascunho");
   await page.click('button:has-text("Criar rascunho")');
   await page.waitForURL(/\/admin\/materiais\/[0-9a-f-]{36}\?criado=1/);
@@ -407,7 +407,7 @@ await test("Admin: professor gratuito visível com histórico de série", async 
 let realId = null;
 await test("Admin sobe PDF de teste no Storage privado, revisa e publica", async () => {
   const { page } = adm;
-  await page.goto("/admin/materiais/novo");
+  await page.goto("/admin/materiais/novo/completo");
   await page.fill('input[name="title"]', "E2E Homologação PDF privado");
   await page.selectOption('select[name="grade_id"]', { label: "2º ano" });
   await page.selectOption('select[name="subject_id"]', { label: "Matemática" });
@@ -448,11 +448,29 @@ await test("Arquivo original não é acessível diretamente no Storage", async (
   assert(r.status() >= 400, "bucket privado respondeu " + r.status());
 });
 
+await test("Envio rápido: um PDF para 2 anos, publicado na hora; só o ano certo baixa", async () => {
+  const { page } = adm;
+  await page.goto("/admin/materiais/novo");
+  await page.locator('input[type="file"][accept="application/pdf"]').first().setInputFiles("content/demo/matematica-dezenas-unidades.pdf");
+  await page.fill('input[placeholder="Preenchido com o nome do arquivo"]', "E2E Envio rápido");
+  await page.click('button:has-text("2º ano")');
+  await page.click('button:has-text("5º ano")');
+  await page.locator("select").first().selectOption({ label: "Matemática" });
+  await page.click('button:has-text("Enviar e publicar")');
+  await page.getByText("Enviar outro material").waitFor({ timeout: 60000 });
+  const links = await page.locator('a[href^="/admin/materiais/"]').evaluateAll((as) => as.map((a) => a.getAttribute("href")).filter((h) => /[0-9a-f-]{36}$/.test(h)));
+  assert(links.length === 2, "esperava 2 materiais, veio " + links.length);
+  assert(await page.locator("svg.text-red-600").count() === 0, "algum envio falhou");
+  const ids = links.map((h) => h.split("/").pop());
+  const codes = await Promise.all(ids.map((id) => sub.page.request.get(`/api/download/${id}`, { maxRedirects: 0 }).then((r) => r.status())));
+  assert(codes.filter((c) => c === 200).length === 1 && codes.filter((c) => c === 403).length === 1, "acesso por ano errado: " + codes.join(","));
+});
+
 // ---------- Editor ----------
 const ed = await login(env.E2E_EDITOR_EMAIL, env.E2E_EDITOR_PASSWORD, { viewport: { width: 1440, height: 900 } });
 await test("Editor: cria rascunho e envia para revisão, mas não aprova nem publica", async () => {
   const { page } = ed;
-  await page.goto("/admin/materiais/novo");
+  await page.goto("/admin/materiais/novo/completo");
   await page.fill('input[name="title"]', "E2E Material rascunho");
   await page.click('button:has-text("Criar rascunho")');
   await page.waitForURL(/\/admin\/materiais\/[0-9a-f-]{36}\?criado=1/);

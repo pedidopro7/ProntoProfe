@@ -5,5 +5,5 @@ import { taxonomy } from "../data";
 export default async function Page() {
   const { supabase } = await requireStaff();
   const t = await taxonomy(supabase);
-  return (<><PageHeader title="Upload em lote" subtitle="Cada PDF vira um rascunho com os mesmos dados de classificação. Depois, revise títulos e descrições." /><Card className="p-6"><BulkUpload {...t} /></Card></>);
+  return (<><PageHeader title="Upload em lote" subtitle="Vários PDFs de uma vez, todos do mesmo ano, disciplina e mês. O título vem do nome do arquivo." /><Card className="p-6"><BulkUpload {...t} /></Card></>);
 }
