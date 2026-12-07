@@ -343,12 +343,12 @@ await test("Assinante não baixa material de série não autorizada (manipulaç�
   assert(r2.status() >= 400, "papel de arquivo inválido aceito");
 });
 
-await test("Checkout em homologação não simula pagamento", async () => {
+await test("Assinatura: planos e botões de pagamento aparecem (sem abrir cobrança real)", async () => {
   const { page } = free;
   await page.goto("/app/assinatura");
-  await page.click('button:has-text("Assinar com cartão")');
-  await page.getByText(/homologação|não foi liberada|Mercado Pago|iniciar o pagamento|Plano indisponível|já possui/).first().waitFor({ timeout: 20000 });
-  assert(!/mercadopago\.com/.test(page.url()), "abriu checkout real sem homologação");
+  // A cobrança real está ligada: o teste não clica para não criar assinatura no Mercado Pago.
+  await page.locator('button:has-text("Assinar com cartão"), button:has-text("Gerar Pix")').first().waitFor();
+  await page.getByText(/R\$\s39,90/).first().waitFor();
 });
 
 await test("Webhook Mercado Pago sem assinatura válida é rejeitado", async () => {
