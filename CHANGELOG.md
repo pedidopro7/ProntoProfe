@@ -1,4 +1,10 @@
 # Changelog
+## 0.9.1 — 2026-12-07 (admin simples)
+- Envio de material em uma tela (`/admin/materiais/novo`): PDF, anos (um ou vários), disciplina, mês, categoria; publicar agora, agendar ou rascunho. Um material por ano, capa automática.
+- "Publicar agora" na página do material; envio em lote com opção de publicar.
+- Visão geral: botão "Enviar material" e quadro ano × disciplina com materiais publicados (lacunas em laranja).
+- Lista de conteúdos filtra por ano e disciplina. Formulário detalhado em `/admin/materiais/novo/completo`.
+- E2E 39/39 (novo: envio para 2 anos, acesso só do ano certo).
 ## 0.9.0 — 2026-12-07 (lançamento)
 - Cobrança real ligada (`billing.charge_real_payments=true`) após Pix real de R$ 1,00 confirmado de ponta a ponta; plano de teste `teste-1-real` desativado (migration 010).
 - Desempenho: funções da Vercel em São Paulo (`gru1`, mesma região do banco); middleware não consulta o Supabase para visitantes sem sessão; consultas da sessão/layout em paralelo; landing estática (cache de 5 min).
