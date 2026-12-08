@@ -16,14 +16,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   if (sp.tipo) q = q.eq("kind", sp.tipo);
   if (sp.ano) q = q.eq("grade_id", sp.ano);
   if (sp.disciplina) q = q.eq("subject_id", sp.disciplina);
-  if (sp.q) q = q.ilike("title", `%${sp.q}%`);
+  if (sp.q) { const t = sp.q.replace(/[%,()]/g, " ").trim(); q = q.or(`title.ilike.%${t}%,code.ilike.%${t}%`); }
   const { data } = await q;
   const rows = (data ?? []) as unknown as { id: string; title: string; kind: MaterialKind; status: EditorialStatus; reference_month: number | null; updated_at: string; is_free_sample: boolean; is_demo: boolean; grade: { name: string }; subject: { name: string } }[];
   return (
     <>
       <PageHeader title="Conteúdos" subtitle="Produção, revisão pedagógica e publicação." actions={<><ButtonLink href="/admin/materiais/lote" variant="secondary">Vários PDFs de uma vez</ButtonLink><ButtonLink href="/admin/materiais/novo">+ Enviar material</ButtonLink></>} />
       <form className="mb-4 grid gap-2 sm:grid-cols-3 lg:grid-cols-[1fr_130px_170px_170px_150px_auto]">
-        <Input name="q" defaultValue={sp.q} placeholder="Buscar título" />
+        <Input name="q" defaultValue={sp.q} placeholder="Buscar título ou código" />
         <Select name="ano" defaultValue={sp.ano ?? ""}><option value="">Todos os anos</option>{(grades ?? []).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</Select>
         <Select name="disciplina" defaultValue={sp.disciplina ?? ""}><option value="">Todas as disciplinas</option>{(subjects ?? []).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</Select>
         <Select name="status" defaultValue={sp.status ?? ""}><option value="">Todos os status</option>{Object.entries(EDITORIAL_STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>

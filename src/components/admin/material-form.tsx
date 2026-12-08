@@ -29,7 +29,7 @@ export function MaterialForm({ initial, networks, grades, subjects }: { initial?
       <Field label="Tempo estimado (min)"><Input name="estimated_minutes" type="number" defaultValue={v("estimated_minutes")} /></Field>
       <Field label="Instruções de aplicação" className="sm:col-span-2"><Textarea name="instructions" defaultValue={v("instructions")} /></Field>
       <div className="flex flex-wrap gap-4 text-sm sm:col-span-2">
-        {[["has_answer_key", "Possui gabarito"], ["has_bw_version", "Possui versão P&B"], ["is_free_sample", "Amostra grátis (pública)"], ["is_demo", "Material demonstrativo"]].map(([k, l]) => (
+        {[["has_answer_key", "Possui guia/gabarito"], ["has_bw_version", "Possui versão P&B"], ["has_coloring_version", "Possui versão para colorir"], ["is_free_sample", "Amostra grátis (pública)"], ["is_demo", "Material demonstrativo"]].map(([k, l]) => (
           <label key={k} className="flex items-center gap-2"><input type="checkbox" name={k} defaultChecked={Boolean(initial?.[k])} className="h-4 w-4 accent-[#FF7A00]" />{l}</label>
         ))}
       </div>

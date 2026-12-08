@@ -6,7 +6,7 @@ import { PaperPreview } from "@/components/paper-preview";
 import { autoCover } from "@/components/admin/auto-cover";
 import { Alert } from "@/components/ui";
 
-const ROLES = [["main", "PDF principal (colorido)"], ["main_bw", "PDF preto e branco"], ["answer_key", "Gabarito"]] as const;
+const ROLES = [["main", "PDF principal (colorido)"], ["main_bw", "PDF preto e branco"], ["coloring", "PDF para colorir"], ["answer_key", "Guia do professor / gabarito"]] as const;
 
 export function FileUpload({ materialId, cover }: { materialId: string; cover?: string | null }) {
   const [msg, setMsg] = useState<{ t: "error" | "success"; m: string }>();

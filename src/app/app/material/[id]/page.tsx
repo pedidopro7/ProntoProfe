@@ -60,11 +60,16 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
           <Card className="mt-4 p-5">
             <h2 className="font-extrabold text-navy">Objetivos de aprendizagem</h2>
+            {m.curriculum_code && (
+              <p className="mt-3 flex flex-wrap items-center gap-2 text-[15px]"><Badge tone="navy">{m.curriculum_code}</Badge>
+                {m.curriculum_source_url && <a href={m.curriculum_source_url} target="_blank" rel="noopener noreferrer" className="font-semibold text-navy underline underline-offset-4">Ver no Currículo da Cidade{m.curriculum_source_page ? ` (PDF p. ${m.curriculum_source_page})` : ""}</a>}
+              </p>
+            )}
             {objectives.length ? (
               <ul className="mt-3 space-y-2 text-[15px]">
                 {objectives.map((o, i) => <li key={i} className="flex gap-2">{o.code && <Badge tone="navy" className="shrink-0">{o.code}</Badge>}<span>{o.description}</span></li>)}
               </ul>
-            ) : <p className="mt-2 text-sm text-muted">{m.is_demo ? "Material demonstrativo: vínculo curricular pendente de revisão pedagógica." : "Vínculo curricular em revisão."}</p>}
+            ) : m.curriculum_code ? null : <p className="mt-2 text-sm text-muted">{m.is_demo ? "Material demonstrativo: vínculo curricular pendente de revisão pedagógica." : "Vínculo curricular em revisão."}</p>}
           </Card>
 
           {m.is_demo && <div className="mt-4"><Alert tone="warn">Este é um material demonstrativo para testar a plataforma. Não foi validado como conteúdo curricular.</Alert></div>}
@@ -78,14 +83,26 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
               {m.difficulty && <div className="flex justify-between"><dt className="text-muted">Nível</dt><dd className="font-semibold text-navy">{DIFFICULTY[m.difficulty as 1 | 2 | 3]}</dd></div>}
               {m.theme && <div className="flex justify-between gap-3"><dt className="text-muted">Tema</dt><dd className="text-right font-semibold text-navy">{m.theme}</dd></div>}
               <div className="flex justify-between"><dt className="text-muted">Publicado em</dt><dd className="font-semibold text-navy">{dateBR(m.published_at)}</dd></div>
+              {m.code && <div className="flex justify-between gap-3"><dt className="text-muted">Código</dt><dd className="font-mono text-xs font-semibold text-navy">{m.code}</dd></div>}
               <div className="flex justify-between"><dt className="text-muted">Versão</dt><dd className="font-semibold text-navy">{m.version}</dd></div>
             </dl>
             <div className="mt-5 space-y-2">
               {canDownload ? (
                 <>
-                  <a href={`/api/download/${m.id}`} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-orange font-bold text-white hover:bg-orange-600"><Download className="h-5 w-5" />Baixar PDF</a>
-                  {m.has_bw_version && <a href={`/api/download/${m.id}?arquivo=main_bw`} className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-line font-semibold text-navy hover:bg-navy-50"><Printer className="h-4 w-4" />Versão econômica (P&B)</a>}
-                  {m.has_answer_key && <a href={`/api/download/${m.id}?arquivo=answer_key`} className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-line font-semibold text-navy hover:bg-navy-50"><FileCheck2 className="h-4 w-4" />Gabarito</a>}
+                  {([
+                    ["main", "Colorida", true],
+                    ["main_bw", "Preto e branco", m.has_bw_version],
+                    ["coloring", "Para colorir", m.has_coloring_version],
+                  ] as const).filter(([, , ok]) => ok).map(([role, label], i) => (
+                    <div key={role} className={`flex items-center gap-2 rounded-xl ${i === 0 ? "bg-orange text-white" : "border border-line text-navy"}`}>
+                      <a href={`/api/download/${m.id}${role === "main" ? "" : `?arquivo=${role}`}`} className={`flex h-12 flex-1 items-center gap-2 pl-4 font-bold ${i === 0 ? "hover:opacity-90" : "hover:text-orange-700"}`}>
+                        <Download className="h-5 w-5" />{label}
+                      </a>
+                      <a href={`/api/download/${m.id}?${role === "main" ? "" : `arquivo=${role}&`}imprimir=1`} target="_blank" rel="noopener" title={`Abrir para imprimir — ${label}`} aria-label={`Imprimir versão ${label}`}
+                        className={`grid h-12 w-12 place-items-center rounded-r-xl ${i === 0 ? "border-l border-white/30 hover:bg-white/10" : "border-l border-line hover:bg-navy-50"}`}><Printer className="h-5 w-5" /></a>
+                    </div>
+                  ))}
+                  {m.has_answer_key && <a href={`/api/download/${m.id}?arquivo=answer_key`} className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-line font-semibold text-navy hover:bg-navy-50"><FileCheck2 className="h-4 w-4" />Guia do professor (respostas)</a>}
                   <p className="pt-1 text-center text-xs text-muted">PDF identificado com sua licença individual ({ctx.profile.license_code}).</p>
                 </>
               ) : (

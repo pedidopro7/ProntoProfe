@@ -50,6 +50,7 @@ export function QuickUpload({ networks, grades, subjects, gradeSubjects, canPubl
     if (!subject) return setError("Escolha a disciplina.");
     const key = fd.get("answer_key") as File | null;
     const bw = fd.get("main_bw") as File | null;
+    const coloring = fd.get("coloring") as File | null;
     const schedule = String(fd.get("scheduled_for") ?? "");
     if (when === "schedule" && !schedule) return setError("Informe a data de publicação.");
 
@@ -69,7 +70,7 @@ export function QuickUpload({ networks, grades, subjects, gradeSubjects, canPubl
       const label = `${title || titleFromFile(main)} · ${gname}`;
       push({ label, state: "run" });
       try {
-        for (const [role, file] of [["main", main], ["answer_key", key], ["main_bw", bw]] as const) {
+        for (const [role, file] of [["main", main], ["answer_key", key], ["main_bw", bw], ["coloring", coloring]] as const) {
           if (!file || !file.size) continue;
           const path = `${m.id}/${role}-${Date.now()}.pdf`;
           const up = await supabase.storage.from("materials-private").upload(path, file, { contentType: "application/pdf" });
@@ -147,10 +148,11 @@ export function QuickUpload({ networks, grades, subjects, gradeSubjects, canPubl
 
       {/* Extras opcionais */}
       <details className="rounded-2xl border border-line p-4">
-        <summary className="cursor-pointer text-sm font-bold text-navy">Mais opções (gabarito, versão P&amp;B, descrição…)</summary>
+        <summary className="cursor-pointer text-sm font-bold text-navy">Mais opções (guia/gabarito, P&amp;B, para colorir, descrição…)</summary>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <Field label="Gabarito (PDF)"><input type="file" name="answer_key" accept="application/pdf" className="text-sm" /></Field>
+          <Field label="Guia do professor / gabarito (PDF)"><input type="file" name="answer_key" accept="application/pdf" className="text-sm" /></Field>
           <Field label="Versão preto e branco (PDF)"><input type="file" name="main_bw" accept="application/pdf" className="text-sm" /></Field>
+          <Field label="Versão para colorir (PDF)"><input type="file" name="coloring" accept="application/pdf" className="text-sm" /></Field>
           <Field label="Descrição" className="sm:col-span-2"><Textarea name="description" /></Field>
           <Field label="Tema"><Input name="theme" /></Field>
           <Field label="Nível"><Select name="difficulty"><option value="">—</option><option value="1">Fácil</option><option value="2">Médio</option><option value="3">Desafiador</option></Select></Field>

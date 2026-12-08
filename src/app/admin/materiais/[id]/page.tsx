@@ -35,7 +35,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   return (
     <>
       <Link href="/admin/materiais" className="mb-3 inline-block text-sm font-semibold text-muted">← Conteúdos</Link>
-      <PageHeader title={m.title} subtitle={<>Versão {m.version} · <Badge>{EDITORIAL_STATUS[m.status as EditorialStatus]}</Badge>{m.published_at && <> · publicado em {dateBR(m.published_at)}</>}</>}
+      <PageHeader title={m.title} subtitle={<>{m.code && <span className="font-mono">{m.code} · </span>}Versão {m.version} · <Badge>{EDITORIAL_STATUS[m.status as EditorialStatus]}</Badge>{m.published_at && <> · publicado em {dateBR(m.published_at)}</>}</>}
         actions={<form action={duplicateMaterial}><input type="hidden" name="id" value={id} /><Button variant="secondary" size="sm">Duplicar</Button></form>} />
       {sp.erro && <div className="mb-4"><Alert tone="error">{sp.erro}</Alert></div>}
       {sp.ok && <div className="mb-4"><Alert tone="success">Status atualizado.</Alert></div>}

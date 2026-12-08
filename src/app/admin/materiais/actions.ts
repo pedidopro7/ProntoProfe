@@ -27,7 +27,7 @@ export async function saveMaterial(_: unknown, fd: FormData) {
   if (!parsed.success) return { error: `${parsed.error.issues[0].path.join(".")}: ${parsed.error.issues[0].message}` };
   const { supabase, userId } = await staff();
   const id = String(fd.get("id") ?? "");
-  const flags = { has_answer_key: fd.get("has_answer_key") === "on", has_bw_version: fd.get("has_bw_version") === "on", is_free_sample: fd.get("is_free_sample") === "on", is_demo: fd.get("is_demo") === "on" };
+  const flags = { has_answer_key: fd.get("has_answer_key") === "on", has_bw_version: fd.get("has_bw_version") === "on", has_coloring_version: fd.get("has_coloring_version") === "on", is_free_sample: fd.get("is_free_sample") === "on", is_demo: fd.get("is_demo") === "on" };
   const values = { ...parsed.data, ...flags, description: parsed.data.description || null, theme: parsed.data.theme || null, category: parsed.data.category || null, instructions: parsed.data.instructions || null, updated_by: userId };
   if (id) {
     const { error } = await supabase.from("materials").update(values).eq("id", id);
@@ -68,6 +68,7 @@ export async function registerFile(input: { materialId: string; role: string; bu
   }
   if (input.role === "answer_key") await supabase.from("materials").update({ has_answer_key: true }).eq("id", input.materialId);
   if (input.role === "main_bw") await supabase.from("materials").update({ has_bw_version: true }).eq("id", input.materialId);
+  if (input.role === "coloring") await supabase.from("materials").update({ has_coloring_version: true }).eq("id", input.materialId);
   revalidatePath(`/admin/materiais/${input.materialId}`);
   return { ok: true };
 }

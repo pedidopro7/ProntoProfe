@@ -27,7 +27,9 @@ async function loadOriginal(bucket: string, p: string): Promise<Uint8Array> {
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const role = new URL(req.url).searchParams.get("arquivo") ?? "main";
+  const url = new URL(req.url);
+  const role = url.searchParams.get("arquivo") ?? "main";
+  const inline = url.searchParams.get("imprimir") === "1"; // abre no navegador para imprimir
   if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: "Material inválido." }, { status: 400 });
 
   const supabase = await createClient();
@@ -52,11 +54,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     const original = await loadOriginal(info.bucket, info.path);
     const holder = info.watermark?.show_name === "none" ? "" : info.watermark?.show_name === "full" ? (info.full_name ?? "") : abbreviateName(info.full_name);
     const pdf = await personalizePdf(original, { holder, licenseCode: info.license_code, downloadCode: info.code, date: dateBR(new Date()) });
-    const suffix = role === "answer_key" ? "-gabarito" : role === "main_bw" ? "-pb" : "";
+    const suffix = role === "answer_key" ? "-guia-do-professor" : role === "main_bw" ? "-pb" : role === "coloring" ? "-para-colorir" : "";
     const res = new NextResponse(Buffer.from(pdf), {
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename="prontoprofe-${slugify(info.slug || info.title)}${suffix}.pdf"`,
+        "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="prontoprofe-${slugify(info.slug || info.title)}${suffix}.pdf"`,
         "Cache-Control": "private, no-store, max-age=0",
         "X-Content-Type-Options": "nosniff",
       },
