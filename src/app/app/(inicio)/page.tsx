@@ -22,7 +22,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
   const [news, subjects, counts] = await Promise.all([
     supabase.from("materials").select(MATERIAL_SELECT).eq("status", "published").eq("grade_id", gid)
-      .gte("published_at", new Date(Date.now() - 31 * 864e5).toISOString()).order("published_at", { ascending: false }).limit(8),
+      .gte("published_at", new Date(Date.now() - 31 * 864e5).toISOString()).order("published_at", { ascending: false }).order("code", { ascending: true, nullsFirst: false }).limit(8),
     supabase.from("grade_subjects").select("subject:subjects(id,slug,name,color,icon)").eq("grade_id", gid),
     supabase.from("materials").select("subject_id").eq("status", "published").eq("grade_id", gid),
   ]);

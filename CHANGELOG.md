@@ -1,4 +1,11 @@
 # Changelog
+## 0.10.0 — 2026-12-08 (acervo: pacote 1º ano · fevereiro)
+- 180 atividades importadas (9 matérias × 20), cada uma com 3 versões de impressão (colorida, preto e branco, para colorir), guia do professor individual e miniatura real.
+- Migration 011: Tecnologias para Aprendizagem; código editorial único; objetivo curricular com link para o Currículo da Cidade; versão "para colorir".
+- Página do material: baixar ou imprimir cada versão; guia separado da folha do aluno.
+- Acervo ordena pacotes pela sequência do código; busca por código.
+- `scripts/import-pacote.mjs` (idempotente, retoma importações interrompidas) e `scripts/validar-pacote.mjs`.
+- Testes de banco 49/49 (novos: versão para colorir respeita o ano; papel de arquivo inválido recusado).
 ## 0.9.1 — 2026-12-07 (admin simples)
 - Envio de material em uma tela (`/admin/materiais/novo`): PDF, anos (um ou vários), disciplina, mês, categoria; publicar agora, agendar ou rascunho. Um material por ano, capa automática.
 - "Publicar agora" na página do material; envio em lote com opção de publicar.

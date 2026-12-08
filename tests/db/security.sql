@@ -105,6 +105,12 @@ begin
   insert into results(test, ok) values ('Download: assinante baixa versão P&B do seu ano', j->>'license_code' like 'PP-%');
   begin j := public.register_download(m3, 'answer_key'); insert into results(test, ok) values ('Download: assinante não baixa gabarito de série não autorizada', false);
   exception when others then insert into results(test, ok, detail) values ('Download: assinante não baixa gabarito de série não autorizada', true, sqlerrm); end;
+  -- versão "para colorir" (pacote importado, 1º ano) segue a mesma regra de ano escolar
+  begin j := public.register_download((select id from public.materials where code = 'PP-LP-01-02-B-01-V1'), 'coloring');
+    insert into results(test, ok) values ('Download: versão para colorir de ano não autorizado bloqueada', false);
+  exception when others then insert into results(test, ok, detail) values ('Download: versão para colorir de ano não autorizado bloqueada', sqlerrm <> 'Arquivo inválido.', sqlerrm); end;
+  begin j := public.register_download(m2, 'cover'); insert into results(test, ok) values ('Download: papel de arquivo fora da lista é recusado', false);
+  exception when others then insert into results(test, ok, detail) values ('Download: papel de arquivo fora da lista é recusado', sqlerrm = 'Arquivo inválido.', sqlerrm); end;
   insert into public.lesson_plans (user_id, plan_type, title) values (sub, 'weekly', 'Plano privado');
   insert into public.reports (user_id, report_type, title, body) values (sub, 'bimestral', 'Relatório privado', 'x');
   perform pg_temp.as_user(free);

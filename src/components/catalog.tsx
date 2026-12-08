@@ -31,7 +31,8 @@ export async function Catalog({ kind, basePath, sp }: {
   if (sp.mes) q = q.eq("reference_month", Number(sp.mes));
   if (sp.categoria) q = q.eq("category", sp.categoria);
   if (sp.q?.trim()) q = q.textSearch("search", sp.q.trim(), { type: "websearch", config: "portuguese" });
-  q = sp.ordem === "titulo" ? q.order("title") : q.order("published_at", { ascending: false });
+  // mesma data de publicação (pacote) → segue a sequência do código (01, 02, …)
+  q = sp.ordem === "titulo" ? q.order("title") : q.order("published_at", { ascending: false }).order("code", { ascending: true, nullsFirst: false });
   const { data, count } = await q.range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   const rows = (data ?? []) as unknown as MaterialRow[];
   const monthAgo = Date.now() - 30 * 864e5;

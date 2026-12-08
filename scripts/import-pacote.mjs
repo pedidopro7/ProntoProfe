@@ -178,9 +178,29 @@ const one = async (q) => { const { data, error } = await q; if (error) throw new
 const grade = await one(db.from("grades").select("id,network_id,name").eq("position", GRADE_POS).single());
 const subjects = Object.fromEntries((await one(db.from("subjects").select("id,slug"))).map((s) => [s.slug, s.id]));
 const admin = await one(db.from("profiles").select("id").eq("role", "admin").order("created_at").limit(1).single());
-const existing = new Set((await one(db.from("materials").select("code").in("code", rows.map((r) => r.code)))).map((m) => m.code));
+const prior = await one(db.from("materials").select("id,code,status").in("code", rows.map((r) => r.code)));
+// rascunho com código do pacote = importação interrompida no meio: apaga e refaz
+for (const m of prior.filter((x) => x.status === "draft")) {
+  const files = await one(db.from("material_files").select("storage_path").eq("material_id", m.id));
+  if (files.length) await db.storage.from("materials-private").remove(files.map((f) => f.storage_path));
+  await one(db.from("materials").delete().eq("id", m.id));
+  console.log(`  refazendo cadastro incompleto: ${m.code}`);
+}
+const existing = new Set(prior.filter((x) => x.status !== "draft").map((m) => m.code));
 const slugify = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function upload(bucket, p, body, contentType) {
+  for (let t = 1; ; t++) {
+    const { error } = await db.storage.from(bucket).upload(p, body, { contentType, upsert: true });
+    if (!error) return;
+    if (t >= 5) throw new Error(`${p}: ${error.message || "falha de rede"}`);
+    await sleep(1500 * t);
+  }
+}
+
+// mesma data para o pacote inteiro: no acervo, a ordem segue o código (01 → 20)
+const publishedAt = new Date().toISOString();
 let created = 0, skipped = 0;
 for (const r of rows) {
   if (existing.has(r.code)) { skipped++; continue; }
@@ -199,17 +219,15 @@ for (const r of rows) {
     for (const role of ["main", "main_bw", "coloring", "answer_key"]) {
       const file = path.join(out, `${r.code}__${role}.pdf`);
       const p = `${m.id}/${role}-v1.pdf`;
-      const { error } = await db.storage.from("materials-private").upload(p, readFileSync(file), { contentType: "application/pdf", upsert: true });
-      if (error) throw new Error(`${role}: ${error.message}`);
+      await upload("materials-private", p, readFileSync(file), "application/pdf");
       await one(db.from("material_files").insert({ material_id: m.id, file_role: role, storage_bucket: "materials-private", storage_path: p,
         version: 1, is_current: true, size_bytes: statSync(file).size, page_count: 1, uploaded_by: admin.id }));
     }
     const thumb = `${m.id}/capa-${r.code.toLowerCase()}.webp`;
-    const { error: te } = await db.storage.from("material-covers").upload(thumb, readFileSync(path.join(out, `${r.code}__thumb.webp`)), { contentType: "image/webp", upsert: true });
-    if (te) throw new Error(`miniatura: ${te.message}`);
+    await upload("material-covers", thumb, readFileSync(path.join(out, `${r.code}__thumb.webp`)), "image/webp");
     const cover_url = db.storage.from("material-covers").getPublicUrl(thumb).data.publicUrl;
     const status = PUBLISH ? "published" : "approved";
-    await one(db.from("materials").update({ cover_url, status, published_at: PUBLISH ? new Date().toISOString() : null }).eq("id", m.id));
+    await one(db.from("materials").update({ cover_url, status, published_at: PUBLISH ? publishedAt : null }).eq("id", m.id));
     await one(db.from("material_status_history").insert([
       { material_id: m.id, to_status: "draft", changed_by: admin.id, note: "Importado do pacote " + path.basename(dir) },
       { material_id: m.id, from_status: "draft", to_status: status, changed_by: admin.id, note: "Importação validada (código, 3 versões, guia, miniatura)" },
@@ -217,7 +235,9 @@ for (const r of rows) {
     created++;
     if (created % 20 === 0) console.log(`  … ${created} cadastradas`);
   } catch (e) {
-    // não deixa cadastro pela metade
+    // não deixa cadastro nem arquivos pela metade
+    await db.storage.from("materials-private").remove(["main", "main_bw", "coloring", "answer_key"].map((x) => `${m.id}/${x}-v1.pdf`));
+    await db.storage.from("material-covers").remove([`${m.id}/capa-${r.code.toLowerCase()}.webp`]);
     await db.from("materials").delete().eq("id", m.id);
     throw new Error(`${r.code}: ${e.message}`);
   }
