@@ -16,7 +16,8 @@
 
 ## Antes da abertura pública
 5. Contas de teste: `e2e.admin`, `e2e.assinante`, `e2e.gratuito`, `e2e.cobranca`, `e2e.editor` (@prontoprofe.test). Limpeza pronta: `node scripts/cleanup-test-data.mjs --contas` (requer `.env.local` com a chave de serviço). Crie antes a sua conta admin real (SQL em DATABASE.md).
-6. Arquivar os 5 materiais demonstrativos quando o acervo real estiver publicado.
+6. Arquivar os 5 materiais demonstrativos quando o acervo real estiver publicado (1º ano · fevereiro já publicado em 08/12; em Língua Portuguesa do 1º ano aparece 1 material anterior ao pacote).
+6b. Próximos pacotes: mesmo formato (ZIP + Indice.csv) → `node scripts/import-pacote.mjs <pasta> --ano N --mes M --ano-letivo 2027 --preparar` (só gera e confere localmente), depois sem `--preparar` e com `--publicar`; validar com `scripts/validar-pacote.mjs`. Storage: ~240 MB por pacote de 180 (fontes embutidas em cada folha) — acompanhar a cota do plano Supabase.
 7. Domínio próprio (opcional, recomendado): adicionar em Vercel → Domains; DNS no registrador; depois atualizar `NEXT_PUBLIC_SITE_URL`, Supabase Auth e URL do webhook no Mercado Pago.
 8. Trocar a chave secreta do Supabase (foi compartilhada no chat): Supabase → Settings → API Keys → nova secret key; atualizar `SUPABASE_SERVICE_ROLE_KEY` na Vercel.
 9. Revisão jurídica de Termos/Privacidade/Assinatura; CNPJ e canal de atendimento público (e-mail/WhatsApp) no rodapé e em /contato.

@@ -5,6 +5,7 @@
 - Página do material: baixar ou imprimir cada versão; guia separado da folha do aluno.
 - Acervo ordena pacotes pela sequência do código; busca por código.
 - `scripts/import-pacote.mjs` (idempotente, retoma importações interrompidas) e `scripts/validar-pacote.mjs`.
+- Validação compara o conteúdo dos PDFs ignorando só as datas de metadado; importador grava as datas do PDF de origem (arquivos reprodutíveis). E2E atualizado para os botões "Colorida"/"Preto e branco" (39/39 em produção).
 - Testes de banco 49/49 (novos: versão para colorir respeita o ano; papel de arquivo inválido recusado).
 ## 0.9.1 — 2026-12-07 (admin simples)
 - Envio de material em uma tela (`/admin/materiais/novo`): PDF, anos (um ou vários), disciplina, mês, categoria; publicar agora, agendar ou rascunho. Um material por ano, capa automática.

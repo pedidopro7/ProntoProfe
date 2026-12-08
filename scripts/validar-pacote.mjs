@@ -22,11 +22,16 @@ const manifest = JSON.parse(readFileSync(path.join(outDir, "manifesto.json"), "u
 const byCode = Object.fromEntries(manifest.map((r) => [r.code, r]));
 const errs = [];
 const sha = (b) => createHash("sha256").update(b).digest("hex");
+// compara conteúdo ignorando só as datas de criação/modificação dos metadados
+const undated = async (b) => { const d = await PDFDocument.load(b); const t = new Date(0); d.setCreationDate(t); d.setModificationDate(t); return d.save(); };
 
 const { data: mats, error } = await db.from("materials")
   .select("id,code,title,status,reference_month,school_year,kind,cover_url,curriculum_code,curriculum_source_url,has_bw_version,has_coloring_version,has_answer_key,grade:grades(position),subject:subjects(slug),files:material_files(file_role,storage_path,storage_bucket,is_current,size_bytes)")
   .like("code", like);
 if (error) throw error;
+
+// rede instável: repete chamadas que falham por conexão
+const retry = async (fn) => { for (let i = 1; ; i++) { try { return await fn(); } catch (e) { if (i >= 5) throw e; await new Promise((r) => setTimeout(r, 1000 * i)); } } };
 
 const counts = {};
 for (const m of mats) {
@@ -42,15 +47,15 @@ for (const m of mats) {
   for (const role of ["main", "main_bw", "coloring", "answer_key"]) {
     const f = cur.filter((x) => x.file_role === role);
     if (f.length !== 1) { errs.push(`${m.code}: ${f.length} arquivo(s) ${role}`); continue; }
-    const { data: blob, error: de } = await db.storage.from(f[0].storage_bucket).download(f[0].storage_path);
+    const { data: blob, error: de } = await retry(async () => { const r = await db.storage.from(f[0].storage_bucket).download(f[0].storage_path); if (r.error && !/not.?found/i.test(r.error.message ?? "")) throw r.error; return r; });
     if (de || !blob) { errs.push(`${m.code}: ${role} ausente no Storage`); continue; }
     const buf = new Uint8Array(await blob.arrayBuffer());
     const local = readFileSync(path.join(outDir, `${m.code}__${role}.pdf`));
-    if (sha(buf) !== sha(local)) errs.push(`${m.code}: ${role} difere do arquivo gerado`);
+    if (sha(buf) !== sha(local) && sha(await undated(buf)) !== sha(await undated(local))) errs.push(`${m.code}: ${role} difere do arquivo gerado`);
     try { const d = await PDFDocument.load(buf); if (d.getPageCount() !== 1) errs.push(`${m.code}: ${role} com ${d.getPageCount()} páginas`); }
     catch { errs.push(`${m.code}: ${role} corrompido`); }
   }
-  const head = await fetch(m.cover_url, { method: "HEAD" });
+  const head = await retry(() => fetch(m.cover_url, { method: "HEAD" }));
   if (!head.ok || !/image\/webp/.test(head.headers.get("content-type") ?? "")) errs.push(`${m.code}: miniatura inacessível (${head.status})`);
 }
 const missing = manifest.filter((r) => !mats.some((m) => m.code === r.code)).map((r) => r.code);

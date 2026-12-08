@@ -123,12 +123,12 @@ await test("Atividades: catálogo do 2º ano, filtro por disciplina e busca", as
 await test("Download personalizado: PDF com licença e código no metadado", async () => {
   const { page } = sub;
   await page.goto(m2Url);
-  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByText("Baixar PDF").click()]);
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Colorida", exact: true }).click()]);
   const path = await dl.path();
   const pdf = await PDFDocument.load(readFileSync(path));
   assert(/Licença PP-\d{6} · D-\w{4}-\w{4}/.test(pdf.getSubject() ?? ""), "metadado de licença ausente: " + pdf.getSubject());
   assert(dl.suggestedFilename().startsWith("prontoprofe-"), "nome do arquivo");
-  const [bw] = await Promise.all([page.waitForEvent("download"), page.getByText("Versão econômica").click()]);
+  const [bw] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Preto e branco", exact: true }).click()]);
   assert(bw.suggestedFilename().endsWith("-pb.pdf"), "P&B");
 });
 

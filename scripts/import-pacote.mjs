@@ -14,7 +14,7 @@
  */
 import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync, statSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync, existsSync, statSync } from "node:fs";
 import path from "node:path";
 const require = createRequire(import.meta.url);
 const { PDFDocument } = require("pdf-lib");
@@ -44,6 +44,9 @@ const fail = (m) => problems.push(m);
 const norm = (s) => s.normalize("NFC").replace(/\s+/g, " ").trim();
 const pdftext = (file, page, bbox = false) =>
   execFileSync("pdftotext", ["-f", String(page), "-l", String(page), ...(bbox ? ["-bbox"] : ["-layout"]), file, "-"], { encoding: "utf8" });
+
+// datas do PDF de origem → arquivos gerados são reprodutíveis (mesma entrada, mesmos bytes)
+const stamp = (doc, src) => { const d = src.getCreationDate() ?? new Date("2027-01-01T00:00:00Z"); doc.setCreationDate(d); doc.setModificationDate(d); };
 
 // ---------- 1. Índice ----------
 const lines = readFileSync(path.join(dir, "Indice.csv"), "utf8").replace(/^﻿/, "").split(/\r?\n/).filter((l) => l.trim());
@@ -93,6 +96,7 @@ for (const [sigla, list] of Object.entries(bySigla)) {
       const [p] = await doc.copyPages(src, [i]);
       doc.addPage(p);
       doc.setTitle(`${r.title} — ${r.code}`); doc.setProducer("ProntoProfe"); doc.setCreator("ProntoProfe");
+      stamp(doc, src);
       const dest = path.join(out, `${r.code}__${role}.pdf`);
       writeFileSync(dest, await doc.save());
       // verificação do arquivo gerado (abre, 1 página, código presente)
@@ -139,6 +143,7 @@ for (const [sigla, list] of Object.entries(bySigla)) {
     page.drawPage(card, { x: 0, y: hp - firstCardTop - (g.bottom - g.top) });
     page.drawPage(foot, { x: 0, y: 0 });
     doc.setTitle(`Guia do professor — ${r.title} — ${r.code}`); doc.setProducer("ProntoProfe");
+    stamp(doc, guide);
     writeFileSync(path.join(out, `${r.code}__answer_key.pdf`), await doc.save());
     void W; void H;
     // texto do guia: tarefa central + preparação, conferido com o índice
