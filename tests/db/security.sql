@@ -132,6 +132,7 @@ begin
   perform public.review_grade_change(req, true, 'ok');
   insert into results(test, ok) values ('Série: admin aprova e acesso muda (2º → 3º)', (select array_agg(grade_id) from public.teacher_grades where user_id = free and active) = array[g3]);
   insert into results(test, ok) values ('Admin: métricas disponíveis', (public.admin_metrics()->>'total_users') is not null);
+  insert into results(test, ok) values ('Admin: métricas financeiras para administrador', public.admin_metrics() ? 'mrr_cents');
   perform pg_temp.as_user(free);
   insert into results(test, ok) values ('Série: material do 2º deixa de ser visível após troca', not exists (select 1 from public.materials where id = m2));
 
@@ -182,6 +183,94 @@ begin
   exception when others then insert into results(test, ok, detail) values ('Editor: não aprova troca de série', true, sqlerrm); end;
   insert into results(test, ok) values ('Editor: não lê pagamentos', (select count(*) from public.payments) = 0);
   perform pg_temp.as_postgres();
+  delete from public.materials where id = mid;
+end $$;
+
+-- ===== Bloco 2b: revisão pedagógica obrigatória (migration 013) =====
+do $$
+declare
+  sub uuid := (select id from auth.users where email = 'e2e.assinante@prontoprofe.test');
+  ed uuid := (select id from auth.users where email = 'e2e.editor@prontoprofe.test');
+  adm uuid := (select id from auth.users where email = 'e2e.admin@prontoprofe.test');
+  g2 uuid := (select id from public.grades where code = 'EF1-2');
+  full_ck jsonb := (select jsonb_object_agg(k, true) from unnest(public.review_criteria()) k);
+  mid uuid; st text;
+begin
+  perform pg_temp.as_postgres();
+  insert into public.materials (kind, network_id, grade_id, subject_id, title, slug, status, created_by)
+  values ('activity', (select id from public.networks where slug='sme-sp'), g2, (select id from public.subjects where slug='matematica'), 'E2E Revisão', 'e2e-revisao-' || gen_random_uuid(), 'awaiting_review', ed) returning id into mid;
+  insert into public.material_files (material_id, file_role, storage_bucket, storage_path, version, is_current) values (mid, 'main', 'materials-private', mid || '/main-teste.pdf', 1, true);
+
+  perform pg_temp.as_user(ed);
+  begin perform public.review_material(mid, 'approved', full_ck); insert into results(test, ok) values ('Revisão: editor não revisa/aprova', false);
+  exception when others then insert into results(test, ok, detail) values ('Revisão: editor não revisa/aprova', true, sqlerrm); end;
+
+  perform pg_temp.as_user(adm);
+  begin perform public.set_material_status(mid, 'approved'); insert into results(test, ok) values ('Revisão: aprovar sem checklist é recusado', false);
+  exception when others then insert into results(test, ok, detail) values ('Revisão: aprovar sem checklist é recusado', true, sqlerrm); end;
+  begin perform public.review_material(mid, 'approved', full_ck - 'ortografia'); insert into results(test, ok) values ('Revisão: checklist incompleto é recusado', false);
+  exception when others then insert into results(test, ok, detail) values ('Revisão: checklist incompleto é recusado', sqlerrm like 'Checklist incompleto%ortografia%', sqlerrm); end;
+  begin perform public.review_material(mid, 'changes_requested', '{}'::jsonb, ''); insert into results(test, ok) values ('Revisão: pedir correções exige descrição', false);
+  exception when others then insert into results(test, ok, detail) values ('Revisão: pedir correções exige descrição', true, sqlerrm); end;
+  begin perform public.review_material(mid, 'approved', full_ck, null, 'formato_inventado'); insert into results(test, ok) values ('Revisão: formato didático inválido é recusado', false);
+  exception when others then insert into results(test, ok, detail) values ('Revisão: formato didático inválido é recusado', true, sqlerrm); end;
+  perform public.review_material(mid, 'approved', full_ck, null, 'ligar_relacionar');
+  select status into st from public.materials where id = mid;
+  insert into results(test, ok, detail) values ('Revisão: checklist completo aprova', st = 'approved', st);
+  perform public.set_material_status(mid, 'published');
+  select status into st from public.materials where id = mid;
+  insert into results(test, ok, detail) values ('Revisão: aprovado pode ser publicado', st = 'published', st);
+  perform public.review_material(mid, 'changes_requested', '{}'::jsonb, 'Enunciado da questão 2 ambíguo');
+  select status into st from public.materials where id = mid;
+  insert into results(test, ok, detail) values ('Revisão: pedir correções tira do acervo', st = 'awaiting_fix', st);
+
+  perform pg_temp.as_user(sub);
+  insert into results(test, ok) values ('Revisão: professor não lê revisões', (select count(*) from public.material_reviews) = 0);
+  begin perform public.review_material(mid, 'approved', full_ck); insert into results(test, ok) values ('Revisão: professor não revisa', false);
+  exception when others then insert into results(test, ok, detail) values ('Revisão: professor não revisa', true, sqlerrm); end;
+  begin insert into public.material_reviews (material_id, reviewer_id, decision) values (mid, sub, 'approved'); insert into results(test, ok) values ('Revisão: inserção direta bloqueada', false);
+  exception when others then insert into results(test, ok, detail) values ('Revisão: inserção direta bloqueada', true, sqlerrm); end;
+
+  perform pg_temp.as_postgres();
+  delete from public.materials where id = mid;
+end $$;
+
+-- ===== Bloco 2c: endurecimento (migration 014) =====
+do $$
+declare
+  sub uuid := (select id from auth.users where email = 'e2e.assinante@prontoprofe.test');
+  ed uuid := (select id from auth.users where email = 'e2e.editor@prontoprofe.test');
+  g2 uuid := (select id from public.grades where code = 'EF1-2');
+  mid uuid; n int;
+begin
+  perform pg_temp.as_postgres();
+  insert into public.materials (kind, network_id, grade_id, subject_id, title, slug, status, created_by)
+  values ('activity', (select id from public.networks where slug='sme-sp'), g2, (select id from public.subjects where slug='matematica'), 'E2E Publicado', 'e2e-pub-' || gen_random_uuid(), 'published', ed) returning id into mid;
+  insert into public.material_files (material_id, file_role, storage_bucket, storage_path, version, is_current) values (mid, 'main', 'materials-private', mid || '/main-teste.pdf', 1, true);
+
+  perform pg_temp.as_user(ed);
+  begin insert into public.material_files (material_id, file_role, storage_bucket, storage_path, version, is_current) values (mid, 'main', 'materials-private', mid || '/main-2.pdf', 2, true);
+    insert into results(test, ok) values ('Editor: não troca PDF de material publicado', false);
+  exception when others then insert into results(test, ok, detail) values ('Editor: não troca PDF de material publicado', true, sqlerrm); end;
+  begin perform public.set_material_status(mid, 'archived'); insert into results(test, ok) values ('Editor: não tira do ar material publicado', false);
+  exception when others then insert into results(test, ok, detail) values ('Editor: não tira do ar material publicado', true, sqlerrm); end;
+  begin insert into public.notifications (user_id, title, body, link) values (sub, 'Aviso', 'x', 'https://evil.example'); insert into results(test, ok) values ('Avisos: link externo recusado', false);
+  exception when others then insert into results(test, ok, detail) values ('Avisos: link externo recusado', true, sqlerrm); end;
+  insert into results(test, ok) values ('Editor: métricas sem dados financeiros', not (public.admin_metrics() ? 'mrr_cents'));
+
+  perform pg_temp.as_postgres();
+  begin insert into public.material_files (material_id, file_role, storage_bucket, storage_path) values (mid, 'answer_key', 'outro-bucket', 'x'); insert into results(test, ok) values ('Arquivos: bucket fora da lista recusado', false);
+  exception when others then insert into results(test, ok, detail) values ('Arquivos: bucket fora da lista recusado', true, sqlerrm); end;
+
+  perform pg_temp.as_user(sub);
+  begin perform public.log_admin_action('x'); insert into results(test, ok) values ('Auditoria: professor não grava log', false);
+  exception when others then insert into results(test, ok, detail) values ('Auditoria: professor não grava log', true, sqlerrm); end;
+  insert into public.support_tickets (user_id, email, subject, message) values (sub, 'falso@exemplo.com', 'E2E teste', 'mensagem');
+  select count(*) into n from public.support_tickets where user_id = sub and subject = 'E2E teste' and email = 'falso@exemplo.com';
+  insert into results(test, ok) values ('Atendimento: e-mail do chamado vem da conta', n = 0);
+
+  perform pg_temp.as_postgres();
+  delete from public.support_tickets where user_id = sub and subject = 'E2E teste';
   delete from public.materials where id = mid;
 end $$;
 

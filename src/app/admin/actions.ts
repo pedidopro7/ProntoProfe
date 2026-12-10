@@ -3,20 +3,28 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
-async function ctx() {
+type Role = "admin" | "reviewer" | "editor";
+const CONTENT: Role[] = ["admin", "reviewer", "editor"];
+
+/** Autentica e confere o papel no servidor (a RLS continua valendo como segunda barreira). */
+async function ctx(allowed: Role[] = ["admin"]) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/entrar");
+  const { data: p } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+  if (!p || !allowed.includes(p.role as Role)) throw new Error("Acesso negado para o seu perfil.");
   return { supabase, uid: user.id };
 }
-async function audit(supabase: Awaited<ReturnType<typeof createClient>>, uid: string, action: string, entity: string, entity_id: string, details: object = {}) {
-  await supabase.from("audit_logs").insert({ actor_id: uid, action, entity, entity_id, details }).then(() => null, () => null);
+/** Trilha de auditoria (função no banco; antes os inserts eram recusados pela RLS em silêncio). */
+async function audit(supabase: Awaited<ReturnType<typeof createClient>>, _uid: string, action: string, entity: string, entity_id: string, details: object = {}) {
+  const { error } = await supabase.rpc("log_admin_action", { p_action: action, p_entity: entity, p_entity_id: entity_id, p_details: details });
+  if (error) console.error("audit", action, error.message);
 }
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 
 // Uma ação por decisão: o valor do botão (submitter) não é repassado de forma confiável às server actions.
 async function reviewGradeRequest(fd: FormData, approve: boolean) {
-  const { supabase } = await ctx();
+  const { supabase } = await ctx(CONTENT);
   const { error } = await supabase.rpc("review_grade_change", { p_request: s(fd, "id"), p_approve: approve, p_note: s(fd, "note") || null });
   if (error) throw new Error(error.message);
   revalidatePath("/admin/solicitacoes");
@@ -93,22 +101,22 @@ export async function replyTicket(fd: FormData) {
 }
 
 export async function saveCalendarEvent(fd: FormData) {
-  const { supabase } = await ctx();
+  const { supabase } = await ctx(CONTENT);
   await supabase.from("calendar_events").insert({
     network_id: s(fd, "network_id") || null, title: s(fd, "title"), description: s(fd, "description") || null, event_type: s(fd, "event_type"),
     starts_on: s(fd, "starts_on"), ends_on: s(fd, "ends_on") || null, theme_tags: s(fd, "tags").split(",").map((x) => x.trim()).filter(Boolean),
-    source_url: s(fd, "source_url") || null, verified: fd.get("verified") === "on",
+    source_url: s(fd, "source_url") || null, verified: fd.get("verified") === "on", recurs_yearly: fd.get("recurs_yearly") === "on",
   });
   revalidatePath("/admin/calendario");
 }
 export async function deleteCalendarEvent(fd: FormData) {
-  const { supabase } = await ctx();
+  const { supabase } = await ctx(CONTENT);
   await supabase.from("calendar_events").delete().eq("id", s(fd, "id"));
   revalidatePath("/admin/calendario");
 }
 
 export async function saveObjective(fd: FormData) {
-  const { supabase } = await ctx();
+  const { supabase } = await ctx(CONTENT);
   await supabase.from("learning_objectives").insert({
     curriculum_version_id: s(fd, "curriculum_version_id"), grade_id: s(fd, "grade_id"), subject_id: s(fd, "subject_id"),
     code: s(fd, "code") || null, description: s(fd, "description"), knowledge_object: s(fd, "knowledge_object") || null,
@@ -122,7 +130,7 @@ export async function saveNetwork(fd: FormData) {
   revalidatePath("/admin/curriculo");
 }
 export async function saveCurriculumVersion(fd: FormData) {
-  const { supabase } = await ctx();
+  const { supabase } = await ctx(CONTENT);
   await supabase.from("curriculum_versions").update({ version_label: s(fd, "version_label"), published_year: s(fd, "published_year") ? Number(s(fd, "published_year")) : null, source_url: s(fd, "source_url") || null }).eq("id", s(fd, "id"));
   revalidatePath("/admin/curriculo");
 }

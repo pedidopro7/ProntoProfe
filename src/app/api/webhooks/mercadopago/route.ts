@@ -18,6 +18,9 @@ export async function POST(req: NextRequest) {
   const dataId = url.searchParams.get("data.id") ?? (body?.data?.id != null ? String(body.data.id) : null);
   const valid = verifyMpSignature({ signature: req.headers.get("x-signature"), requestId: req.headers.get("x-request-id"), dataId, secret, maxAgeSeconds: 60 * 60 * 24 });
   if (!valid) return NextResponse.json({ error: "invalid signature" }, { status: 401 });
+  // o id assinado (query) precisa ser o mesmo processado (corpo): impede reaproveitar uma assinatura válida com outro id
+  const bodyId = body?.data?.id != null ? String(body.data.id) : null;
+  if (bodyId && dataId && bodyId.toLowerCase() !== dataId.toLowerCase()) return NextResponse.json({ error: "data id mismatch" }, { status: 401 });
   if (!notificationTopic(body)) return NextResponse.json({ ok: true, ignored: true });
 
   const admin = createAdminClient();

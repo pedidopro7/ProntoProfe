@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { allow, clientIp, TOO_MANY } from "@/lib/rate-limit";
+import { safeNext } from "@/lib/safe-next";
 
 export type FormState = { error?: string; ok?: string } | undefined;
 
@@ -11,10 +13,6 @@ async function origin() {
   return process.env.NEXT_PUBLIC_SITE_URL || `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
 }
 
-function safeNext(n: FormDataEntryValue | null) {
-  const s = typeof n === "string" ? n : "";
-  return s.startsWith("/") && !s.startsWith("//") ? s : "/app";
-}
 
 const translate = (m: string) =>
   /invalid login/i.test(m) ? "E-mail ou senha incorretos."
@@ -25,6 +23,9 @@ const translate = (m: string) =>
   : "Não foi possível concluir. Tente novamente.";
 
 export async function signIn(_: FormState, fd: FormData): Promise<FormState> {
+  const ip = await clientIp();
+  const email = String(fd.get("email") ?? "").trim().toLowerCase();
+  if (!(await allow("login-ip", ip, 30, 300)) || !(await allow("login", `${ip}|${email}`, 8, 300))) return { error: TOO_MANY };
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({
     email: String(fd.get("email") ?? "").trim(), password: String(fd.get("password") ?? ""),
@@ -43,6 +44,7 @@ export async function signUp(_: FormState, fd: FormData): Promise<FormState> {
   const parsed = signUpSchema.safeParse({ name: fd.get("name"), email: fd.get("email"), password: fd.get("password") });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   if (fd.get("accept") !== "on") return { error: "É necessário aceitar os Termos de Uso e a Política de Privacidade." };
+  if (!(await allow("signup-ip", await clientIp(), 8, 3600))) return { error: TOO_MANY };
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email, password: parsed.data.password,
@@ -68,6 +70,7 @@ export async function signInWithGoogle() {
 export async function requestReset(_: FormState, fd: FormData): Promise<FormState> {
   const email = String(fd.get("email") ?? "").trim();
   if (!z.string().email().safeParse(email).success) return { error: "E-mail inválido." };
+  if (!(await allow("reset-ip", await clientIp(), 10, 3600)) || !(await allow("reset", email.toLowerCase(), 3, 900))) return { error: TOO_MANY };
   const supabase = await createClient();
   await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${await origin()}/auth/callback?next=/redefinir-senha` });
   // resposta neutra: não revela se o e-mail existe

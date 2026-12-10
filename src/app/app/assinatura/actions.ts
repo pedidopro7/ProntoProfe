@@ -25,7 +25,7 @@ async function guard(planSlug?: string | null) {
   const testPlan = !!planSlug && Array.isArray(cfg.test_plans) && cfg.test_plans.includes(planSlug);
   if (!mpChargingAllowed(Boolean(cfg.charge_real_payments)) && !testPlan)
     return { error: "A cobrança ainda não foi liberada. Avisaremos você assim que estiver disponível." } as const;
-  return { user, admin } as const;
+  return { user, admin, testPlan } as const;
 }
 async function planSlugOf(planId: string) {
   if (!hasServiceRole()) return null;
@@ -42,13 +42,14 @@ function friendly(e: unknown) {
 export async function startCheckout(_: unknown, fd: FormData) {
   const g = await guard(await planSlugOf(String(fd.get("plan_id") ?? "")));
   if ("error" in g) return { error: g.error };
-  const { user, admin } = g;
+  const { user, admin, testPlan } = g;
   const method = fd.get("method") === "pix" ? "pix" : "card";
   const [{ data: plan }, { count: gradesCount }] = await Promise.all([
     admin.from("plans").select("*").eq("id", String(fd.get("plan_id"))).eq("is_active", true).single(),
     admin.from("teacher_grades").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("active", true),
   ]);
-  if (!plan) return { error: "Plano indisponível." };
+  // plano oculto só é vendável se estiver explicitamente na lista de planos de teste
+  if (!plan || (!plan.is_public && !testPlan)) return { error: "Plano indisponível." };
   if ((gradesCount ?? 1) > plan.max_grades) return { error: "Você tem dois anos escolares: escolha o plano de acúmulo de cargo." };
 
   const code = String(fd.get("coupon") ?? "").trim().toUpperCase();
