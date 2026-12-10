@@ -2,6 +2,7 @@
 import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
 import { BookOpen, NotebookPen, FolderHeart, X } from "lucide-react";
+import { markTourSeen } from "./welcome-tour-actions";
 
 const STEPS = [
   { icon: BookOpen, title: "Seus materiais, prontos", text: "Em Atividades, Avaliações e Jogos você encontra tudo do seu ano, organizado por disciplina e mês. Um toque e o PDF está pronto para imprimir." },
@@ -10,13 +11,15 @@ const STEPS = [
 ];
 const KEY = "pp_tour_v1";
 
-/** Tour de boas-vindas (3 passos). Preferência guardada só neste navegador. */
-export function WelcomeTour({ force = false }: { force?: boolean }) {
+/** Tour de boas-vindas (3 passos). Visto = guardado na conta (preferences.tour_seen_at) e neste navegador. */
+export function WelcomeTour({ force = false, seen = false }: { force?: boolean; seen?: boolean }) {
   const [step, setStep] = useState(-1);
   useEffect(() => {
-    try { if (force || !localStorage.getItem(KEY)) setStep(0); } catch { if (force) setStep(0); }
-  }, [force]);
-  const close = () => { try { localStorage.setItem(KEY, "1"); } catch {} setStep(-1); };
+    if (force) { setStep(0); return; }
+    if (seen) return;
+    try { if (!localStorage.getItem(KEY)) setStep(0); } catch { setStep(0); }
+  }, [force, seen]);
+  const close = () => { try { localStorage.setItem(KEY, "1"); } catch {} setStep(-1); if (!seen) markTourSeen().catch(() => {}); };
   if (step < 0) return null;
   const S = STEPS[step];
   return createPortal(

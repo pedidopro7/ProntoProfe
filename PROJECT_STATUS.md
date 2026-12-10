@@ -1,5 +1,8 @@
 # Status do projeto — homologação técnica (05/12/2026)
 
+## 10/12/2026 — rodada de qualidade (ver CHECKPOINT.md)
+Branch `claude/intensivo-qualidade` (não publicada): revisão pedagógica obrigatória, endurecimento de segurança, desempenho RLS, calendário recorrente. Migrations 012–016 já aplicadas no banco de produção. Banco 68/68, unitários 32/32.
+
 ## Ambientes (verificados)
 | Item | Situação |
 |---|---|

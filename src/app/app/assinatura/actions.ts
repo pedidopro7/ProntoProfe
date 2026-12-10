@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient, hasServiceRole } from "@/lib/supabase/admin";
 import { mpConfigured, mpChargingAllowed, createPreapproval, getPreapproval, cancelPreapproval, MpError } from "@/lib/mercadopago";
 import { ensurePixCharge, siteUrl } from "@/lib/billing";
-import { finalPrice } from "@/lib/pricing";
+import { couponUsable, finalPrice } from "@/lib/pricing";
 
 type Admin = ReturnType<typeof createAdminClient>;
 const today = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
@@ -55,6 +55,7 @@ export async function startCheckout(_: unknown, fd: FormData) {
   const code = String(fd.get("coupon") ?? "").trim().toUpperCase();
   const { data: coupon } = code ? await admin.from("coupons").select("*").eq("code", code).maybeSingle() : { data: null };
   if (code && !coupon) return { error: "Cupom inválido." };
+  if (coupon && !couponUsable(coupon)) return { error: "Este cupom expirou ou atingiu o limite de usos." };
   const price = finalPrice(plan, gradesCount ?? 1, coupon);
   if (price <= 0) return { error: "Valor inválido para cobrança." };
 
@@ -75,8 +76,7 @@ export async function startCheckout(_: unknown, fd: FormData) {
         if (ins.error.code !== "23505") throw new Error(ins.error.message);
         sub = (await admin.from("subscriptions").select("*").eq("user_id", user.id).eq("status", "pending").single()).data; // corrida entre cliques
       } else {
-        sub = ins.data;
-        if (coupon) await admin.from("coupons").update({ redemptions: coupon.redemptions + 1 }).eq("id", coupon.id);
+        sub = ins.data; // o uso do cupom é contado no banco quando o pagamento ativa a assinatura (migration 017)
       }
     }
     if (!sub) return { error: "Não foi possível iniciar a assinatura." };

@@ -39,7 +39,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
   return (
     <div className="space-y-8">
-      <WelcomeTour force={Boolean(sp.bemvindo)} />
+      <WelcomeTour force={Boolean(sp.bemvindo)} seen={Boolean(profile.preferences?.tour_seen_at)} />
       {/* Boas-vindas */}
       <section className="relative overflow-hidden rounded-3xl bg-navy p-6 text-white sm:p-8">
         <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-orange/25 blur-3xl" aria-hidden />

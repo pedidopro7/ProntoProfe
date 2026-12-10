@@ -1,4 +1,14 @@
 # Changelog
+## 0.11.0 — 2026-12-10 (qualidade: revisão pedagógica, segurança, desempenho) — branch `claude/intensivo-qualidade`, não publicada
+- **Revisão pedagógica obrigatória** (migration 013): nenhum material é aprovado só por ter sido gerado/importado. Checklist de 8 critérios (enunciados, faixa etária, alinhamento curricular, ortografia, diagramação, imagens, espaço para respostas, resolvível) + formato didático; aprovar exige todos os itens; "pedir correções" exige descrição e tira do acervo. Tela `/admin/revisao` com filas (aguardando, em correção, publicados sem revisão) e painel de diversidade por blocos de 10. Importador e envio em lote mandam para a revisão (o `--publicar` do importador foi desativado).
+- **Segurança** (migration 014 + código): editor não troca PDF nem tira do ar material aprovado/publicado; métricas financeiras só para admin; papel verificado no servidor em todas as ações administrativas; limite de tentativas em login, cadastro, recuperação de senha e chamados; redirecionamento pós-login só para caminhos internos; webhook do Mercado Pago confere o id do corpo com o assinado; exportação CSV protegida contra fórmulas; links de avisos só internos; e-mail do chamado vem da conta; lock por usuário no limite de downloads; checkout recusa plano não público; auditoria via função.
+- **Desempenho do banco** (migration 012): 24 políticas RLS avaliadas uma vez por consulta; 19 índices de chaves estrangeiras.
+- **Calendário**: datas fixas repetem todo ano (migration 016); "hoje" calculado no fuso de São Paulo em calendário, planejador e início.
+- **Professor**: início não promete materiais que não existem; botões "Baixar atividade/avaliação/jogo"; título da aba com o nome do material; salvar em pasta exige escolher a pasta; dispositivos legíveis no perfil; páginas 404 e de erro em português.
+- **Contato**: placeholders removidos; e-mail/WhatsApp vêm de `app_settings.contact` (migration 015) — preencher no Admin → Configurações.
+- **Cupom** (migration 017): uso contado quando o pagamento ativa a assinatura (não ao abrir o checkout); cupom expirado/esgotado recusado com mensagem.
+- Calendário no celular: marcadores no mês + lista abaixo; clique em evento confiável (corrige falha intermitente de navegação). Tour salvo na conta. E2E limpa os próprios dados.
+- Testes: banco 68/68 (+cupom), unitários 32/32.
 ## 0.10.0 — 2026-12-08 (acervo: pacote 1º ano · fevereiro)
 - 180 atividades importadas (9 matérias × 20), cada uma com 3 versões de impressão (colorida, preto e branco, para colorir), guia do professor individual e miniatura real.
 - Migration 011: Tecnologias para Aprendizagem; código editorial único; objetivo curricular com link para o Currículo da Cidade; versão "para colorir".

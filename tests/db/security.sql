@@ -303,4 +303,22 @@ begin
   delete from public.notifications where user_id = sub and title = 'Pagamento confirmado';
 end $$;
 
+-- ===== Cupom contado só quando o pagamento ativa a assinatura (migration 017) =====
+do $$
+declare
+  cob uuid := (select id from auth.users where email = 'e2e.gratuito@prontoprofe.test'); -- sem assinatura viva após o bloco 1
+  plan uuid := (select id from public.plans where slug = 'mensal-acumulo');
+  cid uuid; sid uuid;
+begin
+  perform pg_temp.as_postgres();
+  insert into public.coupons (code, percent_off, max_redemptions) values ('SEC_TEST_CUPOM', 10, 5) returning id into cid;
+  insert into public.subscriptions (user_id, plan_id, coupon_id, status, price_cents) values (cob, plan, cid, 'pending', 4491) returning id into sid;
+  insert into results(test, ok) values ('Cupom: checkout pendente não consome uso', (select redemptions from public.coupons where id = cid) = 0);
+  update public.subscriptions set status = 'active' where id = sid;
+  insert into results(test, ok) values ('Cupom: pagamento confirmado conta 1 uso', (select redemptions from public.coupons where id = cid) = 1);
+  update public.subscriptions set status = 'past_due' where id = sid; update public.subscriptions set status = 'active' where id = sid;
+  insert into results(test, ok) values ('Cupom: reativação não conta de novo', (select redemptions from public.coupons where id = cid) = 1);
+  delete from public.subscriptions where id = sid; delete from public.coupons where id = cid;
+end $$;
+
 select n, ok, test, detail from results order by n;

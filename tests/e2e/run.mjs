@@ -9,6 +9,17 @@ const { PDFDocument } = require("pdf-lib");
 
 const env = Object.fromEntries(readFileSync(".env.test.local", "utf8").split("\n").filter(Boolean).map((l) => l.split(/=(.*)/s).slice(0, 2)));
 const BASE = process.env.BASE_URL || "http://localhost:3000";
+/** Marca todo o checklist de revisão depois que a página terminou de re-renderizar (React reinicia formulários após ações). */
+async function checkReview(page) {
+  await page.waitForLoadState("networkidle"); await page.waitForTimeout(300);
+  for (let i = 0; i < 3; i++) {
+    for (const c of await page.locator('input[name^="c_"]').all()) await c.check();
+    await page.waitForTimeout(200);
+    const all = await page.locator('input[name^="c_"]').evaluateAll((els) => els.every((e) => e.checked));
+    if (all) return;
+  }
+  throw new Error("checklist não ficou marcado");
+}
 const SHOTS = process.env.SHOTS_DIR || "tests/e2e/screenshots";
 mkdirSync(SHOTS, { recursive: true });
 
@@ -201,16 +212,22 @@ await test("Busca global: materiais autorizados e conteúdo próprio", async () 
   assert(await page.getByText("Avaliação diagnóstica de Matemática").count() === 0, "busca vazou material de outra série");
 });
 
-await test("Tour de boas-vindas aparece uma vez e pode ser concluído", async () => {
-  const ctx = await browser.newContext({ baseURL: BASE, storageState: await sub.ctx.storageState(), viewport: { width: 1280, height: 860 } });
+await test("Tour de boas-vindas: concluído uma vez, não reaparece nem em outro aparelho", async () => {
+  const state = await sub.ctx.storageState();
+  const ctx = await browser.newContext({ baseURL: BASE, storageState: state, viewport: { width: 1280, height: 860 } });
   const page = await ctx.newPage();
-  await page.goto("/app");
+  await page.goto("/app?bemvindo=1");
   await page.getByText("Seus materiais, prontos").waitFor();
   await page.click('button:has-text("Próximo")'); await page.click('button:has-text("Próximo")'); await page.click('button:has-text("Começar")');
-  await page.reload();
-  await page.getByRole("link", { name: "4º ano" }).waitFor();
-  assert(await page.getByText("Seus materiais, prontos").count() === 0, "tour reapareceu");
+  await page.waitForTimeout(1500); // grava na conta
   await ctx.close();
+  // "outro aparelho": mesma sessão, sem nada guardado no navegador
+  const fresh = await browser.newContext({ baseURL: BASE, storageState: { cookies: state.cookies, origins: [] }, viewport: { width: 1280, height: 860 } });
+  const p2 = await fresh.newPage();
+  await p2.goto("/app");
+  await p2.getByRole("link", { name: "4º ano" }).waitFor(); await p2.waitForTimeout(800);
+  assert(await p2.getByText("Seus materiais, prontos").count() === 0, "tour reapareceu em navegador novo");
+  await fresh.close();
 });
 
 await test("Relatório: organizar observações, revisão obrigatória antes de imprimir", async () => {
@@ -390,7 +407,7 @@ await test("Admin: rascunho, upload com capa automática e fluxo editorial", asy
   await page.getByText("Faça a revisão pedagógica (checklist) antes de aprovar.").waitFor();
   await page.getByRole("button", { name: "Aprovar", exact: true }).click();
   await page.getByText(/Checklist incompleto/).waitFor();
-  for (const c of await page.locator('input[name^="c_"]').all()) await c.check();
+  await checkReview(page);
   await page.getByRole("button", { name: "Aprovar", exact: true }).click();
   await page.waitForURL(/ok=approved/);
   await page.getByText("Revisão pedagógica aprovada").waitFor();
@@ -427,7 +444,7 @@ await test("Admin sobe PDF de teste no Storage privado, revisa e publica", async
   await page.selectOption('select[name="status"]', "awaiting_review");
   await page.click('button:has-text("Atualizar status")');
   await page.waitForURL(/ok=status/);
-  for (const c of await page.locator('input[name^="c_"]').all()) await c.check();
+  await checkReview(page);
   await page.locator('select[name="format"]').selectOption("calculo_problema");
   await page.getByRole("button", { name: "Aprovar e publicar" }).click();
   await page.waitForURL(/ok=publish/);
@@ -468,7 +485,7 @@ await test("Envio rápido: um PDF para 2 anos, publicado na hora; só o ano cert
   await page.locator("select").first().selectOption({ label: "Matemática" });
   await page.click('button:has-text("Enviar e publicar")');
   await page.getByText(/marque todos os itens da revisão pedagógica/).waitFor();
-  for (const c of await page.locator('input[name^="c_"]').all()) await c.check();
+  await checkReview(page);
   await page.click('button:has-text("Enviar e publicar")');
   await page.getByText("Enviar outro material").waitFor({ timeout: 60000 });
   const links = await page.locator('a[href^="/admin/materiais/"]').evaluateAll((as) => as.map((a) => a.getAttribute("href")).filter((h) => /[0-9a-f-]{36}$/.test(h)));
@@ -516,3 +533,9 @@ const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} testes E2E passaram.`);
 import("fs").then(({ writeFileSync }) => writeFileSync("tests/e2e/last-run.json", JSON.stringify({ base: BASE, at: new Date().toISOString(), results }, null, 2)));
 process.exitCode = failed.length ? 1 : 0;
+// Limpeza: remove materiais "E2E ..." e dados das contas de teste (requer a chave de serviço local). E2E_MANTER=1 preserva para inspeção.
+if (!process.env.E2E_MANTER) {
+  const { existsSync } = await import("fs"); const { spawnSync } = await import("child_process");
+  if (existsSync([".env", "local"].join("."))) spawnSync(process.execPath, ["scripts/cleanup-test-data.mjs"], { stdio: "inherit" });
+  else console.log("Limpeza pulada: sem credencial de serviço local; rode scripts/cleanup-test-data.mjs.");
+}

@@ -1,0 +1,26 @@
+# Testes — registro de execução
+
+Comandos: `npm run typecheck && npm run lint && npm test && npm run build`; E2E `BASE_URL=<url> npm run e2e` (contas `e2e.*@prontoprofe.test`); banco: `tests/db/security.sql` (rodar no SQL editor/MCP — cria/limpa dados das contas de teste).
+Sandbox: Node precisa de `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt`; para servidor local acrescente `NO_PROXY=localhost,127.0.0.1`.
+
+## 10/12/2026 — rodada de qualidade (branch `claude/intensivo-qualidade`)
+| Suíte | Resultado | Observação |
+|---|---|---|
+| Typecheck | ✅ | |
+| Lint | ✅ 0 erros | 1 aviso (`<img>` na fila de revisão — miniatura externa, intencional) |
+| Unitários (vitest) | ✅ 32/32 | novos: `safeNext` (open redirect), `todaySP` (fuso), `deviceName` |
+| Build | ✅ | |
+| Segurança do banco | ✅ **68/68** | +19: revisão pedagógica (editor não aprova, checklist incompleto recusado, correções tiram do acervo, professor não lê revisões, inserção direta bloqueada), editor não troca PDF/tira do ar material publicado, link externo em aviso recusado, bucket fora da lista recusado, métricas financeiras só admin, professor não grava auditoria, e-mail do chamado vem da conta. Regressão completa após reescrita das 24 políticas RLS (012). |
+| E2E local (build de produção + banco real) | ✅ **40/40** | Rodadas anteriores revelaram: (1) valor do botão não chegava à server action → uma ação por botão; (2) corrida no teste ao marcar o checklist enquanto a página re-renderizava → teste espera e confere; (3) **bug intermitente real** — clique em evento do calendário não navegava (~1 em 3, reproduzido também em produção) → links internos comuns, 5/5. Limpeza automática removeu 45 materiais "E2E" ao final. |
+| Cupom (banco, migration 017) | ✅ 3/3 | checkout pendente não consome; pagamento conta 1; reativação não conta de novo. |
+| CSP (Report-Only) | ✅ 0 violações | 25 páginas: site público, professor (inclui visualizador de PDF), admin. |
+
+## Não executado (e por quê)
+- **Pagamento Mercado Pago de ponta a ponta em sandbox:** o servidor MCP do Mercado Pago não conecta nesta sessão (proxy 403) e a Vercel usa credenciais de produção; cobrança real proibida nesta rodada. Cobertos: simulador `tests/integration/billing-mp.mjs` (18/18 em 06/12) e banco (idempotência, duplicata, valor). **Não homologado nesta rodada.**
+- **E-mail real (confirmação/recuperação):** depende de caixa real; último teste real em 06/12.
+- **Carga/desempenho sob concorrência:** não executado; ver cenários em `ROADMAP.md` (planejamento, não medição).
+- **Aparelhos físicos (PWA):** sem aparelho na sessão.
+
+## Histórico
+- 08/12: E2E produção 39/39; banco 49/49; validação do pacote 1º ano/fevereiro sem problemas.
+- 06/12: simulador Mercado Pago 18/18; cadastro real com e-mail (mail.tm).

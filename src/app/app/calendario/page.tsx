@@ -62,7 +62,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   const iso = (d: number) => `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
   const todayIso = todaySP();
   // semana atual (ou primeira semana do mês exibido)
-  const ref = sp.mes ? first : new Date();
+  const ref = sp.mes ? first : new Date(`${todayIso}T12:00:00`);
   const weekStart = new Date(ref); weekStart.setDate(ref.getDate() - ref.getDay());
   const week = Array.from({ length: 7 }, (_, i) => { const d = new Date(weekStart); d.setDate(weekStart.getDate() + i); return d.toISOString().slice(0, 10); });
   const link = (patch: Record<string, string>) => `/app/calendario?${new URLSearchParams({ mes: ym(base), ver: view, ...patch })}`;
@@ -74,12 +74,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
         <Card className="p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1">
-              <Link href={`/app/calendario?mes=${ym(new Date(y, m - 1, 1))}&ver=${view}`} className="rounded-lg px-3 py-1.5 font-bold text-navy hover:bg-canvas" aria-label="Mês anterior">‹</Link>
+              <a href={`/app/calendario?mes=${ym(new Date(y, m - 1, 1))}&ver=${view}`} className="rounded-lg px-3 py-1.5 font-bold text-navy hover:bg-canvas" aria-label="Mês anterior">‹</a>
               <p className="w-40 text-center font-extrabold text-navy">{MONTHS[m]} {y}</p>
-              <Link href={`/app/calendario?mes=${ym(new Date(y, m + 1, 1))}&ver=${view}`} className="rounded-lg px-3 py-1.5 font-bold text-navy hover:bg-canvas" aria-label="Próximo mês">›</Link>
+              <a href={`/app/calendario?mes=${ym(new Date(y, m + 1, 1))}&ver=${view}`} className="rounded-lg px-3 py-1.5 font-bold text-navy hover:bg-canvas" aria-label="Próximo mês">›</a>
             </div>
             <div className="inline-flex rounded-xl bg-canvas p-1">
-              {[["mes", "Mês"], ["semana", "Semana"], ["lista", "Lista"]].map(([k, l]) => <Link key={k} href={link({ ver: k })} className={cn("rounded-lg px-3 py-1.5 text-sm font-bold", view === k ? "bg-white text-navy shadow-sm" : "text-muted")}>{l}</Link>)}
+              {[["mes", "Mês"], ["semana", "Semana"], ["lista", "Lista"]].map(([k, l]) => <a key={k} href={link({ ver: k })} className={cn("rounded-lg px-3 py-1.5 text-sm font-bold", view === k ? "bg-white text-navy shadow-sm" : "text-muted")}>{l}</a>)}
             </div>
           </div>
           {view === "mes" && (
@@ -90,29 +90,39 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
                 {Array.from({ length: days }).map((_, i) => {
                   const d = iso(i + 1); const items = all.filter((e) => e.date === d);
                   return (
-                    <div key={d} className={cn("min-h-20 rounded-lg border p-1", d === todayIso ? "border-orange" : "border-line")}>
+                    <div key={d} className={cn("min-h-12 rounded-lg border p-1 sm:min-h-20", d === todayIso ? "border-orange" : "border-line")}>
                       <span className="text-xs font-bold text-navy">{i + 1}</span>
-                      {items.map((e) => <Link key={e.id} href={link({ evento: e.id })} className="mt-0.5 flex items-center gap-1 truncate rounded px-1 text-[10px] font-semibold text-navy hover:bg-canvas"><span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", TYPE[e.type]?.[1])} /><span className="truncate">{e.title}</span></Link>)}
+                      {/* celular: só marcadores (a lista do mês aparece abaixo); telas maiores: títulos */}
+                      {items.length > 0 && <span className="mt-1 flex flex-wrap justify-center gap-0.5 sm:hidden" aria-hidden>{items.slice(0, 4).map((e) => <span key={e.id} className={cn("h-1.5 w-1.5 rounded-full", TYPE[e.type]?.[1])} />)}</span>}
+                      {items.map((e) => <a key={e.id} href={link({ evento: e.id })} className="mt-0.5 hidden items-center gap-1 truncate rounded px-1 text-[10px] font-semibold text-navy hover:bg-canvas sm:flex"><span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", TYPE[e.type]?.[1])} /><span className="truncate">{e.title}</span></a>)}
                     </div>
                   );
                 })}
               </div>
+              <ul className="mt-3 divide-y divide-line sm:hidden">
+                {all.map((e) => (
+                  <li key={e.id}><a href={link({ evento: e.id })} className="flex items-center gap-3 py-2.5">
+                    <span className="w-12 shrink-0 rounded-lg bg-navy-50 py-1 text-center text-xs font-bold text-navy">{dateBR(e.date, { day: "2-digit", month: "short" })}</span>
+                    <span className={cn("h-2 w-2 shrink-0 rounded-full", TYPE[e.type]?.[1])} /><span className="text-sm font-semibold text-navy">{e.title}</span></a></li>
+                ))}
+                {!all.length && <li className="py-4 text-center text-sm text-muted">Nada neste mês.</li>}
+              </ul>
             </>
           )}
           {view === "semana" && (
             <ul className="divide-y divide-line">
               {week.map((d) => (
                 <li key={d} className="flex gap-3 py-3"><span className="w-20 shrink-0 text-sm font-bold text-navy">{dateBR(d, { weekday: "short", day: "2-digit", month: "2-digit" })}</span>
-                  <span className="space-y-1">{all.filter((e) => e.date === d).map((e) => <Link key={e.id} href={link({ evento: e.id })} className="block text-sm text-ink hover:text-orange">{e.title}</Link>)}</span></li>
+                  <span className="space-y-1">{all.filter((e) => e.date === d).map((e) => <a key={e.id} href={link({ evento: e.id })} className="block text-sm text-ink hover:text-orange">{e.title}</a>)}</span></li>
               ))}
             </ul>
           )}
           {view === "lista" && (
             <ul className="divide-y divide-line">
               {all.map((e) => (
-                <li key={e.id}><Link href={link({ evento: e.id })} className="flex items-center gap-3 py-3 hover:bg-canvas">
+                <li key={e.id}><a href={link({ evento: e.id })} className="flex items-center gap-3 py-3 hover:bg-canvas">
                   <span className="w-14 shrink-0 rounded-lg bg-navy-50 py-1 text-center text-xs font-bold text-navy">{dateBR(e.date, { day: "2-digit", month: "short" })}</span>
-                  <span className="text-sm font-semibold text-navy">{e.title}</span><Badge tone="gray" className="ml-auto">{TYPE[e.type]?.[0]}</Badge></Link></li>
+                  <span className="text-sm font-semibold text-navy">{e.title}</span><Badge tone="gray" className="ml-auto">{TYPE[e.type]?.[0]}</Badge></a></li>
               ))}
               {!all.length && <li className="py-6 text-center text-sm text-muted">Nada neste mês.</li>}
             </ul>

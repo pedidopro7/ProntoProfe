@@ -1,5 +1,10 @@
 # Pendências reais (05/12/2026)
 
+## Novas (10/12) — detalhes em CHECKPOINT.md
+- Autorizar deploy da branch `claude/intensivo-qualidade` (o banco já exige revisão pedagógica para aprovar).
+- Revisar as 180 atividades do 1º ano em `/admin/revisao?fila=sem-revisao`.
+- Conteúdo do 2º ao 5º ano; contato público em `app_settings.contact`; decidir se ferramentas são gratuitas.
+
 ## Bloqueiam o lançamento da assinatura
 1. **Mercado Pago** — credenciais de produção e webhook (modo produção) configurados na Vercel em 06/12. Falta: **primeiro ciclo real** (Pix R$ 39,90 + assinatura no cartão, liberação, cancelamento) — exige ligar `billing.charge_real_payments` (Admin → Configurações) com autorização do responsável; estornar os pagamentos de teste pelo painel do MP depois. Recomendado: renovar Access Token/Client Secret de produção e a assinatura do webhook (foram compartilhados no chat) e atualizar a Vercel.
 2. ✅ (06/12) **Supabase Auth → URL Configuration** — link de confirmação abre `pronto-profe-nu.vercel.app/onboarding` (testado com e-mail real).
