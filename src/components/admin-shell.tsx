@@ -5,7 +5,7 @@ import { Logo } from "@/components/logo";
 import { cn } from "@/lib/cn";
 
 const NAV = [
-  ["/admin", "Visão geral"], ["/admin/materiais", "Conteúdos"], ["/admin/professores", "Professores"], ["/admin/solicitacoes", "Alterações de série"],
+  ["/admin", "Visão geral"], ["/admin/materiais", "Conteúdos"], ["/admin/revisao", "Revisão pedagógica"], ["/admin/professores", "Professores"], ["/admin/solicitacoes", "Alterações de série"],
   ["/admin/alertas", "Alertas de uso"], ["/admin/financeiro", "Financeiro"], ["/admin/planos", "Planos e cupons"], ["/admin/suporte", "Atendimento"],
   ["/admin/calendario", "Calendário"], ["/admin/curriculo", "Currículo"], ["/admin/notificacoes", "Notificações"], ["/admin/configuracoes", "Configurações"], ["/admin/auditoria", "Auditoria"],
 ];

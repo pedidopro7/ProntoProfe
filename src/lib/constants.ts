@@ -45,3 +45,25 @@ export const SUB_STATUS = {
   trialing: "Em teste", pending: "Aguardando pagamento", active: "Ativa", past_due: "Pagamento em atraso",
   canceled: "Cancelada", expired: "Expirada",
 } as const;
+
+/** Checklist de revisão pedagógica — as chaves espelham public.review_criteria() no banco. */
+export const REVIEW_CRITERIA = [
+  ["enunciados", "Enunciados claros e coerentes"],
+  ["faixa_etaria", "Adequado à faixa etária do ano"],
+  ["alinhamento_curricular", "Alinhamento curricular verificável (código/objetivo conferidos)"],
+  ["ortografia", "Ortografia e gramática corretas"],
+  ["diagramacao", "Diagramação profissional e legível na impressão"],
+  ["imagens", "Imagens coerentes com a atividade"],
+  ["espaco_respostas", "Espaço adequado para as respostas"],
+  ["resolvivel", "Questões realmente resolvíveis (conferido com o gabarito)"],
+] as const;
+
+/** Formato didático — usado para conferir diversidade a cada 10 atividades. */
+export const ACTIVITY_FORMATS = {
+  completar: "Completar lacunas", ligar_relacionar: "Ligar / relacionar", multipla_escolha: "Múltipla escolha",
+  producao_escrita: "Produção escrita", leitura_interpretacao: "Leitura e interpretação", desenho_ilustracao: "Desenho / ilustração",
+  recorte_colagem: "Recorte e colagem", calculo_problema: "Cálculo / situação-problema", tabela_grafico: "Tabela / gráfico",
+  classificar_ordenar: "Classificar / ordenar", jogo_desafio: "Jogo / desafio", pesquisa_entrevista: "Pesquisa / entrevista",
+  observacao_experimento: "Observação / experimento", movimento_corporal: "Movimento corporal", oralidade: "Oralidade",
+} as const;
+export type ActivityFormat = keyof typeof ACTIVITY_FORMATS;

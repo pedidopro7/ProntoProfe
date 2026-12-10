@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { createQuickMaterials, publishNow, registerFile } from "@/app/admin/materiais/actions";
 import { autoCover } from "@/components/admin/auto-cover";
 import { Alert, Button, Field, Input, Select, Textarea } from "@/components/ui";
-import { KIND_LABEL, MONTHS, ASSESSMENT_CATEGORIES, GAME_CATEGORIES } from "@/lib/constants";
+import { KIND_LABEL, MONTHS, ASSESSMENT_CATEGORIES, GAME_CATEGORIES, REVIEW_CRITERIA, ACTIVITY_FORMATS } from "@/lib/constants";
 import { cn } from "@/lib/cn";
 import { CheckCircle2, FileUp, Loader2, XCircle } from "lucide-react";
 
@@ -43,6 +43,8 @@ export function QuickUpload({ networks, grades, subjects, gradeSubjects, canPubl
     e.preventDefault();
     setError("");
     const fd = new FormData(e.currentTarget);
+    if (when !== "draft" && REVIEW_CRITERIA.some(([k]) => fd.get(`c_${k}`) !== "on"))
+      return setError("Para publicar, confira o PDF e marque todos os itens da revisão pedagógica — ou salve como rascunho.");
     if (!main) return setError("Escolha o PDF do material.");
     if (main.type !== "application/pdf") return setError("O arquivo precisa ser PDF.");
     if (main.size > 50 * 1024 * 1024) return setError("PDF acima de 50 MB.");
@@ -80,7 +82,10 @@ export function QuickUpload({ networks, grades, subjects, gradeSubjects, canPubl
           if (role === "main") await autoCover(m.id, file, false).catch(() => null);
         }
         if (when !== "draft") {
-          const p = await publishNow(m.id, when === "schedule" ? schedule : null);
+          const p = await publishNow(m.id, when === "schedule" ? schedule : null, {
+            criteria: Object.fromEntries(REVIEW_CRITERIA.map(([k]) => [k, fd.get(`c_${k}`) === "on"])),
+            format: String(fd.get("format") ?? "") || null,
+          });
           if (p.error) throw new Error(p.error);
         }
         push({ label, state: "ok", href: `/admin/materiais/${m.id}` });
@@ -173,6 +178,21 @@ export function QuickUpload({ networks, grades, subjects, gradeSubjects, canPubl
             ))}
         </div>
         {when === "schedule" && <Input name="scheduled_for" type="datetime-local" className="mt-3 max-w-xs" aria-label="Data de publicação" />}
+        {when !== "draft" && (
+          <fieldset className="mt-4 rounded-2xl border border-line p-4">
+            <legend className="px-1 text-sm font-bold text-navy">Revisão pedagógica (obrigatória para publicar)</legend>
+            <div className="grid gap-1.5 sm:grid-cols-2">
+              {REVIEW_CRITERIA.map(([k, label]) => (
+                <label key={k} className="flex items-start gap-2 text-sm"><input type="checkbox" name={`c_${k}`} className="mt-0.5 h-4 w-4 shrink-0 accent-[#FF7A00]" />{label}</label>
+              ))}
+            </div>
+            <Select name="format" defaultValue="" className="mt-3 max-w-xs" aria-label="Formato didático">
+              <option value="">Formato didático (opcional)</option>
+              {Object.entries(ACTIVITY_FORMATS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </Select>
+            <p className="mt-2 text-xs text-muted">Marque só o que você conferiu no PDF. Sem todos os itens, o material fica como rascunho para revisão.</p>
+          </fieldset>
+        )}
         {!canPublish && <p className="mt-2 text-xs text-muted">Seu perfil cria rascunhos; a publicação é feita pela revisão.</p>}
       </section>
 

@@ -1,0 +1,147 @@
+import Link from "next/link";
+import { requireStaff } from "@/lib/session";
+import { Alert, Badge, Card, PageHeader } from "@/components/ui";
+import { ReviewForm } from "@/components/admin/review-form";
+import { ACTIVITY_FORMATS, EDITORIAL_STATUS, MONTHS, type ActivityFormat, type EditorialStatus } from "@/lib/constants";
+import { cn } from "@/lib/cn";
+
+export const metadata = { title: "Revisão pedagógica" };
+const PAGE = 10;
+const FILAS = [["pendentes", "Aguardando revisão"], ["correcao", "Em correção"], ["sem-revisao", "Publicados sem revisão"], ["diversidade", "Diversidade"]] as const;
+type Fila = (typeof FILAS)[number][0];
+type Row = { id: string; title: string; code: string | null; status: EditorialStatus; cover_url: string | null; activity_format: string | null; reference_month: number | null; grade: { name: string } | null; subject: { name: string } | null };
+const SELECT = "id,title,code,status,cover_url,activity_format,reference_month,grade:grades(name),subject:subjects(name)";
+
+export default async function Page({ searchParams }: { searchParams: Promise<{ fila?: string; p?: string; ok?: string; erro?: string }> }) {
+  const sp = await searchParams;
+  const fila: Fila = (FILAS.find(([k]) => k === sp.fila)?.[0] ?? "pendentes");
+  const page = Math.max(1, Number(sp.p) || 1);
+  const ctx = await requireStaff();
+  const { supabase } = ctx;
+  const canReview = ["reviewer", "admin"].includes(ctx.profile.role);
+
+  // IDs com revisão aprovada (para a fila "publicados sem revisão" e o painel de diversidade)
+  const [{ count: nPend }, { count: nFix }, { data: approvedRows }, { data: published }] = await Promise.all([
+    supabase.from("materials").select("id", { count: "exact", head: true }).eq("status", "awaiting_review"),
+    supabase.from("materials").select("id", { count: "exact", head: true }).eq("status", "awaiting_fix"),
+    supabase.from("material_reviews").select("material_id").eq("decision", "approved").limit(10000),
+    supabase.from("materials").select("id").eq("status", "published").limit(10000),
+  ]);
+  const reviewed = new Set((approvedRows ?? []).map((r) => r.material_id));
+  const unreviewedIds = (published ?? []).map((m) => m.id).filter((id) => !reviewed.has(id));
+  const counts: Record<Fila, number | null> = { pendentes: nPend ?? 0, correcao: nFix ?? 0, "sem-revisao": unreviewedIds.length, diversidade: null };
+
+  let rows: Row[] = [];
+  let total = 0;
+  if (fila === "pendentes" || fila === "correcao") {
+    const { data, count } = await supabase.from("materials").select(SELECT, { count: "exact" })
+      .eq("status", fila === "pendentes" ? "awaiting_review" : "awaiting_fix")
+      .order("code", { ascending: true, nullsFirst: false }).order("updated_at", { ascending: true })
+      .range((page - 1) * PAGE, page * PAGE - 1);
+    rows = (data ?? []) as unknown as Row[]; total = count ?? 0;
+  } else if (fila === "sem-revisao") {
+    total = unreviewedIds.length;
+    const { data } = await supabase.from("materials").select(SELECT).in("id", unreviewedIds.length ? unreviewedIds : ["00000000-0000-0000-0000-000000000000"])
+      .order("code", { ascending: true, nullsFirst: false }).order("title").range((page - 1) * PAGE, page * PAGE - 1);
+    rows = (data ?? []) as unknown as Row[];
+  }
+
+  const back = `/admin/revisao?fila=${fila}&p=${page}`;
+  return (
+    <>
+      <PageHeader title="Revisão pedagógica" subtitle="Nada vai para os professores sem uma pessoa conferir o material com o checklist de qualidade." />
+      {sp.erro && <div className="mb-4"><Alert tone="error">{sp.erro}</Alert></div>}
+      {sp.ok && <div className="mb-4"><Alert tone="success">{sp.ok === "changes_requested" ? "Devolvido para correção." : sp.ok === "publish" ? "Aprovado e publicado." : "Revisão registrada."}</Alert></div>}
+      <nav className="mb-5 flex flex-wrap gap-2" aria-label="Filas de revisão">
+        {FILAS.map(([k, l]) => (
+          <Link key={k} href={`/admin/revisao?fila=${k}`} className={cn("rounded-xl border px-4 py-2 text-sm font-bold", fila === k ? "border-navy bg-navy text-white" : "border-line bg-white text-navy hover:bg-canvas")}>
+            {l}{counts[k] != null && <span className="ml-1.5 opacity-70">{counts[k]}</span>}
+          </Link>
+        ))}
+      </nav>
+      {fila === "diversidade" ? <Diversity supabase={supabase} /> : (
+        <>
+          {fila === "sem-revisao" && rows.length > 0 && <p className="mb-4 text-sm text-muted">Já estão visíveis para os professores. Revise e marque o formato; se algo estiver errado, “Pedir correções” tira o material do acervo até ser corrigido.</p>}
+          <div className="space-y-4">
+            {rows.map((m) => (
+              <Card key={m.id} id={`m-${m.id}`} className="grid gap-4 p-4 md:grid-cols-[160px_1fr]">
+                <div>
+                  {m.cover_url ? <a href={`/api/download/${m.id}?imprimir=1`} target="_blank" rel="noopener"><img src={m.cover_url} alt={`Miniatura de ${m.title}`} className="w-full rounded-lg border border-line" loading="lazy" /></a>
+                    : <div className="grid aspect-[3/4] place-items-center rounded-lg bg-canvas text-xs text-muted">Sem miniatura</div>}
+                  <div className="mt-2 flex flex-col gap-1 text-xs font-semibold">
+                    <a className="text-navy underline" href={`/api/download/${m.id}?imprimir=1`} target="_blank" rel="noopener">Abrir folha do aluno</a>
+                    <a className="text-navy underline" href={`/api/download/${m.id}?arquivo=answer_key&imprimir=1`} target="_blank" rel="noopener">Abrir guia / gabarito</a>
+                  </div>
+                </div>
+                <div>
+                  <div className="mb-3 flex flex-wrap items-center gap-2">
+                    <Link href={`/admin/materiais/${m.id}`} className="font-extrabold text-navy hover:text-orange">{m.title}</Link>
+                    <Badge>{EDITORIAL_STATUS[m.status]}</Badge>
+                    {m.activity_format && <Badge tone="navy">{ACTIVITY_FORMATS[m.activity_format as ActivityFormat]}</Badge>}
+                  </div>
+                  <p className="mb-3 text-xs text-muted">{m.code && <span className="font-mono">{m.code} · </span>}{m.grade?.name} · {m.subject?.name}{m.reference_month ? ` · ${MONTHS[m.reference_month - 1]}` : ""}</p>
+                  {canReview ? <ReviewForm id={m.id} format={m.activity_format} back={back} compact allowPublish={m.status !== "published"} />
+                    : <p className="text-sm text-muted">Somente revisores pedagógicos e administradores registram a revisão.</p>}
+                </div>
+              </Card>
+            ))}
+            {!rows.length && <Card className="p-8 text-center text-muted">Nada nesta fila.</Card>}
+          </div>
+          {total > PAGE && (
+            <div className="mt-5 flex items-center justify-between text-sm">
+              {page > 1 ? <Link className="font-semibold text-navy underline" href={`/admin/revisao?fila=${fila}&p=${page - 1}`}>← Anteriores</Link> : <span />}
+              <span className="text-muted">Página {page} de {Math.ceil(total / PAGE)}</span>
+              {page * PAGE < total ? <Link className="font-semibold text-navy underline" href={`/admin/revisao?fila=${fila}&p=${page + 1}`}>Próximos →</Link> : <span />}
+            </div>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+/** Diversidade didática: em cada bloco de 10 atividades (mesmo ano, disciplina e mês, na ordem do código),
+ *  conta os formatos. Alerta se houver menos de 3 formatos ou um formato em mais de 4 das 10. */
+async function Diversity({ supabase }: { supabase: Awaited<ReturnType<typeof requireStaff>>["supabase"] }) {
+  const { data } = await supabase.from("materials").select("id,code,title,activity_format,reference_month,grade:grades(name,position),subject:subjects(name)")
+    .eq("kind", "activity").in("status", ["awaiting_review", "approved", "scheduled", "published"]).order("code", { ascending: true, nullsFirst: false }).order("title").limit(5000);
+  const rows = (data ?? []) as unknown as { id: string; code: string | null; title: string; activity_format: string | null; reference_month: number | null; grade: { name: string; position: number }; subject: { name: string } }[];
+  const groups = new Map<string, typeof rows>();
+  for (const r of rows) {
+    const k = `${r.grade.position}|${r.grade.name}|${r.subject.name}|${r.reference_month ?? 0}`;
+    groups.set(k, [...(groups.get(k) ?? []), r]);
+  }
+  const blocks = [...groups.entries()].sort(([a], [b]) => a.localeCompare(b)).flatMap(([k, list]) => {
+    const [, grade, subject, month] = k.split("|");
+    return Array.from({ length: Math.ceil(list.length / 10) }, (_, i) => {
+      const items = list.slice(i * 10, i * 10 + 10);
+      const tally = new Map<string, number>();
+      items.forEach((it) => it.activity_format && tally.set(it.activity_format, (tally.get(it.activity_format) ?? 0) + 1));
+      const missing = items.filter((it) => !it.activity_format).length;
+      const top = Math.max(0, ...tally.values());
+      const issue = missing ? `${missing} sem formato definido` : tally.size < 3 ? "Menos de 3 formatos diferentes" : top > 4 ? "Um formato repetido em mais de 4 atividades" : null;
+      return { label: `${grade} · ${subject} · ${Number(month) ? MONTHS[Number(month) - 1] : "sem mês"} · ${i * 10 + 1}–${i * 10 + items.length}`, tally, issue };
+    });
+  });
+  if (!blocks.length) return <Card className="p-8 text-center text-muted">Nenhuma atividade em revisão ou publicada.</Card>;
+  const bad = blocks.filter((b) => b.issue).length;
+  return (
+    <>
+      <p className="mb-4 text-sm text-muted">Cada bloco de 10 atividades deve variar o formato didático (mínimo 3 formatos; nenhum em mais de 4). {bad ? <b className="text-amber-800">{bad} de {blocks.length} blocos precisam de atenção.</b> : <b className="text-green-800">Todos os blocos estão variados.</b>} O formato é marcado na revisão.</p>
+      <Card className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="bg-canvas text-left text-xs uppercase text-muted"><tr><th className="p-3">Bloco</th><th className="p-3">Formatos</th><th className="p-3">Situação</th></tr></thead>
+          <tbody className="divide-y divide-line">
+            {blocks.map((b) => (
+              <tr key={b.label}>
+                <td className="p-3 font-semibold text-navy">{b.label}</td>
+                <td className="p-3 text-xs">{[...b.tally.entries()].map(([f, n]) => `${ACTIVITY_FORMATS[f as ActivityFormat] ?? f} (${n})`).join(" · ") || "—"}</td>
+                <td className="p-3">{b.issue ? <Badge tone="orange">{b.issue}</Badge> : <Badge tone="green">Variado</Badge>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Card>
+    </>
+  );
+}

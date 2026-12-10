@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { publishNow, registerFile } from "@/app/admin/materiais/actions";
+import { registerFile, sendToReview } from "@/app/admin/materiais/actions";
 import { Button, Field, Select } from "@/components/ui";
 import { KIND_LABEL, MONTHS } from "@/lib/constants";
 import { slugify } from "@/lib/format";
@@ -32,8 +32,8 @@ export function BulkUpload({ networks, grades, subjects }: { networks: O[]; grad
       if (up.error) { setLog((l) => [...l, `✗ ${file.name}: ${up.error.message}`]); continue; }
       await registerFile({ materialId: m.id, role: "main", bucket: "materials-private", path, size: file.size });
       const a = await autoCover(m.id, file, false).catch(() => null);
-      const pub = fd.get("publish") === "on" ? await publishNow(m.id) : null;
-      setLog((l) => [...l, `${pub?.error ? "⚠" : "✓"} ${title}${a ? ` — ${a.pages} pág.` : ""}${pub ? (pub.error ? ` — não publicado: ${pub.error}` : " — publicado") : " — rascunho"}`]);
+      const rev = fd.get("review") === "on" ? await sendToReview(m.id) : null;
+      setLog((l) => [...l, `${rev?.error ? "⚠" : "✓"} ${title}${a ? ` — ${a.pages} pág.` : ""}${rev ? (rev.error ? ` — rascunho (${rev.error})` : " — na fila de revisão") : " — rascunho"}`]);
     }
     setBusy(false);
   }
@@ -45,7 +45,7 @@ export function BulkUpload({ networks, grades, subjects }: { networks: O[]; grad
       <Field label="Disciplina"><Select name="subject_id">{subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>
       <Field label="Mês"><Select name="reference_month"><option value="">—</option>{MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}</Select></Field>
       <Field label="PDFs"><input type="file" name="files" accept="application/pdf" multiple required className="text-sm" /></Field>
-      <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="publish" defaultChecked className="h-4 w-4 accent-[#FF7A00]" />Publicar ao enviar (professores do ano escolhido já veem)</label>
+      <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="review" defaultChecked className="h-4 w-4 accent-[#FF7A00]" />Enviar para a revisão pedagógica (a publicação acontece em Revisão pedagógica)</label>
       <div className="sm:col-span-2"><Button disabled={busy}>{busy ? "Enviando..." : "Enviar PDFs"}</Button></div>
       {log.length > 0 && <ul className="space-y-1 text-sm sm:col-span-2">{log.map((l, i) => <li key={i}>{l}</li>)}</ul>}
     </form>

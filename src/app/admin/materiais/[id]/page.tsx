@@ -4,6 +4,7 @@ import { requireStaff } from "@/lib/session";
 import { Alert, Badge, Button, Card, Input, PageHeader, Select } from "@/components/ui";
 import { MaterialForm } from "@/components/admin/material-form";
 import { FileUpload } from "@/components/admin/file-upload";
+import { ReviewForm } from "@/components/admin/review-form";
 import { changeStatus, duplicateMaterial, publishFromForm, linkObjective, unlinkObjective } from "../actions";
 import { taxonomy } from "../data";
 import { EDITORIAL_STATUS, type EditorialStatus } from "@/lib/constants";
@@ -22,13 +23,16 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const { supabase } = ctx;
   const { data: m } = await supabase.from("materials").select("*").eq("id", id).maybeSingle();
   if (!m) notFound();
-  const [t, { data: files }, { data: history }, { data: linked }, { data: objectives }] = await Promise.all([
+  const [t, { data: files }, { data: history }, { data: linked }, { data: objectives }, { data: reviews }] = await Promise.all([
     taxonomy(supabase),
     supabase.from("material_files").select("id,file_role,version,is_current,size_bytes,created_at").eq("material_id", id).order("created_at", { ascending: false }),
     supabase.from("material_status_history").select("from_status,to_status,note,created_at,who:profiles!material_status_history_changed_by_fkey(full_name)").eq("material_id", id).order("created_at", { ascending: false }),
     supabase.from("material_objectives").select("reviewed, objective:learning_objectives(id,code,description)").eq("material_id", id),
     supabase.from("learning_objectives").select("id,code,description,verified").eq("grade_id", m.grade_id).eq("subject_id", m.subject_id).limit(200),
+    supabase.from("material_reviews").select("decision,notes,created_at,who:profiles!material_reviews_reviewer_id_fkey(full_name)").eq("material_id", id).order("created_at", { ascending: false }).limit(3),
   ]);
+  const lastReview = (reviews ?? [])[0] as unknown as { decision: string; notes: string | null; created_at: string; who: { full_name: string } | null } | undefined;
+  const needsReview = !["approved", "scheduled", "published", "archived"].includes(m.status);
   const canPublish = ["reviewer", "admin"].includes(ctx.profile.role);
   const options = NEXT[m.status as EditorialStatus].filter((s) => canPublish || !["approved", "scheduled", "published"].includes(s));
 
@@ -45,7 +49,19 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <div className="space-y-5">
           <Card className="p-5">
             <p className="font-extrabold text-navy">Publicação</p>
-            {canPublish && m.status !== "published" && (
+            {lastReview ? (
+              <p className={`mt-2 rounded-xl p-3 text-xs ${lastReview.decision === "approved" ? "bg-green-50 text-green-800" : "bg-amber-50 text-amber-900"}`}>
+                <b>{lastReview.decision === "approved" ? "Revisão pedagógica aprovada" : "Correções pedidas"}</b> · {lastReview.who?.full_name ?? "—"} · {dateBR(lastReview.created_at)}
+                {lastReview.notes && <span className="mt-1 block">{lastReview.notes}</span>}
+              </p>
+            ) : m.status === "published" ? (
+              <p className="mt-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-900"><b>Publicado sem revisão registrada.</b> Faça a revisão em <Link href="/admin/revisao?fila=sem-revisao" className="underline">Revisão pedagógica</Link>.</p>
+            ) : null}
+            {canPublish && needsReview && (
+              <div className="mt-3"><p className="mb-2 text-sm font-bold text-navy">Revisão pedagógica</p><ReviewForm id={id} format={m.activity_format} /></div>
+            )}
+            {!canPublish && needsReview && <p className="mt-2 text-xs text-muted">Quando estiver pronto, mude para “Aguardando revisão”.</p>}
+            {canPublish && ["approved", "scheduled", "archived"].includes(m.status) && (
               <form action={publishFromForm} className="mt-3">
                 <input type="hidden" name="id" value={id} />
                 <Button className="w-full">Publicar agora</Button>

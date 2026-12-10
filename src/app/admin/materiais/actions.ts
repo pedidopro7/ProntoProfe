@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { slugify } from "@/lib/format";
+import { REVIEW_CRITERIA } from "@/lib/constants";
 
 const n = (min: number, max: number) => z.preprocess((v) => (v === "" || v == null ? null : Number(v)), z.number().int().min(min).max(max).nullable());
 const schema = z.object({
@@ -19,6 +20,8 @@ async function staff() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/entrar");
+  const { data: p } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+  if (!p || p.role === "teacher") throw new Error("Acesso negado.");
   return { supabase, userId: user.id };
 }
 
@@ -54,7 +57,15 @@ export async function changeStatus(fd: FormData) {
   redirect(`/admin/materiais/${id}${error ? `?erro=${encodeURIComponent(error.message)}` : "?ok=status"}`);
 }
 
-export async function registerFile(input: { materialId: string; role: string; bucket: string; path: string; size: number }) {
+const fileSchema = z.object({
+  materialId: z.string().uuid(), role: z.enum(["main", "main_bw", "coloring", "answer_key"]),
+  bucket: z.literal("materials-private"), path: z.string().regex(/^[0-9a-f-]{36}\/[\w.-]{1,120}$/), size: z.number().int().min(1).max(60 * 1024 * 1024),
+});
+
+export async function registerFile(raw: { materialId: string; role: string; bucket: string; path: string; size: number }) {
+  const parsed = fileSchema.safeParse(raw);
+  if (!parsed.success || !parsed.data.path.startsWith(parsed.data.materialId + "/")) return { error: "Arquivo inválido." };
+  const input = parsed.data;
   const { supabase, userId } = await staff();
   const { data: prev } = await supabase.from("material_files").select("version").eq("material_id", input.materialId).eq("file_role", input.role).order("version", { ascending: false }).limit(1);
   const version = (prev?.[0]?.version ?? 0) + 1;
@@ -134,12 +145,16 @@ export async function createQuickMaterials(input: z.input<typeof quickSchema>) {
   return { ok: true, materials: data } as const;
 }
 
-/** Publica (ou agenda) direto. A regra de quem pode publicar continua no banco (set_material_status). */
-export async function publishNow(materialId: string, scheduledFor?: string | null) {
+type Review = { criteria: Record<string, boolean>; format?: string | null };
+
+/** Publica (ou agenda). Se ainda não aprovado, registra antes a revisão pedagógica (checklist) — o banco
+ *  recusa aprovar sem checklist completo e recusa publicar sem aprovação (review_material / set_material_status). */
+export async function publishNow(materialId: string, scheduledFor?: string | null, review?: Review) {
   const { supabase } = await staff();
   const { data: m } = await supabase.from("materials").select("status").eq("id", materialId).single();
   if (m && !["approved", "scheduled", "published", "archived"].includes(m.status)) {
-    const { error } = await supabase.rpc("set_material_status", { p_material: materialId, p_status: "approved", p_note: "Aprovado no envio", p_scheduled: null });
+    if (!review) return { error: "Faça a revisão pedagógica (checklist) antes de publicar." };
+    const { error } = await supabase.rpc("review_material", { p_material: materialId, p_decision: "approved", p_criteria: review.criteria, p_notes: null, p_format: review.format || null });
     if (error) return { error: error.message };
   }
   const { error } = await supabase.rpc("set_material_status", {
@@ -149,7 +164,49 @@ export async function publishNow(materialId: string, scheduledFor?: string | nul
   if (error) return { error: error.message };
   revalidatePath(`/admin/materiais/${materialId}`);
   revalidatePath("/admin/materiais");
+  revalidatePath("/admin/revisao");
   return { ok: true };
+}
+
+const reviewFields = (fd: FormData) => ({
+  criteria: Object.fromEntries(REVIEW_CRITERIA.map(([k]) => [k, fd.get(`c_${k}`) === "on"])),
+  format: String(fd.get("format") ?? "") || null,
+});
+
+/** Revisão pedagógica: aprovar (opcionalmente publicando) ou devolver para correção.
+ *  Uma ação por botão: o valor do botão clicado não chega de forma confiável às server actions. */
+export async function reviewApprove(fd: FormData) { await submitReview(fd, "approved"); }
+export async function reviewApproveAndPublish(fd: FormData) { await submitReview(fd, "publish"); }
+export async function reviewRequestChanges(fd: FormData) { await submitReview(fd, "changes_requested"); }
+
+async function submitReview(fd: FormData, decision: "approved" | "publish" | "changes_requested") {
+  const { supabase } = await staff();
+  const id = z.string().uuid().parse(String(fd.get("id")));
+  const backRaw = String(fd.get("back") ?? "");
+  const back = /^\/admin\/[\w\-/?=&%.]*$/.test(backRaw) ? backRaw : `/admin/materiais/${id}`;
+  const sep = back.includes("?") ? "&" : "?";
+  const { criteria, format } = reviewFields(fd);
+  let error: string | undefined;
+  if (decision === "publish") {
+    error = (await publishNow(id, null, { criteria, format })).error;
+  } else {
+    const r = await supabase.rpc("review_material", {
+      p_material: id, p_decision: decision === "changes_requested" ? "changes_requested" : "approved",
+      p_criteria: criteria, p_notes: String(fd.get("notes") ?? "") || null, p_format: format,
+    });
+    error = r.error?.message;
+  }
+  revalidatePath(`/admin/materiais/${id}`);
+  revalidatePath("/admin/revisao");
+  redirect(`${back}${sep}${error ? `erro=${encodeURIComponent(error)}` : `ok=${decision}`}#m-${id}`);
+}
+
+/** Envia para a fila de revisão pedagógica (qualquer perfil da equipe). */
+export async function sendToReview(materialId: string) {
+  const { supabase } = await staff();
+  const { error } = await supabase.rpc("set_material_status", { p_material: materialId, p_status: "awaiting_review", p_note: "Enviado para revisão", p_scheduled: null });
+  revalidatePath("/admin/revisao");
+  return error ? { error: error.message } : { ok: true };
 }
 
 export async function publishFromForm(fd: FormData) {

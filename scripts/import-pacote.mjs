@@ -2,7 +2,7 @@
 /**
  * Importa um pacote de atividades (PDFs por matéria + Indice.csv) para o acervo.
  *
- *   node scripts/import-pacote.mjs <pasta-do-pacote> --ano 1 --mes 2 --ano-letivo 2027 [--preparar] [--publicar]
+ *   node scripts/import-pacote.mjs <pasta-do-pacote> --ano 1 --mes 2 --ano-letivo 2027 [--preparar]
  *
  * Estrutura esperada (por matéria, ex.: LP/):
  *   LP-Colorido.pdf, LP-Cinza.pdf, LP-Para-colorir.pdf  → 1 página por atividade
@@ -10,7 +10,7 @@
  *
  * Fase 1 (sempre): separa páginas, confere o código impresso em cada página, recorta o guia por
  * atividade (cabeçalho + cartão da atividade + rodapé, vetorial), gera miniaturas. Saída em <pasta>/_saida.
- * Fase 2 (sem --preparar): envia ao Storage privado e cadastra. Idempotente: código já cadastrado é pulado.
+ * Fase 2 (sem --preparar): envia ao Storage privado e cadastra como "Aguardando revisão" (publicação só após a revisão pedagógica). Idempotente: código já cadastrado é pulado.
  */
 import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
@@ -27,7 +27,10 @@ const GRADE_POS = Number(opt("--ano", "1"));
 const MONTH = Number(opt("--mes", "2"));
 const SCHOOL_YEAR = Number(opt("--ano-letivo", String(new Date().getFullYear() + 1)));
 const PREPARE_ONLY = args.includes("--preparar");
-const PUBLISH = args.includes("--publicar");
+if (args.includes("--publicar")) {
+  console.error("--publicar foi removido: atividades importadas vão para 'Aguardando revisão' e só são publicadas após a revisão pedagógica em /admin/revisao.");
+  process.exit(1);
+}
 if (!existsSync(path.join(dir, "Indice.csv"))) { console.error("Indice.csv não encontrado em " + dir); process.exit(1); }
 
 const SUBJECTS = {
@@ -203,9 +206,8 @@ async function upload(bucket, p, body, contentType) {
     await sleep(1500 * t);
   }
 }
-
+// status final: aguardando revisão (nada é publicado automaticamente)
 // mesma data para o pacote inteiro: no acervo, a ordem segue o código (01 → 20)
-const publishedAt = new Date().toISOString();
 let created = 0, skipped = 0;
 for (const r of rows) {
   if (existing.has(r.code)) { skipped++; continue; }
@@ -231,11 +233,12 @@ for (const r of rows) {
     const thumb = `${m.id}/capa-${r.code.toLowerCase()}.webp`;
     await upload("material-covers", thumb, readFileSync(path.join(out, `${r.code}__thumb.webp`)), "image/webp");
     const cover_url = db.storage.from("material-covers").getPublicUrl(thumb).data.publicUrl;
-    const status = PUBLISH ? "published" : "approved";
-    await one(db.from("materials").update({ cover_url, status, published_at: PUBLISH ? publishedAt : null }).eq("id", m.id));
+    // nunca aprovado/publicado automaticamente: entra na fila de revisão pedagógica (/admin/revisao)
+    const status = "awaiting_review";
+    await one(db.from("materials").update({ cover_url, status, published_at: null }).eq("id", m.id));
     await one(db.from("material_status_history").insert([
       { material_id: m.id, to_status: "draft", changed_by: admin.id, note: "Importado do pacote " + path.basename(dir) },
-      { material_id: m.id, from_status: "draft", to_status: status, changed_by: admin.id, note: "Importação validada (código, 3 versões, guia, miniatura)" },
+      { material_id: m.id, from_status: "draft", to_status: status, changed_by: admin.id, note: "Importação conferida (código, 3 versões, guia, miniatura) — aguarda revisão pedagógica" },
     ]));
     created++;
     if (created % 20 === 0) console.log(`  … ${created} cadastradas`);
