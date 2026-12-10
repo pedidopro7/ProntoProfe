@@ -10,6 +10,13 @@ import { KIND_LABEL, KIND_ROUTE, MONTHS, DIFFICULTY, ASSESSMENT_CATEGORIES, GAME
 import { dateBR } from "@/lib/format";
 import { Download, FileCheck2, Printer, ArrowLeft } from "lucide-react";
 
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const { createClient } = await import("@/lib/supabase/server");
+  const { data } = await (await createClient()).from("materials").select("title").eq("id", id).maybeSingle();
+  return { title: data?.title ?? "Material" };
+}
+
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const ctx = await requireTeacher();
@@ -30,7 +37,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
   return (
     <div className="mx-auto max-w-4xl">
-      <Link href={`/app/${KIND_ROUTE[kind]}`} className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-muted hover:text-navy"><ArrowLeft className="h-4 w-4" />{KIND_LABEL[kind] === "Jogo" ? "Jogos" : KIND_LABEL[kind] + "s"}</Link>
+      <Link href={`/app/${KIND_ROUTE[kind]}`} className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-muted hover:text-navy"><ArrowLeft className="h-4 w-4" />{({ activity: "Atividades", assessment: "Avaliações", game: "Jogos" } as Record<string, string>)[kind] ?? "Acervo"}</Link>
       <div className="grid gap-6 md:grid-cols-[1fr_320px]">
         <div>
           <div className="mb-6 rounded-3xl p-6 sm:p-10" style={{ background: `linear-gradient(160deg, ${m.subject?.color ?? "#0B2D5B"}1f, ${m.subject?.color ?? "#0B2D5B"}08)` }}>
@@ -96,7 +103,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                   ] as const).filter(([, , ok]) => ok).map(([role, label], i) => (
                     <div key={role} className={`flex items-center gap-2 rounded-xl ${i === 0 ? "bg-orange text-white" : "border border-line text-navy"}`}>
                       <a href={`/api/download/${m.id}${role === "main" ? "" : `?arquivo=${role}`}`} className={`flex h-12 flex-1 items-center gap-2 pl-4 font-bold ${i === 0 ? "hover:opacity-90" : "hover:text-orange-700"}`}>
-                        <Download className="h-5 w-5" />{label}
+                        <Download className="h-5 w-5" />Baixar {label.toLowerCase()}
                       </a>
                       <a href={`/api/download/${m.id}?${role === "main" ? "" : `arquivo=${role}&`}imprimir=1`} target="_blank" rel="noopener" title={`Abrir para imprimir — ${label}`} aria-label={`Imprimir versão ${label}`}
                         className={`grid h-12 w-12 place-items-center rounded-r-xl ${i === 0 ? "border-l border-white/30 hover:bg-white/10" : "border-l border-line hover:bg-navy-50"}`}><Printer className="h-5 w-5" /></a>
@@ -118,7 +125,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             {(cols ?? []).length > 0 && (
               <form action={addToCollection} className="flex gap-2">
                 <input type="hidden" name="material_id" value={m.id} />
-                <Select name="collection_id" aria-label="Pasta" className="h-10 text-sm">{cols!.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>
+                <Select name="collection_id" aria-label="Pasta" className="h-10 text-sm" required defaultValue=""><option value="" disabled>Salvar em pasta…</option>{cols!.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>
                 <Button size="sm" variant="secondary" className="h-10">Salvar</Button>
               </form>
             )}

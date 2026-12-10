@@ -123,12 +123,12 @@ await test("Atividades: catálogo do 2º ano, filtro por disciplina e busca", as
 await test("Download personalizado: PDF com licença e código no metadado", async () => {
   const { page } = sub;
   await page.goto(m2Url);
-  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Colorida", exact: true }).click()]);
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Baixar colorida", exact: true }).click()]);
   const path = await dl.path();
   const pdf = await PDFDocument.load(readFileSync(path));
   assert(/Licença PP-\d{6} · D-\w{4}-\w{4}/.test(pdf.getSubject() ?? ""), "metadado de licença ausente: " + pdf.getSubject());
   assert(dl.suggestedFilename().startsWith("prontoprofe-"), "nome do arquivo");
-  const [bw] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Preto e branco", exact: true }).click()]);
+  const [bw] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Baixar preto e branco", exact: true }).click()]);
   assert(bw.suggestedFilename().endsWith("-pb.pdf"), "P&B");
 });
 
@@ -142,6 +142,7 @@ await test("Favoritar e criar pasta na biblioteca", async () => {
   const fav = page.getByRole("button", { name: /Favoritar|Favorito/ });
   if ((await fav.textContent()).includes("Favoritar")) await fav.click();
   await page.getByRole("button", { name: "Favorito" }).waitFor();
+  await page.locator('select[name="collection_id"]').selectOption({ index: 1 });
   await page.getByRole("button", { name: "Salvar" }).click();
   await page.waitForTimeout(800);
   await page.goto("/app/biblioteca?aba=favoritos");
@@ -380,12 +381,19 @@ await test("Admin: rascunho, upload com capa automática e fluxo editorial", asy
   await page.reload();
   assert(await page.locator('input[name="page_count"]').inputValue() === "2", "nº de páginas não gravado");
   assert(await page.locator('img[alt="Pré-visualização: Capa"]').count() === 1, "capa não exibida");
-  // rascunho → aguardando revisão → aprovado → tentar publicar sem PDF
-  for (const s of ["awaiting_review", "approved"]) {
-    await page.selectOption('select[name="status"]', s);
-    await page.click('button:has-text("Atualizar status")');
-    await page.waitForURL(/ok=status/);
-  }
+  // rascunho → aguardando revisão → aprovar só com o checklist pedagógico completo
+  await page.selectOption('select[name="status"]', "awaiting_review");
+  await page.click('button:has-text("Atualizar status")');
+  await page.waitForURL(/ok=status/);
+  await page.selectOption('select[name="status"]', "approved");
+  await page.click('button:has-text("Atualizar status")');
+  await page.getByText("Faça a revisão pedagógica (checklist) antes de aprovar.").waitFor();
+  await page.getByRole("button", { name: "Aprovar", exact: true }).click();
+  await page.getByText(/Checklist incompleto/).waitFor();
+  for (const c of await page.locator('input[name^="c_"]').all()) await c.check();
+  await page.getByRole("button", { name: "Aprovar", exact: true }).click();
+  await page.waitForURL(/ok=approved/);
+  await page.getByText("Revisão pedagógica aprovada").waitFor();
   await page.selectOption('select[name="status"]', "scheduled");
   await page.click('button:has-text("Atualizar status")');
   await page.getByText("Informe a data de agendamento.").waitFor();
@@ -416,11 +424,13 @@ await test("Admin sobe PDF de teste no Storage privado, revisa e publica", async
   realId = page.url().split("/").pop().split("?")[0];
   await page.locator('input[accept="application/pdf"]').first().setInputFiles("content/demo/matematica-dezenas-unidades.pdf");
   await page.getByText(/página\(s\) detectada\(s\)/).waitFor({ timeout: 30000 });
-  for (const st of ["awaiting_review", "approved", "published"]) {
-    await page.selectOption('select[name="status"]', st);
-    await page.click('button:has-text("Atualizar status")');
-    await page.waitForURL(/ok=status/);
-  }
+  await page.selectOption('select[name="status"]', "awaiting_review");
+  await page.click('button:has-text("Atualizar status")');
+  await page.waitForURL(/ok=status/);
+  for (const c of await page.locator('input[name^="c_"]').all()) await c.check();
+  await page.locator('select[name="format"]').selectOption("calculo_problema");
+  await page.getByRole("button", { name: "Aprovar e publicar" }).click();
+  await page.waitForURL(/ok=publish/);
   await page.getByText("Publicado").first().waitFor();
 });
 
@@ -457,6 +467,9 @@ await test("Envio rápido: um PDF para 2 anos, publicado na hora; só o ano cert
   await page.click('button:has-text("5º ano")');
   await page.locator("select").first().selectOption({ label: "Matemática" });
   await page.click('button:has-text("Enviar e publicar")');
+  await page.getByText(/marque todos os itens da revisão pedagógica/).waitFor();
+  for (const c of await page.locator('input[name^="c_"]').all()) await c.check();
+  await page.click('button:has-text("Enviar e publicar")');
   await page.getByText("Enviar outro material").waitFor({ timeout: 60000 });
   const links = await page.locator('a[href^="/admin/materiais/"]').evaluateAll((as) => as.map((a) => a.getAttribute("href")).filter((h) => /[0-9a-f-]{36}$/.test(h)));
   assert(links.length === 2, "esperava 2 materiais, veio " + links.length);
@@ -464,6 +477,16 @@ await test("Envio rápido: um PDF para 2 anos, publicado na hora; só o ano cert
   const ids = links.map((h) => h.split("/").pop());
   const codes = await Promise.all(ids.map((id) => sub.page.request.get(`/api/download/${id}`, { maxRedirects: 0 }).then((r) => r.status())));
   assert(codes.filter((c) => c === 200).length === 1 && codes.filter((c) => c === 403).length === 1, "acesso por ano errado: " + codes.join(","));
+});
+
+await test("Revisão pedagógica: filas e painel de diversidade", async () => {
+  const { page } = adm;
+  await page.goto("/admin/revisao?fila=sem-revisao");
+  await page.getByRole("heading", { name: "Revisão pedagógica" }).waitFor();
+  await page.getByText("Publicados sem revisão").first().waitFor();
+  await page.goto("/admin/revisao?fila=diversidade");
+  await page.getByText(/Cada bloco de 10 atividades/).waitFor();
+  assert(await page.locator("tbody tr").count() > 0, "painel de diversidade vazio");
 });
 
 // ---------- Editor ----------
@@ -479,6 +502,7 @@ await test("Editor: cria rascunho e envia para revisão, mas não aprova nem pub
   await page.selectOption('select[name="status"]', "awaiting_review");
   await page.click('button:has-text("Atualizar status")');
   await page.waitForURL(/ok=status/);
+  assert(await page.getByRole("button", { name: "Aprovar e publicar" }).count() === 0, "editor vê botão de aprovar");
 });
 await test("Editor: sem acesso a financeiro, planos, configurações e auditoria", async () => {
   for (const p of ["/admin/financeiro", "/admin/planos", "/admin/configuracoes", "/admin/auditoria"]) {

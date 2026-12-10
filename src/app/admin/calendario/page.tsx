@@ -20,11 +20,12 @@ export default async function Page() {
           <Field label="Fonte oficial (URL)"><Input name="source_url" /></Field>
           <Field label="Descrição" className="sm:col-span-3"><Input name="description" /></Field>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="verified" />Verificado</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="recurs_yearly" />Repete todo ano (data de dia fixo)</label>
           <Button size="sm">Adicionar</Button>
         </form>
       </Card>
       <Card className="divide-y divide-line text-sm">
-        {(evs ?? []).map((e) => <div key={e.id} className="flex items-center justify-between gap-2 p-3"><span>{dateBR(e.starts_on)} · <b>{e.title}</b> <Badge tone="gray">{e.event_type}</Badge> {e.verified ? <Badge tone="green">verificado</Badge> : <Badge tone="orange">não verificado</Badge>}</span>
+        {(evs ?? []).map((e) => <div key={e.id} className="flex items-center justify-between gap-2 p-3"><span>{dateBR(e.starts_on)} · <b>{e.title}</b> <Badge tone="gray">{e.event_type}</Badge> {e.verified ? <Badge tone="green">verificado</Badge> : <Badge tone="orange">não verificado</Badge>}{e.recurs_yearly && <Badge tone="navy">anual</Badge>}</span>
           <form action={deleteCalendarEvent}><input type="hidden" name="id" value={e.id} /><button className="text-xs text-muted hover:text-red-700">excluir</button></form></div>)}
       </Card>
     </>

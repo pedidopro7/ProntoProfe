@@ -71,7 +71,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
       <Card className="divide-y divide-line">
         {rows.map((r) => (
           <div key={r.code} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
-            <div>{r.material ? <Link href={`/app/material/${r.material.id}`} className="font-semibold text-navy hover:text-orange">{r.material.title}</Link> : <span className="text-muted">Material indisponível</span>}
+            <div>{r.material ? <Link href={`/app/material/${r.material.id}`} className="font-semibold text-navy hover:text-orange">{r.material.title}</Link> : <span className="text-muted">Material removido ou arquivado pela equipe</span>}
               <span className="block text-xs text-muted">{r.file_role === "answer_key" ? "Gabarito" : r.file_role === "main_bw" ? "Versão P&B" : "PDF"} · código {r.code}</span></div>
             <span className="text-muted">{dateBR(r.created_at, { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}</span>
           </div>

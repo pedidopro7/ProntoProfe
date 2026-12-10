@@ -4,7 +4,7 @@ import { Badge, Button, Card, PageHeader } from "@/components/ui";
 import { ProfileForm, GradeChangeForm, DeleteAccountForm } from "@/components/profile-forms";
 import { NewPasswordForm } from "@/components/auth-forms";
 import { cancelGradeRequest, removeDevice, contestAlert } from "./actions";
-import { dateBR } from "@/lib/format";
+import { dateBR, deviceName } from "@/lib/format";
 
 export const metadata = { title: "Meu perfil" };
 
@@ -64,8 +64,9 @@ export default async function Page() {
         <h2 className="text-lg font-extrabold text-navy">Dispositivos e sessões</h2>
         <p className="mt-1 text-sm text-muted">Usar celular, computador pessoal e o da escola é normal. Se não reconhecer algum acesso, encerre todas as sessões e troque sua senha.</p>
         <ul className="mt-3 divide-y divide-line text-sm">
-          {(devices ?? []).map((d) => (
-            <li key={d.id} className="flex items-center justify-between gap-3 py-2"><span className="truncate">{d.label || "Dispositivo"}<span className="block text-xs text-muted">Último download: {dateBR(d.last_seen_at)}</span></span>
+          {/* agrupa registros do mesmo navegador/sistema; mantém o acesso mais recente */}
+          {[...new Map((devices ?? []).map((d) => [deviceName(d.label), d] as const).reverse()).entries()].reverse().map(([name, d]) => (
+            <li key={d.id} className="flex items-center justify-between gap-3 py-2"><span className="truncate">{name}<span className="block text-xs text-muted">Último download: {dateBR(d.last_seen_at)}</span></span>
               <form action={removeDevice}><input type="hidden" name="id" value={d.id} /><button className="text-xs font-semibold text-muted hover:text-red-700">Remover</button></form></li>
           ))}
           {!(devices ?? []).length && <li className="py-2 text-muted">Nenhum dispositivo registrado ainda.</li>}
@@ -75,7 +76,7 @@ export default async function Page() {
           <div className="mt-5 rounded-xl bg-orange-soft p-4 text-sm">
             <p className="font-bold text-navy">Há um alerta de uso na sua conta.</p>
             <p className="text-muted">Se você acredita que é um engano, conte para nós — analisamos cada caso com cuidado.</p>
-            <form action={contestAlert} className="mt-2 space-y-2"><textarea name="message" className="w-full rounded-lg border border-line p-2" rows={3} placeholder="Explique o que aconteceu" /><Button size="sm" variant="navy">Enviar contestação</Button></form>
+            <form action={contestAlert} className="mt-2 space-y-2"><textarea name="message" aria-label="Explique o que aconteceu" required minLength={10} className="w-full rounded-lg border border-line p-2" rows={3} placeholder="Explique o que aconteceu" /><Button size="sm" variant="navy">Enviar contestação</Button></form>
           </div>
         )}
       </Card>

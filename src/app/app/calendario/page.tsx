@@ -5,7 +5,7 @@ import { Badge, Button, Card, Field, Input, PageHeader } from "@/components/ui";
 import { MaterialCard, MATERIAL_SELECT, type MaterialRow } from "@/components/material-card";
 import { addPersonalEvent, deletePersonalEvent } from "./actions";
 import { MONTHS } from "@/lib/constants";
-import { dateBR } from "@/lib/format";
+import { dateBR, todaySP } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
 export const metadata = { title: "Calendário" };
@@ -20,19 +20,31 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   const sp = await searchParams;
   const ctx = await requireTeacher();
   const { supabase, user } = ctx;
-  const base = sp.mes ? new Date(sp.mes + "-01T12:00:00") : new Date();
+  const base = new Date((sp.mes && /^\d{4}-\d{2}$/.test(sp.mes) ? sp.mes : todaySP().slice(0, 7)) + "-01T12:00:00");
   const y = base.getFullYear(), m = base.getMonth();
   const view = sp.ver === "semana" ? "semana" : sp.ver === "lista" ? "lista" : "mes";
   const from = `${y}-${String(m + 1).padStart(2, "0")}-01`;
   const to = new Date(y, m + 1, 0).toISOString().slice(0, 10);
 
-  const [{ data: evs }, { data: mine }] = await Promise.all([
-    supabase.from("calendar_events").select("id,title,description,event_type,starts_on,ends_on,theme_tags").or(`network_id.eq.${ctx.profile.network_id},network_id.is.null`).gte("starts_on", from).lte("starts_on", to).order("starts_on"),
+  const net = `network_id.eq.${ctx.profile.network_id},network_id.is.null`;
+  const [{ data: once }, { data: yearly }, { data: mine }] = await Promise.all([
+    supabase.from("calendar_events").select("id,title,description,event_type,starts_on,ends_on,theme_tags").or(net).eq("recurs_yearly", false).gte("starts_on", from).lte("starts_on", to).order("starts_on"),
+    supabase.from("calendar_events").select("id,title,description,event_type,starts_on,ends_on,theme_tags").or(net).eq("recurs_yearly", true),
     supabase.from("personal_events").select("id,title,notes,starts_on").eq("user_id", user.id).gte("starts_on", from).lte("starts_on", to).order("starts_on"),
   ]);
+  // datas de dia fixo (feriados, datas comemorativas) são projetadas no ano exibido
+  const projected = (yearly ?? []).flatMap((e) => {
+    const out = [];
+    for (let yy = Number(from.slice(0, 4)); yy <= Number(to.slice(0, 4)); yy++) {
+      const d = `${yy}${e.starts_on.slice(4)}`;
+      if (d >= from && d <= to) out.push({ ...e, starts_on: d });
+    }
+    return out;
+  });
+  const evs = [...(once ?? []), ...projected].sort((a, b) => a.starts_on.localeCompare(b.starts_on));
   type Ev = { id: string; title: string; type: string; date: string; tags?: string[]; personal?: boolean; notes?: string | null };
   const all: Ev[] = [
-    ...(evs ?? []).map((e) => ({ id: e.id, title: e.title, type: e.event_type, date: e.starts_on, tags: e.theme_tags })),
+    ...evs.map((e) => ({ id: e.id, title: e.title, type: e.event_type, date: e.starts_on, tags: e.theme_tags })),
     ...(mine ?? []).map((e) => ({ id: e.id, title: e.title, type: "personal", date: e.starts_on, personal: true, notes: e.notes })),
   ].sort((a, b) => a.date.localeCompare(b.date));
 
@@ -48,7 +60,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   const ym = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
   const first = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate(), offset = first.getDay();
   const iso = (d: number) => `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = todaySP();
   // semana atual (ou primeira semana do mês exibido)
   const ref = sp.mes ? first : new Date();
   const weekStart = new Date(ref); weekStart.setDate(ref.getDate() - ref.getDay());

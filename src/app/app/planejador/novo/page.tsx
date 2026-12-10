@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { todaySP } from "@/lib/format";
 import { requireTeacher } from "@/lib/session";
 import { Card, PageHeader } from "@/components/ui";
 import { PlanForm } from "@/components/plan-form";
@@ -17,7 +18,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
   const subjects = await plannerOptions(ctx.supabase, ctx.grades.map((g) => g.id));
   const suggestions = await recommend(ctx.supabase, { grade_id: ctx.grades[0]?.id, theme: sp.tema });
   const tpl = PLAN_TEMPLATES.find((t) => t.id === sp.modelo);
-  const date = sp.data ?? new Date().toISOString().slice(0, 10);
+  const date = sp.data ?? todaySP();
   const q = (extra: Record<string, string>) => `/app/planejador/novo?${new URLSearchParams({ ...(sp.data ? { data: sp.data } : {}), ...(sp.tema ? { tema: sp.tema } : {}), ...extra })}`;
 
   return (

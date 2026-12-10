@@ -3,7 +3,7 @@ import Link from "next/link";
 import { requireTeacher } from "@/lib/session";
 import { ButtonLink, Card, EmptyState, PageHeader } from "@/components/ui";
 import { PLAN_TYPES, MONTHS } from "@/lib/constants";
-import { dateBR } from "@/lib/format";
+import { dateBR, todaySP } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { Plus } from "lucide-react";
 
@@ -64,7 +64,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
               const day = iso(i + 1);
               const items = list.filter((p) => p.start_date && p.start_date <= day && (p.end_date ?? p.start_date) >= day);
               return (
-                <Link key={day} href={items[0] ? `/app/planejador/${items[0].id}` : `/app/planejador/novo?data=${day}`} className={`min-h-20 rounded-xl border p-1.5 text-left transition hover:border-orange-100 hover:bg-orange-soft/30 ${day === new Date().toISOString().slice(0, 10) ? "border-orange" : "border-line"}`}>
+                <Link key={day} href={items[0] ? `/app/planejador/${items[0].id}` : `/app/planejador/novo?data=${day}`} className={`min-h-20 rounded-xl border p-1.5 text-left transition hover:border-orange-100 hover:bg-orange-soft/30 ${day === todaySP() ? "border-orange" : "border-line"}`}>
                   <span className="text-xs font-bold text-navy">{i + 1}</span>
                   {items.slice(0, 2).map((p) => <span key={p.id} className={`mt-0.5 block truncate rounded px-1 text-[10px] font-semibold ${TYPE_TONE[p.plan_type] ?? ""}`}>{p.title}</span>)}
                 </Link>
