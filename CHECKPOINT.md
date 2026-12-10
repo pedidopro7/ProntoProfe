@@ -19,4 +19,4 @@
 7. Credenciais **sandbox** do Mercado Pago para homologar pagamento sem cobrança real.
 
 ## Próximas ações técnicas (sem depender do responsável)
-Tempo das páginas logadas; CSP; filtros do acervo sem botão "Filtrar"; políticas permissivas múltiplas (advisor); `sharp` (CVE via next).
+Aplicar a CSP completa após observar produção; consultas das páginas logadas (layout) em paralelo/cache; filtros do acervo sem botão "Filtrar"; políticas permissivas múltiplas (advisor); `sharp` (CVE via next).

@@ -8,7 +8,8 @@
 - **Contato**: placeholders removidos; e-mail/WhatsApp vêm de `app_settings.contact` (migration 015) — preencher no Admin → Configurações.
 - **Cupom** (migration 017): uso contado quando o pagamento ativa a assinatura (não ao abrir o checkout); cupom expirado/esgotado recusado com mensagem.
 - Calendário no celular: marcadores no mês + lista abaixo; clique em evento confiável (corrige falha intermitente de navegação). Tour salvo na conta. E2E limpa os próprios dados.
-- Testes: banco 68/68 (+cupom), unitários 32/32.
+- Desempenho: middleware valida a sessão localmente (`getClaims`, chave ES256) em vez de consultar o servidor de Auth a cada requisição — páginas logadas ~25–55% mais rápidas na medição local.
+- Testes: banco 68/68 (+cupom 3/3), unitários 32/32, E2E 40/40.
 ## 0.10.0 — 2026-12-08 (acervo: pacote 1º ano · fevereiro)
 - 180 atividades importadas (9 matérias × 20), cada uma com 3 versões de impressão (colorida, preto e branco, para colorir), guia do professor individual e miniatura real.
 - Migration 011: Tecnologias para Aprendizagem; código editorial único; objetivo curricular com link para o Currículo da Cidade; versão "para colorir".

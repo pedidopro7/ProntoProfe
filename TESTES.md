@@ -13,6 +13,7 @@ Sandbox: Node precisa de `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca
 | Segurança do banco | ✅ **68/68** | +19: revisão pedagógica (editor não aprova, checklist incompleto recusado, correções tiram do acervo, professor não lê revisões, inserção direta bloqueada), editor não troca PDF/tira do ar material publicado, link externo em aviso recusado, bucket fora da lista recusado, métricas financeiras só admin, professor não grava auditoria, e-mail do chamado vem da conta. Regressão completa após reescrita das 24 políticas RLS (012). |
 | E2E local (build de produção + banco real) | ✅ **40/40** | Rodadas anteriores revelaram: (1) valor do botão não chegava à server action → uma ação por botão; (2) corrida no teste ao marcar o checklist enquanto a página re-renderizava → teste espera e confere; (3) **bug intermitente real** — clique em evento do calendário não navegava (~1 em 3, reproduzido também em produção) → links internos comuns, 5/5. Limpeza automática removeu 45 materiais "E2E" ao final. |
 | Cupom (banco, migration 017) | ✅ 3/3 | checkout pendente não consome; pagamento conta 1; reativação não conta de novo. |
+| Tempo de resposta (middleware com `getClaims`) | ✅ medido local | mediana por página logada: /app 1955→832 ms, atividades 1366→974, calendário 1302→833, biblioteca 1041→816 (contêiner longe do banco; em produção o ganho absoluto é menor). E2E 40/40 depois da mudança. |
 | CSP (Report-Only) | ✅ 0 violações | 25 páginas: site público, professor (inclui visualizador de PDF), admin. |
 
 ## Não executado (e por quê)
