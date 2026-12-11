@@ -392,7 +392,7 @@ await test("Webhook Mercado Pago sem assinatura válida é rejeitado", async () 
 const adm = await login(env.E2E_ADMIN_EMAIL, env.E2E_ADMIN_PASSWORD, { viewport: { width: 1440, height: 900 } });
 await test("Admin: painel e todas as seções carregam", async () => {
   const { page } = adm;
-  for (const p of ["/admin", "/admin/materiais", "/admin/materiais/novo", "/admin/materiais/lote", "/admin/revisao", "/admin/cobertura", "/admin/professores", "/admin/solicitacoes", "/admin/alertas", "/admin/financeiro", "/admin/planos", "/admin/suporte", "/admin/calendario", "/admin/curriculo", "/admin/notificacoes", "/admin/configuracoes", "/admin/auditoria"]) {
+  for (const p of ["/admin", "/admin/materiais", "/admin/materiais/novo", "/admin/materiais/lote", "/admin/revisao", "/admin/revisao?fila=duplicatas", "/admin/revisao?fila=diversidade", "/admin/cobertura", "/admin/professores", "/admin/solicitacoes", "/admin/alertas", "/admin/financeiro", "/admin/planos", "/admin/suporte", "/admin/calendario", "/admin/curriculo", "/admin/notificacoes", "/admin/configuracoes", "/admin/auditoria"]) {
     const r = await page.goto(p);
     assert(r.status() === 200, `${p} → ${r.status()}`);
     assert(await page.getByText(/Application error|Erro ao carregar/).count() === 0, "erro em " + p);
