@@ -15,7 +15,7 @@
 6. Planejador: objetivos a partir do código curricular dos materiais; "copiar semana anterior".
 7. Content-Security-Policy; `register_download` só pelo servidor; cupom contado no pagamento.
 8. E-mails transacionais (Resend + domínio próprio) e domínio próprio.
-9. **Estrutura pedagógica industrial** (seção 4 da Fase 2) — feito: revisão individual com checklist, filas, painel de diversidade, matriz de cobertura. Próximos: revisão em lote (aplicar o mesmo checklist a vários materiais vistos lado a lado — cada um ainda precisa ser aberto); detecção de duplicatas (mesmo título/código/hash do PDF) e de didática repetitiva (mesmo formato em sequência por disciplina); histórico de versões com comparação; substituição segura (nova versão passa pela revisão antes de trocar a atual); prévia do PDF na revisão.
+9. **Estrutura pedagógica industrial** (seção 4 da Fase 2) — feito: revisão individual com checklist, filas, painel de diversidade, matriz de cobertura. Feito também: possíveis duplicatas (hash do PDF + título). Próximos: revisão em lote (aplicar o mesmo checklist a vários materiais vistos lado a lado — cada um ainda precisa ser aberto); didática repetitiva depende de os revisores marcarem o formato (185 publicados ainda sem formato); histórico de versões com comparação; substituição segura (nova versão passa pela revisão antes de trocar a atual); prévia do PDF na revisão.
 10. Cobrança: cupom com ciclos/limite atômico/uso por professor (AUDITORIA B6) antes do primeiro cupom; homologação sandbox do Mercado Pago (👤 credenciais).
 
 ## Escala (cenários de planejamento — não são resultados de teste)

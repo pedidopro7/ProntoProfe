@@ -465,4 +465,43 @@ begin
   perform pg_temp.as_postgres();
 end $$;
 
+-- ===== Possíveis duplicatas (migration 023) =====
+do $$
+declare adm uuid := (select id from auth.users where email = 'e2e.admin@prontoprofe.test');
+  sub uuid := (select id from auth.users where email = 'e2e.assinante@prontoprofe.test');
+  m1 uuid; m2 uuid; h1 text; h2 text;
+begin
+  perform pg_temp.as_postgres();
+  select id into m1 from public.materials where status = 'published' and code like 'PP-%' order by code limit 1;
+  select id into m2 from public.materials where status = 'published' and code like 'PP-%' order by code offset 1 limit 1;
+  select content_sha256 into h1 from public.material_files where material_id = m1 and file_role = 'main' and is_current;
+  select content_sha256 into h2 from public.material_files where material_id = m2 and file_role = 'main' and is_current;
+  update public.material_files set content_sha256 = repeat('a', 64) where material_id in (m1, m2) and file_role = 'main' and is_current;
+  perform pg_temp.as_user(adm);
+  insert into results(test, ok) values ('Duplicatas: mesmo PDF em dois materiais é apontado',
+    exists (select 1 from public.possible_duplicates() where reason = 'mesmo_arquivo' and material_a = least(m1, m2) and material_b = greatest(m1, m2)));
+  perform pg_temp.as_user(sub);
+  begin perform * from public.possible_duplicates(); insert into results(test, ok) values ('Duplicatas: professor não acessa', false);
+  exception when others then insert into results(test, ok, detail) values ('Duplicatas: professor não acessa', true, sqlerrm); end;
+  perform pg_temp.as_postgres();
+  update public.material_files set content_sha256 = h1 where material_id = m1 and file_role = 'main' and is_current;
+  update public.material_files set content_sha256 = h2 where material_id = m2 and file_role = 'main' and is_current;
+end $$;
+
+-- ===== Fila "publicados sem revisão" no banco (migration 024) =====
+do $$
+declare adm uuid := (select id from auth.users where email = 'e2e.admin@prontoprofe.test');
+  sub uuid := (select id from auth.users where email = 'e2e.assinante@prontoprofe.test'); t bigint; n int;
+begin
+  perform pg_temp.as_user(adm);
+  select max(total), count(*) into t, n from public.unreviewed_published(0, 10);
+  insert into results(test, ok, detail) values ('Revisão: fila sem revisão paginada com total no banco', n <= 10 and (t is null or t >= n), t || ' no total');
+  select count(*) into n from public.unreviewed_published(0, 5000);
+  insert into results(test, ok, detail) values ('Revisão: página limitada a 100 itens', n <= 100, n::text);
+  perform pg_temp.as_user(sub);
+  begin perform * from public.unreviewed_published(0, 1); insert into results(test, ok) values ('Revisão: professor não lista a fila', false);
+  exception when others then insert into results(test, ok, detail) values ('Revisão: professor não lista a fila', true, sqlerrm); end;
+  perform pg_temp.as_postgres();
+end $$;
+
 select n, ok, test, detail from results order by n;

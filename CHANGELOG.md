@@ -1,6 +1,7 @@
 # Changelog
 ## 0.13.0 — 2026-12-11 (cobertura curricular, downloads, índices)
 - **Cobertura curricular** (`/admin/cobertura`, migration 022): matriz ano × disciplina × mês com publicados, revisados, em produção, códigos curriculares distintos e formatos; lacunas marcadas por texto; cada célula abre a lista filtrada (novo filtro por mês em Conteúdos). A visão geral passa a usar o mesmo agregado (sem o corte de 1000 linhas).
+- **Possíveis duplicatas** (`/admin/revisao?fila=duplicatas`, migration 023): mesmo PDF (impressão digital SHA-256 gravada no envio e na importação; 180 arquivos atuais preenchidos) ou mesmo título no mesmo ano e disciplina, lado a lado; a equipe decide — nada é arquivado automaticamente.
 - **Download**: se o arquivo não puder ser preparado, o registro é desfeito (a cota volta) e o motivo vai para o log; PDF limitado a 4 MB no envio (limite de resposta da Vercel).
 - **Índices** (migration 021) para métricas, acervo e limpeza diária.
 - E2E: espera a server action do calendário antes de navegar (falha intermitente do teste em produção).

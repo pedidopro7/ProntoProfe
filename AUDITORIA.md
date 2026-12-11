@@ -95,12 +95,19 @@ logs do Postgres e da Vercel em produção. Premissa: testes aprovados **não** 
 |---|---|---|---|
 | P1 | P0 | Download monta o PDF inteiro na memória; resposta da Vercel limitada a 4,5 MB (upload aceita 50 MB) → PDF grande falha. | ✅ upload limitado a 4 MB com mensagem; download recusa acima de 4,4 MB com log (maior PDF atual: 525 KB). URL assinada fica para quando houver PDFs maiores. |
 | P2 | P0 | `register_download` conta o download antes de carregar o arquivo: falha consome cota e não deixa log. | ✅ falha ao preparar o arquivo desfaz o registro (devolve a cota) e grava o motivo no log. |
-| P3 | P1 | Consultas sem paginação truncam em 1000 linhas (mapa do admin, revisão, exportação, contagens). | ⏳ RPCs agregadas. |
+| P3 | P1 | Consultas sem paginação truncam em 1000 linhas (mapa do admin, revisão, exportação, contagens). | ✅ mapa do admin e fila de revisão via RPC agregada (022/024). ⏳ exportação CSV e painel de diversidade (hoje < 1000 linhas). |
 | P4 | P1 | Índices: `downloads(created_at)` para métricas; `materials(grade_id, kind, status, published_at desc)` para o acervo; `rate_limits(window_start)`. | ✅ migration 021. |
 | P5 | P1 | Sem retenção para `downloads`, `audit_logs`, `webhook_events`, `rate_limits`. | ⏳ |
 | P6 | P1 | Limites por IP (cadastro 8/h, login 30/5 min) baixos para escola com NAT. | ⏳ ajustar por e-mail + IP. |
 | P7 | P2 | ~7 idas ao banco por página logada; cascatas no acervo e na página do material; `/amostras` dinâmica por cookie. | ⏳ |
 | P8 | P3 | Erros de UUID vazio em início/perfil para conta sem série (6 nos logs). | ✅ consultas puladas sem série. |
 | P9 | P3 | Backups: plano Free do Supabase não tem backup restaurável. | 👤 Pro recomendado antes de escalar a cobrança. |
+
+## Incidente operacional — 11/12/2026 06:17 UTC
+Ao rodar o simulador de cobrança (`tests/integration/billing-mp.mjs`) contra o banco de produção, a limpeza final executou
+`DELETE webhook_events WHERE provider = 'mercadopago'` e apagou **todo** o registro de webhooks do Mercado Pago, não só os eventos do teste.
+- **Impacto:** perdido o histórico de notificações recebidas (provavelmente as do Pix real de R$ 1,00 de 06/12 e das 2 assinaturas vivas; quantidade exata desconhecida — logs antigos fora da retenção, plano Free sem backup).
+- **Sem impacto em dinheiro/acesso:** `payments` (1 pagamento real) e `subscriptions` intactos; reenvio de evento antigo continua seguro (`payments.applied_at` impede aplicar duas vezes).
+- **Correção:** o script agora apaga só os eventos dos ids simulados que ele mesmo enviou. Causa de fundo: testes de integração rodam no banco de produção por falta de staging (ver ROADMAP → Teste de carga). Recuperação possível do histórico: painel do Mercado Pago → Webhooks → histórico de notificações.
 
 Teste de carga: **não** executado contra produção (proibido). Plano em `ROADMAP.md` → "Escala": projeto Supabase de staging + preview da Vercel + k6 com dados sintéticos.

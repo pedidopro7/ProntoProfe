@@ -13,6 +13,8 @@ Sandbox: Node precisa de `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca
 | E2E local (build de produção + banco real, com 018/019) | ✅ **41/41** | novo: conta gratuita vê o limite do mês, "Montar semana" e "relatórios da turma em lote" bloqueados. |
 
 | E2E **em produção** após publicar 0.12.0 (`dpl_Ef2rdZbKXSFQVExjMZJMpCv1h7em`, commit `35ab7a5`) | ⚠️ **40/41** | falhou "compromisso pessoal no calendário": o teste navegava logo após clicar em Adicionar e cancelava o POST da server action (latência de produção). Sem erro no banco nos logs; o mesmo fluxo passou na produção anterior e localmente. Teste corrigido para esperar a resposta; reexecução em produção pendente do próximo deploy. |
+| Simulador Mercado Pago (`billing-mp.mjs`, app local + banco real, API simulada) | ✅ **21/21** | novos: estorno da renovação desconta só um ciclo; estorno do último ciclo expira; pagamento após expirar reativa. ⚠️ a limpeza antiga do script apagou todo `webhook_events` — ver AUDITORIA → Incidente. Script corrigido. |
+| E2E local (com cobertura e duplicatas) | ✅ **42/42** | |
 | Matriz de cobertura (banco) | ✅ 2/2 | equipe vê o agregado; professor recebe "Acesso restrito à equipe". |
 
 Não executado nesta fase: pagamento em sandbox do Mercado Pago (sem credenciais sandbox; MCP/docs do MP bloqueados pelo proxy — **não homologado**); teste de carga (proibido em produção; sem ambiente isolado — ver ROADMAP).
