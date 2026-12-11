@@ -28,7 +28,9 @@ async function guard(planSlug?: string | null) {
   return { user, admin, testPlan } as const;
 }
 async function planSlugOf(planId: string) {
-  if (!hasServiceRole()) return null;
+  if (!hasServiceRole() || !/^[0-9a-f-]{36}$/i.test(planId)) return null;
+  const { data: { user } } = await (await createClient()).auth.getUser();
+  if (!user) redirect("/entrar"); // service role só depois de validar a sessão
   const { data } = await createAdminClient().from("plans").select("slug").eq("id", planId).maybeSingle();
   return data?.slug ?? null;
 }

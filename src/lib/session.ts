@@ -41,6 +41,7 @@ export async function requireStaff() {
   const ctx = await getContext();
   if (!ctx) redirect("/entrar?next=/admin");
   if (!ctx.isStaff) redirect("/app");
+  if (ctx.profile.suspended_at) redirect("/app"); // conta da equipe suspensa perde o acesso ao admin (o banco também recusa: 019)
   return ctx;
 }
 

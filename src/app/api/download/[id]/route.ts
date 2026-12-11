@@ -1,3 +1,4 @@
+import { clientIp } from "@/lib/rate-limit";
 import { NextResponse, type NextRequest } from "next/server";
 import { readFile } from "fs/promises";
 import path from "path";
@@ -36,7 +37,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.redirect(new URL(`/entrar?next=/app/material/${id}`, req.url));
 
-  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "0.0.0.0";
+  const ip = await clientIp(); // x-real-ip da Vercel (x-forwarded-for pode vir do cliente)
   const ua = req.headers.get("user-agent") ?? "";
   const device = req.cookies.get("pp_device")?.value ?? crypto.randomUUID();
 
