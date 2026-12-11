@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 
 export const metadata = { title: "Revisão pedagógica" };
 const PAGE = 10;
-const FILAS = [["pendentes", "Aguardando revisão"], ["correcao", "Em correção"], ["sem-revisao", "Publicados sem revisão"], ["diversidade", "Diversidade"]] as const;
+const FILAS = [["pendentes", "Aguardando revisão"], ["correcao", "Em correção"], ["sem-revisao", "Publicados sem revisão"], ["duplicatas", "Possíveis duplicatas"], ["diversidade", "Diversidade"]] as const;
 type Fila = (typeof FILAS)[number][0];
 type Row = { id: string; title: string; code: string | null; status: EditorialStatus; cover_url: string | null; activity_format: string | null; reference_month: number | null; grade: { name: string } | null; subject: { name: string } | null };
 const SELECT = "id,title,code,status,cover_url,activity_format,reference_month,grade:grades(name),subject:subjects(name)";
@@ -20,16 +20,21 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
   const { supabase } = ctx;
   const canReview = ["reviewer", "admin"].includes(ctx.profile.role);
 
-  // IDs com revisão aprovada (para a fila "publicados sem revisão" e o painel de diversidade)
-  const [{ count: nPend }, { count: nFix }, { data: approvedRows }, { data: published }] = await Promise.all([
+  // Contagens das filas; "publicados sem revisão" é calculada no banco (sem o corte de 1000 linhas)
+  const [{ count: nPend }, { count: nFix }, { data: unrev }, { data: dupRows }] = await Promise.all([
     supabase.from("materials").select("id", { count: "exact", head: true }).eq("status", "awaiting_review"),
     supabase.from("materials").select("id", { count: "exact", head: true }).eq("status", "awaiting_fix"),
-    supabase.from("material_reviews").select("material_id").eq("decision", "approved").limit(10000),
-    supabase.from("materials").select("id").eq("status", "published").limit(10000),
+    supabase.rpc("unreviewed_published", { p_offset: fila === "sem-revisao" ? (page - 1) * PAGE : 0, p_limit: fila === "sem-revisao" ? PAGE : 1 }),
+    supabase.rpc("possible_duplicates"),
   ]);
-  const reviewed = new Set((approvedRows ?? []).map((r) => r.material_id));
-  const unreviewedIds = (published ?? []).map((m) => m.id).filter((id) => !reviewed.has(id));
-  const counts: Record<Fila, number | null> = { pendentes: nPend ?? 0, correcao: nFix ?? 0, "sem-revisao": unreviewedIds.length, diversidade: null };
+  const dups = (dupRows ?? []) as Dup[];
+  const unrevRows = (unrev ?? []) as { id: string; total: number }[];
+  let nUnrev = Number(unrevRows[0]?.total ?? 0);
+  if (!unrevRows.length && fila === "sem-revisao" && page > 1) {
+    const { data: c } = await supabase.rpc("unreviewed_published", { p_offset: 0, p_limit: 1 });
+    nUnrev = Number((c as { total: number }[] | null)?.[0]?.total ?? 0);
+  }
+  const counts: Record<Fila, number | null> = { pendentes: nPend ?? 0, correcao: nFix ?? 0, "sem-revisao": nUnrev, duplicatas: dups.length, diversidade: null };
 
   let rows: Row[] = [];
   let total = 0;
@@ -40,10 +45,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
       .range((page - 1) * PAGE, page * PAGE - 1);
     rows = (data ?? []) as unknown as Row[]; total = count ?? 0;
   } else if (fila === "sem-revisao") {
-    total = unreviewedIds.length;
-    const { data } = await supabase.from("materials").select(SELECT).in("id", unreviewedIds.length ? unreviewedIds : ["00000000-0000-0000-0000-000000000000"])
-      .order("code", { ascending: true, nullsFirst: false }).order("title").range((page - 1) * PAGE, page * PAGE - 1);
-    rows = (data ?? []) as unknown as Row[];
+    total = nUnrev;
+    if (unrevRows.length) {
+      const { data } = await supabase.from("materials").select(SELECT).in("id", unrevRows.map((r) => r.id));
+      const order = new Map(unrevRows.map((r, i) => [r.id, i]));
+      rows = ((data ?? []) as unknown as Row[]).sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
+    }
   }
 
   const back = `/admin/revisao?fila=${fila}&p=${page}`;
@@ -59,7 +66,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
           </Link>
         ))}
       </nav>
-      {fila === "diversidade" ? <Diversity supabase={supabase} /> : (
+      {fila === "duplicatas" ? <Duplicates supabase={supabase} pairs={dups} /> : fila === "diversidade" ? <Diversity supabase={supabase} /> : (
         <>
           {fila === "sem-revisao" && rows.length > 0 && <p className="mb-4 text-sm text-muted">Já estão visíveis para os professores. Revise e marque o formato; se algo estiver errado, “Pedir correções” tira o material do acervo até ser corrigido.</p>}
           <div className="space-y-4">
@@ -96,6 +103,42 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
           )}
         </>
       )}
+    </>
+  );
+}
+
+type Dup = { reason: "mesmo_arquivo" | "mesmo_titulo"; material_a: string; material_b: string };
+const DUP_REASON = { mesmo_arquivo: "Mesmo arquivo PDF", mesmo_titulo: "Mesmo título no mesmo ano e disciplina" } as const;
+
+/** Possíveis duplicatas: pares para uma pessoa decidir (nada é arquivado automaticamente). */
+async function Duplicates({ supabase, pairs }: { supabase: Awaited<ReturnType<typeof requireStaff>>["supabase"]; pairs: Dup[] }) {
+  if (!pairs.length) return <Card className="p-8 text-center text-muted">Nenhuma duplicata encontrada: nenhum PDF principal repetido e nenhum título repetido no mesmo ano e disciplina.</Card>;
+  const ids = [...new Set(pairs.slice(0, 100).flatMap((p) => [p.material_a, p.material_b]))];
+  const { data } = await supabase.from("materials").select(SELECT).in("id", ids);
+  const byId = new Map(((data ?? []) as unknown as Row[]).map((m) => [m.id, m]));
+  const side = (m?: Row) => m ? (
+    <div className="flex gap-3">
+      {m.cover_url ? <img src={m.cover_url} alt="" className="h-24 w-[4.5rem] shrink-0 rounded border border-line object-cover" loading="lazy" /> : <div className="h-24 w-[4.5rem] shrink-0 rounded bg-canvas" />}
+      <div className="min-w-0 text-sm">
+        <Link href={`/admin/materiais/${m.id}`} className="font-bold text-navy hover:text-orange">{m.title}</Link>
+        <p className="text-xs text-muted">{m.code && <span className="font-mono">{m.code} · </span>}{m.grade?.name} · {m.subject?.name}{m.reference_month ? ` · ${MONTHS[m.reference_month - 1]}` : ""}</p>
+        <div className="mt-1 flex flex-wrap gap-2"><Badge>{EDITORIAL_STATUS[m.status]}</Badge>
+          <a className="text-xs font-semibold text-navy underline" href={`/api/download/${m.id}?imprimir=1`} target="_blank" rel="noopener">Abrir PDF</a></div>
+      </div>
+    </div>
+  ) : <p className="text-sm text-muted">Material indisponível.</p>;
+  return (
+    <>
+      <p className="mb-4 text-sm text-muted">Compare os dois lados. Se forem o mesmo conteúdo, abra o que deve sair e use “Arquivar” na página do material. Títulos iguais podem ser intencionais (ex.: partes 1 e 2) — a decisão é da equipe.</p>
+      <div className="space-y-3">
+        {pairs.slice(0, 100).map((p) => (
+          <Card key={`${p.reason}:${p.material_a}:${p.material_b}`} className="p-4">
+            <Badge tone="orange">{DUP_REASON[p.reason]}</Badge>
+            <div className="mt-3 grid gap-4 md:grid-cols-2">{side(byId.get(p.material_a))}{side(byId.get(p.material_b))}</div>
+          </Card>
+        ))}
+      </div>
+      {pairs.length > 100 && <p className="mt-3 text-sm text-muted">Mostrando 100 de {pairs.length} pares.</p>}
     </>
   );
 }

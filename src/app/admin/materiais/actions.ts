@@ -1,4 +1,5 @@
 "use server";
+import { createHash } from "crypto";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -70,7 +71,12 @@ export async function registerFile(raw: { materialId: string; role: string; buck
   const { data: prev } = await supabase.from("material_files").select("version").eq("material_id", input.materialId).eq("file_role", input.role).order("version", { ascending: false }).limit(1);
   const version = (prev?.[0]?.version ?? 0) + 1;
   await supabase.from("material_files").update({ is_current: false }).eq("material_id", input.materialId).eq("file_role", input.role);
-  const { error } = await supabase.from("material_files").insert({ material_id: input.materialId, file_role: input.role, storage_bucket: input.bucket, storage_path: input.path, version, size_bytes: input.size, uploaded_by: userId });
+  // impressão digital do PDF para detectar o mesmo arquivo enviado em materiais diferentes (migration 023)
+  let sha: string | null = null;
+  const dl = await supabase.storage.from(input.bucket).download(input.path);
+  if (dl.data) sha = createHash("sha256").update(Buffer.from(await dl.data.arrayBuffer())).digest("hex");
+  else console.error("[registerFile] não foi possível ler o arquivo para o hash", input.path, dl.error?.message);
+  const { error } = await supabase.from("material_files").insert({ material_id: input.materialId, file_role: input.role, storage_bucket: input.bucket, storage_path: input.path, version, size_bytes: input.size, uploaded_by: userId, content_sha256: sha });
   if (error) return { error: error.message };
   if (input.role === "main" && version > 1) {
     // substituição do PDF principal incrementa a versão do material

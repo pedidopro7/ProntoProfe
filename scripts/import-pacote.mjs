@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { createHash } from "crypto";
 /**
  * Importa um pacote de atividades (PDFs por matéria + Indice.csv) para o acervo.
  *
@@ -226,9 +227,11 @@ for (const r of rows) {
     for (const role of ["main", "main_bw", "coloring", "answer_key"]) {
       const file = path.join(out, `${r.code}__${role}.pdf`);
       const p = `${m.id}/${role}-v1.pdf`;
-      await upload("materials-private", p, readFileSync(file), "application/pdf");
+      const buf = readFileSync(file);
+      await upload("materials-private", p, buf, "application/pdf");
       await one(db.from("material_files").insert({ material_id: m.id, file_role: role, storage_bucket: "materials-private", storage_path: p,
-        version: 1, is_current: true, size_bytes: statSync(file).size, page_count: 1, uploaded_by: admin.id }));
+        version: 1, is_current: true, size_bytes: statSync(file).size, page_count: 1, uploaded_by: admin.id,
+        content_sha256: createHash("sha256").update(buf).digest("hex") }));
     }
     const thumb = `${m.id}/capa-${r.code.toLowerCase()}.webp`;
     await upload("material-covers", thumb, readFileSync(path.join(out, `${r.code}__thumb.webp`)), "image/webp");
