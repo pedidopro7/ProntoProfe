@@ -20,7 +20,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const gid = grade?.id ?? "";
   const month = Number(todaySP().slice(5, 7));
 
-  const [news, subjects, counts] = await Promise.all([
+  const none = { data: [] as never[] };
+  // sem ano escolar (ex.: equipe), não há o que consultar — evita filtro com id vazio
+  const [news, subjects, counts] = !gid ? [none, none, none] : await Promise.all([
     supabase.from("materials").select(MATERIAL_SELECT).eq("status", "published").eq("grade_id", gid)
       .gte("published_at", new Date(Date.now() - 31 * 864e5).toISOString()).order("published_at", { ascending: false }).order("code", { ascending: true, nullsFirst: false }).limit(8),
     supabase.from("grade_subjects").select("subject:subjects(id,slug,name,color,icon)").eq("grade_id", gid),

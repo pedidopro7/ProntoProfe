@@ -14,7 +14,7 @@ export default async function Page() {
   const ctx = await requireTeacher();
   const { supabase, profile, user } = ctx;
   const [{ data: grades }, { data: reqs }, { data: devices }, { data: alerts }] = await Promise.all([
-    supabase.from("grades").select("id,name").eq("network_id", profile.network_id ?? "").eq("is_active", true).order("position"),
+    profile.network_id ? supabase.from("grades").select("id,name").eq("network_id", profile.network_id).eq("is_active", true).order("position") : Promise.resolve({ data: [] as { id: string; name: string }[] }),
     supabase.from("grade_change_requests").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(10),
     supabase.from("user_devices").select("id,label,last_seen_at").eq("user_id", user.id).order("last_seen_at", { ascending: false }),
     supabase.from("abuse_alerts").select("id,alert_type,created_at,status").eq("user_id", user.id).in("status", ["open", "reviewing", "actioned"]),
