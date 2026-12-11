@@ -12,6 +12,9 @@ Sandbox: Node precisa de `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca
 | Typecheck / lint / unitários / build | ✅ / 0 erros / 32/32 / ✅ | |
 | E2E local (build de produção + banco real, com 018/019) | ✅ **41/41** | novo: conta gratuita vê o limite do mês, "Montar semana" e "relatórios da turma em lote" bloqueados. |
 
+| E2E **em produção** após publicar 0.12.0 (`dpl_Ef2rdZbKXSFQVExjMZJMpCv1h7em`, commit `35ab7a5`) | ⚠️ **40/41** | falhou "compromisso pessoal no calendário": o teste navegava logo após clicar em Adicionar e cancelava o POST da server action (latência de produção). Sem erro no banco nos logs; o mesmo fluxo passou na produção anterior e localmente. Teste corrigido para esperar a resposta; reexecução em produção pendente do próximo deploy. |
+| Matriz de cobertura (banco) | ✅ 2/2 | equipe vê o agregado; professor recebe "Acesso restrito à equipe". |
+
 Não executado nesta fase: pagamento em sandbox do Mercado Pago (sem credenciais sandbox; MCP/docs do MP bloqueados pelo proxy — **não homologado**); teste de carga (proibido em produção; sem ambiente isolado — ver ROADMAP).
 
 ## 10/12/2026 — rodada de qualidade (branch `claude/intensivo-qualidade`)

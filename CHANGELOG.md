@@ -1,4 +1,10 @@
 # Changelog
+## 0.13.0 — 2026-12-11 (cobertura curricular, downloads, índices)
+- **Cobertura curricular** (`/admin/cobertura`, migration 022): matriz ano × disciplina × mês com publicados, revisados, em produção, códigos curriculares distintos e formatos; lacunas marcadas por texto; cada célula abre a lista filtrada (novo filtro por mês em Conteúdos). A visão geral passa a usar o mesmo agregado (sem o corte de 1000 linhas).
+- **Download**: se o arquivo não puder ser preparado, o registro é desfeito (a cota volta) e o motivo vai para o log; PDF limitado a 4 MB no envio (limite de resposta da Vercel).
+- **Índices** (migration 021) para métricas, acervo e limpeza diária.
+- E2E: espera a server action do calendário antes de navegar (falha intermitente do teste em produção).
+
 ## 0.12.0 — 2026-12-11 (Fase 2: gratuito × assinante configurável, auditoria independente, cobrança)
 - **Gratuito × assinante sem mexer no código** (migration 018): Admin → Configurações → "Gratuito × assinante" define planejamentos/mês e relatórios/mês da conta gratuita, se "Montar semana", "relatórios da turma em lote" e compromissos pessoais são livres. A regra vale no banco (gatilhos); a interface mostra "Conta gratuita: X de Y" e bloqueios com link para os planos. Assinantes e equipe não são afetados. Valores iniciais (propostos, editáveis): 3 planejamentos e 2 relatórios por mês; montar semana e lote só para assinantes; agenda pessoal livre.
 - **Auditoria independente** (migration 019): editor não sobrescreve PDF aprovado no Storage nem altera material aprovado por UPDATE direto; material arquivado só volta ao acervo com nova revisão; avisos só pelo admin; conta da equipe suspensa perde os poderes; histórico de status volta a ser gravado.
