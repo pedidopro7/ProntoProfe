@@ -47,7 +47,7 @@ export function QuickUpload({ networks, grades, subjects, gradeSubjects, canPubl
       return setError("Para publicar, confira o PDF e marque todos os itens da revisão pedagógica — ou salve como rascunho.");
     if (!main) return setError("Escolha o PDF do material.");
     if (main.type !== "application/pdf") return setError("O arquivo precisa ser PDF.");
-    if (main.size > 50 * 1024 * 1024) return setError("PDF acima de 50 MB.");
+    if (main.size > 4 * 1024 * 1024) return setError("PDF acima de 4 MB: comprima o arquivo (o download personalizado tem limite de tamanho).");
     if (!picked.length) return setError("Marque pelo menos um ano escolar.");
     if (!subject) return setError("Escolha a disciplina.");
     const key = fd.get("answer_key") as File | null;
@@ -106,7 +106,7 @@ export function QuickUpload({ networks, grades, subjects, gradeSubjects, canPubl
           main ? "border-orange bg-orange-soft/50" : "border-line hover:border-navy-200 hover:bg-canvas")}>
           <FileUp className="h-8 w-8 text-orange" />
           <span className="font-bold text-navy">{main ? main.name : "Clique para escolher o PDF"}</span>
-          <span className="text-xs text-muted">{main ? `${(main.size / 1024 / 1024).toFixed(1)} MB — a capa é gerada automaticamente` : "PDF até 50 MB"}</span>
+          <span className="text-xs text-muted">{main ? `${(main.size / 1024 / 1024).toFixed(1)} MB — a capa é gerada automaticamente` : "PDF até 4 MB"}</span>
           <input type="file" accept="application/pdf" className="sr-only" disabled={busy}
             onChange={(e) => { const f = e.target.files?.[0]; setMain(f); if (f && !title) setTitle(titleFromFile(f)); }} />
         </label>

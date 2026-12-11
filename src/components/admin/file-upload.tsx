@@ -14,7 +14,7 @@ export function FileUpload({ materialId, cover }: { materialId: string; cover?: 
   async function upload(role: string, file: File | undefined) {
     if (!file) return;
     if (file.type !== "application/pdf") return setMsg({ t: "error", m: "Envie um arquivo PDF." });
-    if (file.size > 50 * 1024 * 1024) return setMsg({ t: "error", m: "Arquivo acima de 50 MB." });
+    if (file.size > 4 * 1024 * 1024) return setMsg({ t: "error", m: "Arquivo acima de 4 MB: comprima o PDF (o download personalizado tem limite de tamanho)." });
     setBusy(true); setMsg(undefined);
     const supabase = createClient();
     const path = `${materialId}/${role}-${Date.now()}.pdf`;

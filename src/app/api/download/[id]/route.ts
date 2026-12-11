@@ -13,6 +13,8 @@ export const dynamic = "force-dynamic";
 
 const CONTENT_ROOT = path.join(process.cwd(), "content");
 
+const MAX_RESPONSE_BYTES = 4_400_000;
+
 async function loadOriginal(bucket: string, p: string): Promise<Uint8Array> {
   if (bucket === "bundled") {
     // materiais demonstrativos versionados no repositório (fora de /public)
@@ -55,6 +57,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     const original = await loadOriginal(info.bucket, info.path);
     const holder = info.watermark?.show_name === "none" ? "" : info.watermark?.show_name === "full" ? (info.full_name ?? "") : abbreviateName(info.full_name);
     const pdf = await personalizePdf(original, { holder, licenseCode: info.license_code, downloadCode: info.code, date: dateBR(new Date()) });
+    // A resposta de uma função da Vercel é limitada a 4,5 MB: acima disso o professor receberia erro genérico.
+    if (pdf.byteLength > MAX_RESPONSE_BYTES) throw new Error(`PDF_GRANDE:${pdf.byteLength}`);
     const suffix = role === "answer_key" ? "-guia-do-professor" : role === "main_bw" ? "-pb" : role === "coloring" ? "-para-colorir" : "";
     const res = new NextResponse(Buffer.from(pdf), {
       headers: {
@@ -67,6 +71,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     if (!req.cookies.get("pp_device")) res.cookies.set("pp_device", device, { httpOnly: true, secure: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 365, path: "/" });
     return res;
   } catch (e) {
+    // O download já foi registrado (e contou na cota) antes de carregar o arquivo: desfaz o registro para não
+    // consumir a cota de quem não recebeu nada, e deixa o motivo no log.
+    console.error("[download] falha ao preparar", { material: id, role, code: info.code, error: e instanceof Error ? e.message : String(e) });
+    if (hasServiceRole()) {
+      const del = await createAdminClient().from("downloads").delete().eq("code", info.code).eq("user_id", user.id);
+      if (del.error) console.error("[download] falha ao desfazer registro", info.code, del.error.message);
+    }
     const msg = e instanceof Error && e.message === "STORAGE_NAO_CONFIGURADO"
       ? "O armazenamento de arquivos ainda está sendo configurado. Tente novamente mais tarde."
       : "Não foi possível preparar o arquivo agora. Tente novamente.";

@@ -93,8 +93,8 @@ logs do Postgres e da Vercel em produção. Premissa: testes aprovados **não** 
 ## Desempenho, custo e escala
 | # | P | Problema | Status |
 |---|---|---|---|
-| P1 | P0 | Download monta o PDF inteiro na memória; resposta da Vercel limitada a 4,5 MB (upload aceita 50 MB) → PDF grande falha. | ⏳ limitar upload a 4 MB **ou** servir por URL assinada do Storage. |
-| P2 | P0 | `register_download` conta o download antes de carregar o arquivo: falha consome cota e não deixa log. | ⏳ |
+| P1 | P0 | Download monta o PDF inteiro na memória; resposta da Vercel limitada a 4,5 MB (upload aceita 50 MB) → PDF grande falha. | ✅ upload limitado a 4 MB com mensagem; download recusa acima de 4,4 MB com log (maior PDF atual: 525 KB). URL assinada fica para quando houver PDFs maiores. |
+| P2 | P0 | `register_download` conta o download antes de carregar o arquivo: falha consome cota e não deixa log. | ✅ falha ao preparar o arquivo desfaz o registro (devolve a cota) e grava o motivo no log. |
 | P3 | P1 | Consultas sem paginação truncam em 1000 linhas (mapa do admin, revisão, exportação, contagens). | ⏳ RPCs agregadas. |
 | P4 | P1 | Índices: `downloads(created_at)` para métricas; `materials(grade_id, kind, status, published_at desc)` para o acervo; `rate_limits(window_start)`. | ✅ migration 021. |
 | P5 | P1 | Sem retenção para `downloads`, `audit_logs`, `webhook_events`, `rate_limits`. | ⏳ |
