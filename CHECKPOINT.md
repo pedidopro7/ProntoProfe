@@ -3,6 +3,12 @@
 **Atualizado:** 10/12/2026 · **Branch de trabalho:** `claude/intensivo-qualidade` (a partir de `0407df3`).
 **Produção** (`claude/prontoprofe-setup-infra-f83ze5` → https://pronto-profe-nu.vercel.app) **não foi alterada no código** — publicar exige autorização do responsável.
 
+## Publicação 11/12/2026 (autorizada pelo responsável)
+- Antes: produção = deploy `dpl_hDFvYsHtEDx6pHkp9j9mHwuVWniJ`, commit `0407df3` (candidato a rollback na Vercel).
+- Publicado por fast-forward (sem force push) de `claude/intensivo-qualidade` → `claude/prontoprofe-setup-infra-f83ze5`. Bundle de segurança em `backups/` (fora do git).
+- **Rollback:** Vercel → Deployments → `dpl_hDFvYsHtEDx6pHkp9j9mHwuVWniJ` → Instant Rollback. Compatível com o banco: migrations 012–017 são aditivas; com o código antigo, publicar exige revisão (falha segura com mensagem) e a auditoria antiga continua sem gravar (já era assim). Não reverter migrations.
+- **Backup do banco: indisponível** — Supabase no plano Free (sem backups restauráveis). Ver pendências.
+
 ## Estado atual
 - Banco de produção: migrations 012–016 **aplicadas** (aditivas, não destrutivas). Efeito visível em produção com o código antigo: "Publicar agora"/"Aprovar" no admin passam a exigir a revisão pedagógica e mostram a mensagem "Faça a revisão pedagógica (checklist) antes de aprovar." — a tela de revisão só existe no código novo. **Por isso o deploy desta branch é a próxima decisão.**
 - Código: ver CHANGELOG 0.11.0; auditoria completa e status de cada item em `AUDITORIA.md`; testes em `TESTES.md`; plano e escala em `ROADMAP.md`.

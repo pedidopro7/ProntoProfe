@@ -45,3 +45,4 @@ tests/e2e/last-run.json
 tests/integration/last-billing*.json
 tests/e2e/last-signup.json
 tests/e2e/last-fresh-journey.json
+backups/
