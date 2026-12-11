@@ -13,7 +13,7 @@
 - Publicado `4b48303` (deploy `dpl_BAPoVtBbZyvSEF4y3d2BFZXuNqch`); E2E 40/40 em produção; logs revisados.
 - Migrations **018** (gratuito × assinante), **019** (auditoria do editor) e **020** (pagamento em expirada/estorno) aplicadas — todas aditivas. Rollback de código continua compatível: com o código 0.11.0, a conta gratuita que passa do limite vê erro genérico (o banco recusa), sem perda de dados; 019/020 não exigem código novo.
 - 0.12.0 publicada (`35ab7a5`, deploy `dpl_Ef2rdZbKXSFQVExjMZJMpCv1h7em`); E2E em produção 40/41 — a falha era do próprio teste (navegava antes da server action terminar), corrigido.
-- Depois de 0.12.0 (não publicado ainda): migrations **021** (índices), **022** (matriz de cobertura), **023** (duplicatas, hash dos PDFs), **024** (fila sem revisão no banco) — aplicadas, aditivas; código em 0.13.0 com E2E local 42/42 e simulador de cobrança 21/21. Rollback de código segue compatível (funções novas só são usadas pelo código novo).
+- **0.13.0 publicada** (`85e27bf`, deploy `dpl_EdqUkX6fyBtWw8RR8JxE4gSqix5Z`), E2E em produção 42/42, logs limpos. Conteúdo: migrations **021** (índices), **022** (matriz de cobertura), **023** (duplicatas, hash dos PDFs), **024** (fila sem revisão no banco) — aplicadas, aditivas; código em 0.13.0 com E2E local 42/42 e simulador de cobrança 21/21. Rollback de código segue compatível (funções novas só são usadas pelo código novo).
 - ⚠️ Incidente: o simulador de cobrança apagou todo `webhook_events` (log) — sem impacto em pagamentos/assinaturas. Detalhes em AUDITORIA.md.
 
 ## Estado atual
