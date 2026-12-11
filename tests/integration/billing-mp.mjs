@@ -58,7 +58,9 @@ const results = [];
 const test = async (name, fn) => { try { await fn(); results.push({ name, ok: true }); console.log("✓", name); } catch (e) { results.push({ name, ok: false, error: e.message }); console.log("✗", name, "\n   ", e.message); } };
 const assert = (c, m) => { if (!c) throw new Error(m); };
 const sign = (dataId, reqId) => { const ts = String(Date.now()); return `ts=${ts},v1=${createHmac("sha256", env.MP_WEBHOOK_SECRET).update(`id:${String(dataId).toLowerCase()};request-id:${reqId};ts:${ts};`).digest("hex")}`; };
+const hookIds = new Set(); // ids simulados enviados ao webhook: só os eventos deles são apagados ao final
 const hook = (type, id, { badSig = false } = {}) => {
+  hookIds.add(String(id));
   const reqId = randomUUID();
   return fetch(`${BASE}/api/webhooks/mercadopago?data.id=${id}&type=${type}`, {
     method: "POST", headers: { "content-type": "application/json", "x-request-id": reqId, "x-signature": badSig ? "ts=1,v1=" + "0".repeat(64) : sign(id, reqId) },
@@ -235,10 +237,26 @@ await test("Pix: pagar a renovação estende a partir do vencimento (não de hoj
   const d = days((await sub(pixSub.id)).current_period_end, before);
   assert(d >= 28 && d <= 31, `estendeu ${d} dias a partir do vencimento`);
 });
-await test("Pix: estorno de pagamento aplicado expira o acesso", async () => {
+await test("Pix: estorno da renovação desconta só aquele ciclo (o ciclo já pago continua valendo)", async () => {
+  const before = (await sub(pixSub.id)).current_period_end;
   mp.payments.set("px2", { ...mp.payments.get("px2"), status: "refunded" });
-  await hook("payment", "px2");
+  await hook("payment", "px2"); await hook("payment", "px2"); // repetido: idempotente
+  const s = await sub(pixSub.id);
+  const d = days(before, s.current_period_end);
+  assert(s.status === "active" && d >= 28 && d <= 31, `status ${s.status}, descontou ${d} dias`);
+  assert((await canDownload()) === true, "perdeu o acesso do ciclo pago");
+});
+await test("Pix: estorno do último ciclo pago expira o acesso", async () => {
+  mp.payments.set("px1", { ...mp.payments.get("px1"), status: "refunded" });
+  await hook("payment", "px1");
   assert((await sub(pixSub.id)).status === "expired" && (await canDownload()) === "ASSINATURA_NECESSARIA", "não expirou");
+});
+await test("Pix: pagamento que chega depois de a assinatura expirar reativa o acesso (sem outra assinatura viva)", async () => {
+  mp.payments.set("px3", { id: "px3", status: "approved", transaction_amount: 39.9, external_reference: `charge:${charge2.id}`, date_approved: new Date().toISOString() });
+  await hook("payment", "px3");
+  const s = await sub(pixSub.id);
+  assert(s.status === "active" && days(s.current_period_end, new Date().toISOString()) >= 28, `status ${s.status}`);
+  assert((await canDownload()) === true, "pagou e ficou sem acesso");
 });
 await test("Eventos registrados com processamento (sem erros pendentes)", async () => {
   const { data } = await admin.from("webhook_events").select("event_id,processed_at,error").eq("provider", "mercadopago").is("processed_at", null);
@@ -247,7 +265,8 @@ await test("Eventos registrados com processamento (sem erros pendentes)", async 
 
 await browser.close(); server.close();
 await reset();
-await admin.from("webhook_events").delete().eq("provider", "mercadopago");
+// NUNCA apagar todos os eventos do provedor: o banco é o de produção e guarda webhooks de pagamentos reais.
+for (const id of hookIds) await admin.from("webhook_events").delete().eq("provider", "mercadopago").like("event_id", `%:${id}:%`);
 await admin.from("notifications").delete().eq("user_id", UID);
 await admin.from("downloads").delete().eq("user_id", UID);
 const failed = results.filter((r) => !r.ok);

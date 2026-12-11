@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
     const notProcessed = r.outcome.startsWith("unknown");
     const done = await admin.from("webhook_events").update({
       processed_at: notProcessed ? null : new Date().toISOString(),
-      error: ["applied", "recorded", "canceled", "duplicate"].includes(r.outcome) ? null : `${r.outcome}${r.detail ? `: ${r.detail}` : ""}`.slice(0, 500),
+      error: ["applied", "reactivated", "refunded", "recorded", "canceled", "duplicate"].includes(r.outcome) ? null : `${r.outcome}${r.detail ? `: ${r.detail}` : ""}`.slice(0, 500),
     }).eq("provider", "mercadopago").eq("event_id", key);
     if (done.error) throw new Error(`marcar evento: ${done.error.message}`);
     console.log("[mp-webhook]", key, r.outcome, r.detail ?? "");
