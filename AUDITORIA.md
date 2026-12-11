@@ -84,10 +84,11 @@ logs do Postgres e da Vercel em produção. Premissa: testes aprovados **não** 
 | A2 | P1 | Editor podia alterar por UPDATE direto material aprovado/agendado/publicado. | ✅ 019 (`staff_update` com USING e WITH CHECK). |
 | A3 | P2 | Material arquivado voltava ao acervo sem nova revisão, mesmo com arquivo trocado. | ✅ 019: exige revisão aprovada posterior ao arquivo atual. |
 | A4 | P2 | Editor criava/apagava avisos para todos os professores. | ✅ 019: só admin. |
-| A5 | P2 | Conta da equipe suspensa mantinha os poderes (`is_staff`/`is_admin`). | ✅ 019 no banco; ⏳ `requireStaff` no código também conferir `suspended_at`. |
+| A5 | P2 | Conta da equipe suspensa mantinha os poderes (`is_staff`/`is_admin`). | ✅ 019 no banco + `requireStaff` confere `suspended_at`. |
 | A6 | P3 | Histórico de status gravado pelo app era recusado pela RLS (4 erros nos logs). | ✅ 019 (`staff_insert` com `changed_by = auth.uid()`). |
 | A7 | P2 | LGPD: editor lê todos os perfis, chamados e downloads (precisa só do conteúdo). | ⏳ restringir leitura a revisor/admin ou a views sem dados pessoais. |
-| A8 | P3 | `log_admin_action` aceita ação em texto livre; `reviewGradeRequest` confere papel diferente do banco; rota de download usa `x-forwarded-for` direto; `planSlugOf` usa a service role antes de validar a sessão; callback/confirm de Auth sem `safeNext`; staff consulta assinatura de qualquer usuário. | ⏳ |
+| A8 | P3 | Rota de download usava `x-forwarded-for` direto; `planSlugOf` usava a service role antes de validar a sessão; callback/confirm de Auth sem `safeNext`. | ✅ `clientIp()`, sessão validada antes, `safeNext`. |
+| A9 | P3 | `log_admin_action` aceita ação em texto livre; `reviewGradeRequest` confere papel diferente do banco; staff consulta assinatura de qualquer usuário. | ⏳ |
 
 ## Desempenho, custo e escala
 | # | P | Problema | Status |
