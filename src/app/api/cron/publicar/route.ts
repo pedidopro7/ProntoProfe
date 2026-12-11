@@ -23,18 +23,26 @@ export async function GET(req: NextRequest) {
   const { data: overdue, error: e2 } = await admin.from("subscriptions").update({ status: "past_due" }).eq("status", "active").lt("current_period_end", nowIso).select("id");
   const { data: lapsed, error: e3 } = await admin.from("subscriptions").update({ status: "expired" }).eq("status", "past_due")
     .lt("current_period_end", new Date(Date.now() - graceDays * 864e5).toISOString()).select("id");
-  const { data: oldCharges } = await admin.from("charges").update({ status: "expired" }).eq("status", "pending").lt("expires_at", nowIso).select("id");
+  const { data: oldCharges, error: e4 } = await admin.from("charges").update({ status: "expired" }).eq("status", "pending").lt("expires_at", nowIso).select("id");
+  if (e4) console.error("[cron] falha ao expirar cobranças", e4.message);
   if (e1 || e2 || e3) { console.error("[cron] falha ao atualizar assinaturas", e1?.message, e2?.message, e3?.message); return NextResponse.json({ error: "db" }, { status: 500 }); }
 
   // Pix: nova cobrança a cada vencimento (idempotente por assinatura + vencimento)
-  let pixCreated = 0, pixFailed = 0;
+  let pixCreated = 0, pixFailed = 0, pixSkipped = 0, pixDeferred = 0;
   if (mpConfigured()) {
     const limit = new Date(Date.now() + Number(billing.pix_days_before_due ?? 5) * 864e5).toISOString();
     const { data: due } = await admin.from("subscriptions").select("id,user_id,price_cents,current_period_end,plan:plans(name)")
-      .eq("billing_method", "pix").in("status", ["active", "past_due"]).lte("current_period_end", limit).limit(200);
+      .eq("billing_method", "pix").in("status", ["active", "past_due"]).lte("current_period_end", limit)
+      .order("current_period_end", { ascending: true }).limit(1000);
+    const started = Date.now();
     for (const s of due ?? []) {
+      // orçamento de tempo: o restante fica para a próxima execução (idempotente) — nunca estoura maxDuration
+      if (Date.now() - started > 40_000) { pixDeferred = (due?.length ?? 0) - pixCreated - pixFailed - pixSkipped; break; }
       try {
         const dueDate = new Date(s.current_period_end).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+        // já existe cobrança viva para este vencimento? pula sem chamar Auth nem Mercado Pago
+        const { data: live } = await admin.from("charges").select("status,expires_at").eq("subscription_id", s.id).eq("due_date", dueDate).in("status", ["pending", "paid"]).maybeSingle();
+        if (live && (live.status === "paid" || (live.expires_at && new Date(live.expires_at) > new Date()))) { pixSkipped++; continue; }
         const { data: u } = await admin.auth.admin.getUserById(s.user_id);
         const r = await ensurePixCharge(admin, s, dueDate, u.user?.email ?? "", (s.plan as unknown as { name: string } | null)?.name ?? "Assinatura");
         if (!r.reused) {
@@ -45,7 +53,7 @@ export async function GET(req: NextRequest) {
     }
   }
   await admin.from("rate_limits").delete().lt("window_start", new Date(Date.now() - 2 * 864e5).toISOString());
-  const out = { published, expired: (expired?.length ?? 0) + (lapsed?.length ?? 0), past_due: overdue?.length ?? 0, pix_created: pixCreated, pix_failed: pixFailed, pix_expired: oldCharges?.length ?? 0 };
+  const out = { published, expired: (expired?.length ?? 0) + (lapsed?.length ?? 0), past_due: overdue?.length ?? 0, pix_created: pixCreated, pix_failed: pixFailed, pix_deferred: pixDeferred, pix_expired: oldCharges?.length ?? 0 };
   console.log("[cron] ok", out);
   return NextResponse.json(out, { status: pixFailed ? 207 : 200 });
 }

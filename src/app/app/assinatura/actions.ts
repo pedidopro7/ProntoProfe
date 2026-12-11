@@ -65,16 +65,21 @@ export async function startCheckout(_: unknown, fd: FormData) {
     if (live && live.status !== "pending") return { error: "Você já possui uma assinatura ativa." };
     let sub = live;
     if (sub && (sub.plan_id !== plan.id || sub.billing_method !== method || sub.price_cents !== price)) {
-      if (sub.provider_subscription_id) await cancelPreapproval(sub.provider_subscription_id).catch(() => null);
+      // Só descarta se AINDA estiver pendente: um pagamento pode ter acabado de ativá-la (webhook concorrente).
+      const disc = await admin.from("subscriptions").update({ status: "expired" }).eq("id", sub.id).eq("status", "pending").select("id");
+      if (disc.error) throw new Error(disc.error.message);
+      if (!disc.data?.length) return { error: "Sua assinatura acabou de ser atualizada. Recarregue a página para ver a situação atual." };
+      if (sub.provider_subscription_id) await cancelPreapproval(sub.provider_subscription_id).catch((err) => console.error("[checkout] falha ao cancelar preapproval descartada", sub!.id, err));
       await admin.from("charges").update({ status: "canceled" }).eq("subscription_id", sub.id).in("status", ["creating", "pending"]);
-      await admin.from("subscriptions").update({ status: "expired" }).eq("id", sub.id);
       sub = null;
     }
     if (!sub) {
       const ins = await admin.from("subscriptions").insert({ user_id: user.id, plan_id: plan.id, coupon_id: coupon?.id ?? null, status: "pending", price_cents: price, provider: "mercadopago", billing_method: method }).select("*").single();
       if (ins.error) {
         if (ins.error.code !== "23505") throw new Error(ins.error.message);
-        sub = (await admin.from("subscriptions").select("*").eq("user_id", user.id).eq("status", "pending").single()).data; // corrida entre cliques
+        sub = (await admin.from("subscriptions").select("*").eq("user_id", user.id).eq("status", "pending").maybeSingle()).data; // corrida entre cliques
+        if (sub && (sub.plan_id !== plan.id || sub.billing_method !== method || sub.price_cents !== price))
+          return { error: "Outro pagamento foi iniciado ao mesmo tempo. Recarregue a página e tente novamente." };
       } else {
         sub = ins.data; // o uso do cupom é contado no banco quando o pagamento ativa a assinatura (migration 017)
       }
