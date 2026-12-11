@@ -1,5 +1,8 @@
 # Status do projeto — homologação técnica (05/12/2026)
 
+## 11/12/2026 — Fase 2
+0.11.0 publicada em produção (E2E 40/40 em produção). Em seguida: gratuito × assinante configurável (018), correções da auditoria independente (019) e de cobrança (020) — migrations aplicadas; código em 0.12.0. Detalhes: CHECKPOINT.md, AUDITORIA.md, TESTES.md.
+
 ## 10/12/2026 — rodada de qualidade (ver CHECKPOINT.md)
 Branch `claude/intensivo-qualidade` (não publicada): revisão pedagógica obrigatória, endurecimento de segurança, desempenho RLS, calendário recorrente. Migrations 012–016 já aplicadas no banco de produção. Banco 68/68, unitários 32/32.
 

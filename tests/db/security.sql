@@ -274,6 +274,55 @@ begin
   delete from public.materials where id = mid;
 end $$;
 
+-- ===== Bloco 2d: auditoria independente — editor não contorna a revisão (migration 019) =====
+do $$
+declare
+  sub uuid := (select id from auth.users where email = 'e2e.assinante@prontoprofe.test');
+  ed uuid := (select id from auth.users where email = 'e2e.editor@prontoprofe.test');
+  adm uuid := (select id from auth.users where email = 'e2e.admin@prontoprofe.test');
+  g2 uuid := (select id from public.grades where code = 'EF1-2');
+  full_ck jsonb := (select jsonb_object_agg(k, true) from unnest(public.review_criteria()) k);
+  mid uuid; n int; st text; obj text;
+begin
+  perform pg_temp.as_postgres();
+  insert into public.materials (kind, network_id, grade_id, subject_id, title, slug, status, created_by)
+  values ('activity', (select id from public.networks where slug='sme-sp'), g2, (select id from public.subjects where slug='matematica'), 'E2E Auditoria', 'e2e-aud-' || gen_random_uuid(), 'published', ed) returning id into mid;
+  insert into public.material_files (material_id, file_role, storage_bucket, storage_path, version, is_current, created_at) values (mid, 'main', 'materials-private', mid || '/main-teste.pdf', 1, true, now() - interval '1 hour');
+  select name into obj from storage.objects where bucket_id = 'materials-private' limit 1;
+
+  perform pg_temp.as_user(ed);
+  update public.materials set status = 'draft' where id = mid; get diagnostics n = row_count;
+  insert into results(test, ok, detail) values ('Editor: UPDATE direto não tira material publicado do ar', n = 0, n::text);
+  update storage.objects set metadata = metadata where bucket_id = 'materials-private' and name = obj; get diagnostics n = row_count;
+  insert into results(test, ok, detail) values ('Editor: não sobrescreve arquivo no Storage privado', n = 0, n::text);
+  begin insert into public.notifications (user_id, title, body) values (null, 'Pague o Pix', 'x'); insert into results(test, ok) values ('Editor: não envia aviso aos professores', false);
+  exception when others then insert into results(test, ok, detail) values ('Editor: não envia aviso aos professores', true, sqlerrm); end;
+  insert into public.material_status_history (material_id, from_status, to_status, changed_by, note) values (mid, 'draft', 'draft', ed, 'E2E histórico');
+  insert into results(test, ok) values ('Histórico editorial: equipe registra (antes era recusado em silêncio)', true);
+  begin insert into public.material_status_history (material_id, to_status, changed_by) values (mid, 'draft', adm); insert into results(test, ok) values ('Histórico editorial: não registra em nome de outro', false);
+  exception when others then insert into results(test, ok) values ('Histórico editorial: não registra em nome de outro', true); end;
+
+  perform pg_temp.as_user(adm);
+  perform public.set_material_status(mid, 'archived', 'E2E');
+  perform pg_temp.as_postgres();
+  update public.material_files set created_at = now() where material_id = mid; -- arquivo trocado depois de arquivar
+  perform pg_temp.as_user(adm);
+  begin perform public.set_material_status(mid, 'published'); insert into results(test, ok) values ('Revisão: arquivado não volta ao acervo sem nova revisão', false);
+  exception when others then insert into results(test, ok, detail) values ('Revisão: arquivado não volta ao acervo sem nova revisão', sqlerrm like 'Material arquivado precisa%', sqlerrm); end;
+  perform public.review_material(mid, 'approved', full_ck, null, 'completar');
+  perform public.set_material_status(mid, 'published');
+  select status into st from public.materials where id = mid;
+  insert into results(test, ok, detail) values ('Revisão: com nova revisão, arquivado volta ao acervo', st = 'published', st);
+
+  perform pg_temp.as_postgres();
+  update public.profiles set suspended_at = now() where id = adm;
+  perform pg_temp.as_user(adm);
+  insert into results(test, ok) values ('Equipe suspensa perde poderes de administrador', not public.is_admin() and not public.is_staff());
+  perform pg_temp.as_postgres();
+  update public.profiles set suspended_at = null where id = adm;
+  delete from public.materials where id = mid;
+end $$;
+
 -- ===== Bloco 3: cobrança (Mercado Pago) =====
 do $$
 declare
@@ -319,6 +368,87 @@ begin
   update public.subscriptions set status = 'past_due' where id = sid; update public.subscriptions set status = 'active' where id = sid;
   insert into results(test, ok) values ('Cupom: reativação não conta de novo', (select redemptions from public.coupons where id = cid) = 1);
   delete from public.subscriptions where id = sid; delete from public.coupons where id = cid;
+end $$;
+
+-- ===== Pagamento em assinatura expirada e estorno proporcional (migration 020) =====
+do $$
+declare
+  free uuid := (select id from auth.users where email = 'e2e.gratuito@prontoprofe.test'); -- sem assinatura viva após o bloco 1
+  pm uuid := (select id from public.plans where slug = 'mensal-acumulo');
+  s1 uuid; s2 uuid; r text; e timestamptz; t int;
+begin
+  perform pg_temp.as_postgres();
+  insert into public.subscriptions (user_id, plan_id, status, billing_method, price_cents, current_period_start, current_period_end)
+  values (free, pm, 'expired', 'pix', 4990, now() - interval '40 days', now() - interval '5 days') returning id into s1;
+  r := public.billing_apply_payment(s1, 'sec_020_a', 'approved', 4990, 'pix', now(), null);
+  insert into results(test, ok, detail) values ('Cobrança: Pix pago após expirar reativa a assinatura (sem outra viva)',
+    r = 'reactivated' and (select status = 'active' and current_period_end > now() + interval '27 days' from public.subscriptions where id = s1), r);
+  r := public.billing_apply_payment(s1, 'sec_020_a', 'approved', 4990, 'pix', now(), null);
+  insert into results(test, ok, detail) values ('Cobrança: reativação não se repete (duplicata)', r = 'duplicate', r);
+  r := public.billing_apply_payment(s1, 'sec_020_a', 'refunded', 4990, 'pix', null, null);
+  insert into results(test, ok, detail) values ('Cobrança: estorno do único ciclo expira a assinatura', r = 'refunded' and (select status = 'expired' from public.subscriptions where id = s1), r);
+  r := public.billing_apply_payment(s1, 'sec_020_a', 'refunded', 4990, 'pix', null, null);
+  insert into results(test, ok, detail) values ('Cobrança: estorno repetido é duplicata', r = 'duplicate', r);
+  insert into public.subscriptions (user_id, plan_id, status, billing_method, price_cents, current_period_start, current_period_end)
+  values (free, pm, 'active', 'pix', 4990, now(), now()) returning id into s2;
+  r := public.billing_apply_payment(s2, 'sec_020_c1', 'approved', 4990, 'pix', now(), null);
+  r := public.billing_apply_payment(s2, 'sec_020_c2', 'approved', 4990, 'pix', now(), null);
+  r := public.billing_apply_payment(s2, 'sec_020_c1', 'refunded', 4990, 'pix', null, null);
+  select current_period_end into e from public.subscriptions where id = s2;
+  insert into results(test, ok, detail) values ('Cobrança: estorno de 1 de 2 ciclos desconta só um mês',
+    (select status = 'active' from public.subscriptions where id = s2) and e between now() + interval '27 days' and now() + interval '32 days', e::text);
+  select count(*) into t from public.support_tickets where user_id = free;
+  r := public.billing_apply_payment(s1, 'sec_020_d', 'approved', 4990, 'pix', now(), null);
+  insert into results(test, ok, detail) values ('Cobrança: pagamento em expirada com outra viva abre chamado (nunca silencioso)',
+    r = 'needs_review' and (select status = 'expired' from public.subscriptions where id = s1)
+    and (select count(*) from public.support_tickets where user_id = free) = t + 1, r);
+  delete from public.support_tickets where user_id = free and subject = 'Pagamento recebido em assinatura encerrada';
+  delete from public.notifications where user_id = free and title = 'Pagamento confirmado';
+  delete from public.payments where provider_payment_id like 'sec_020_%';
+  delete from public.subscriptions where id in (s1, s2);
+end $$;
+
+-- ===== Gratuito × assinante configurável (migration 018) =====
+do $$
+declare
+  free uuid := (select id from auth.users where email = 'e2e.gratuito@prontoprofe.test');
+  sub uuid := (select id from auth.users where email = 'e2e.assinante@prontoprofe.test');
+  saved jsonb := (select value from public.app_settings where key = 'access');
+  used int; j jsonb;
+begin
+  perform pg_temp.as_postgres();
+  select count(*) into used from public.lesson_plans where user_id = free and created_at >= date_trunc('month', now() at time zone 'America/Sao_Paulo') at time zone 'America/Sao_Paulo';
+  update public.app_settings set value = jsonb_build_object('planner', jsonb_build_object('free_per_month', used + 1, 'week_builder_free', false),
+    'reports', jsonb_build_object('free_per_month', 0, 'class_batch_free', false), 'calendar', jsonb_build_object('personal_events_free', false)) where key = 'access';
+
+  perform pg_temp.as_user(free);
+  insert into public.lesson_plans (user_id, plan_type, title) values (free, 'weekly', 'E2E limite 1');
+  insert into results(test, ok) values ('Acesso: gratuito cria dentro do limite mensal', true);
+  begin insert into public.lesson_plans (user_id, plan_type, title) values (free, 'weekly', 'E2E limite 2'); insert into results(test, ok) values ('Acesso: gratuito barrado ao passar do limite (no banco)', false);
+  exception when others then insert into results(test, ok, detail) values ('Acesso: gratuito barrado ao passar do limite (no banco)', sqlerrm = 'LIMITE_GRATUITO:planner.create', sqlerrm); end;
+  begin insert into public.reports (user_id, report_type, title, body) values (free, 'bimestral', 'E2E', 'x'); insert into results(test, ok) values ('Acesso: limite 0 = só assinantes', false);
+  exception when others then insert into results(test, ok, detail) values ('Acesso: limite 0 = só assinantes', sqlerrm = 'LIMITE_GRATUITO:reports.create', sqlerrm); end;
+  begin insert into public.personal_events (user_id, title, starts_on) values (free, 'E2E', current_date); insert into results(test, ok) values ('Acesso: recurso desligado para gratuito', false);
+  exception when others then insert into results(test, ok, detail) values ('Acesso: recurso desligado para gratuito', true, sqlerrm); end;
+  j := public.feature_gate('planner.week_builder');
+  insert into results(test, ok, detail) values ('Acesso: semana em 1 clique bloqueada para gratuito', (j->>'allowed')::boolean = false, j::text);
+  begin j := public.feature_gate('inventado'); insert into results(test, ok) values ('Acesso: recurso desconhecido recusado', false);
+  exception when others then insert into results(test, ok) values ('Acesso: recurso desconhecido recusado', true); end;
+
+  perform pg_temp.as_user(sub);
+  j := public.feature_gate('planner.week_builder');
+  insert into results(test, ok, detail) values ('Acesso: assinante mantém tudo liberado', (j->>'allowed')::boolean and (j->>'subscriber')::boolean, j::text);
+  insert into public.reports (user_id, report_type, title, body) values (sub, 'bimestral', 'E2E assinante', 'x');
+  insert into results(test, ok) values ('Acesso: assinante cria sem limite', true);
+
+  perform pg_temp.as_anon();
+  begin j := public.feature_gate('planner.create'); insert into results(test, ok) values ('Acesso: anônimo não consulta', false);
+  exception when others then insert into results(test, ok) values ('Acesso: anônimo não consulta', true); end;
+
+  perform pg_temp.as_postgres();
+  update public.app_settings set value = saved where key = 'access';
+  delete from public.lesson_plans where user_id = free and title like 'E2E limite%';
+  delete from public.reports where user_id = sub and title = 'E2E assinante';
 end $$;
 
 select n, ok, test, detail from results order by n;

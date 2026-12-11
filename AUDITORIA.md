@@ -57,3 +57,49 @@ Planejamento de capacidade: ver `ROADMAP.md` → "Escala".
 ✅ também: lista de aparelhos legível; tour salvo na conta (`preferences.tour_seen_at`, não reaparece em outro aparelho); calendário mensal no celular mostra marcadores + lista do mês; E2E limpa os próprios dados ao terminar.
 ✅ **Bug intermitente encontrado no E2E (também em produção, ~1 em 3 cliques):** clicar num evento do calendário às vezes não fazia nada — a navegação do cliente do Next (15.5) recebia a resposta mas não aplicava. Links internos do calendário viraram links comuns (página renderizada no servidor); 5/5 em seguida. Causa raiz no roteador não isolada; monitorar outros filtros por parâmetro.
 ⏳ pendentes: filtros do acervo exigem "Filtrar".
+
+# Auditoria independente — 11/12/2026 (Fase 2, após a publicação de 0.11.0)
+
+Método: três auditorias separadas (cobrança/concorrência, autorização/vazamento, desempenho/custo), leitura de código e funções do banco,
+logs do Postgres e da Vercel em produção. Premissa: testes aprovados **não** provam ausência de problemas — cada item abaixo foi lido no código.
+
+## Cobrança e concorrência
+| # | P | Problema | Status |
+|---|---|---|---|
+| B1 | P0 | Pagamento aprovado em assinatura já `expired` era registrado e ignorado (`ignored_expired`): o professor pagava e ficava sem acesso. Acontecia com Pix pago entre o 4º e o 10º dia após o vencimento (o cron expira em vencimento+3; o Pix vale até vencimento+10) e com cartão após o lapso. | ✅ migration 020: reativa por um ciclo se não houver outra assinatura viva; se houver, registra, abre chamado e auditoria (`needs_review`) — nunca silencioso. 6 testes em `security.sql`. |
+| B2 | P1 | Estorno/chargeback expirava a assinatura inteira, inclusive meses pagos por outros pagamentos. | ✅ 020: desconta um ciclo; expira só se o período acabou; estorno repetido é idempotente (`payments.refunded_at`). |
+| B3 | P1 | `startCheckout` podia marcar como `expired` uma assinatura pendente que o webhook acabara de ativar (corrida entre trocar a forma de pagamento e o pagamento). | ✅ descarte condicional (`status = 'pending'`) com contagem de linhas; preapproval/cobranças só são canceladas depois. |
+| B4 | P2 | Corrida entre dois cliques de checkout com planos/formas diferentes reaproveitava a pendente errada. | ✅ confere plano, forma e preço; senão pede para recarregar. |
+| B5 | P0/P2 | Cron Pix: `limit(200)` sem ordem (assinaturas podiam nunca receber cobrança), chamada ao Auth por assinatura mesmo com cobrança já criada, sem orçamento de tempo. | ✅ ordem por vencimento, pula quem já tem cobrança viva, orçamento de 40 s (restante na próxima execução), erro ao expirar cobranças registrado. |
+| B6 | P1 | `coupons.duration_cycles` não é aplicado (desconto vale para sempre); `max_redemptions` pode ser ultrapassado por checkouts simultâneos; sem limite de uso por professor nem restrição por plano. | ⏳ hoje há 0 cupons em produção. Fazer antes de criar o primeiro cupom: reserva atômica no checkout + regra por professor + ciclos. |
+| B7 | P2 | Preapproval de cartão não é cancelada quando a assinatura expira por falta de pagamento; cobrança posterior agora reativa (B1), mas o professor pode não querer. | ⏳ decidir regra comercial (👤): cancelar a preapproval no lapso ou manter tentativa. |
+| B8 | P2 | Primeira cobrança Pix usa a data de hoje como vencimento: pendente aberta em dias diferentes gera cobranças diferentes. | ⏳ (a anterior expira; risco é pagamento duplo → agora vira chamado, não perda). |
+| B9 | P2 | Assinatura cancelada com dias restantes pode iniciar nova compra; a nova começa do zero (perde os dias). | ⏳ |
+| B10 | P3 | Cancelamento falha se a preapproval já estiver cancelada no MP; pagamento a menor não gera alerta (fica `pending_review`); plano anual mostra "/mês" em um ponto; janela de replay do webhook de 24 h. | ⏳ |
+
+## Autorização e dados pessoais
+| # | P | Problema | Status |
+|---|---|---|---|
+| A1 | P1 | Editor podia sobrescrever o PDF de material aprovado direto no Storage (política `staff_update_private`). | ✅ 019: só revisor/admin. |
+| A2 | P1 | Editor podia alterar por UPDATE direto material aprovado/agendado/publicado. | ✅ 019 (`staff_update` com USING e WITH CHECK). |
+| A3 | P2 | Material arquivado voltava ao acervo sem nova revisão, mesmo com arquivo trocado. | ✅ 019: exige revisão aprovada posterior ao arquivo atual. |
+| A4 | P2 | Editor criava/apagava avisos para todos os professores. | ✅ 019: só admin. |
+| A5 | P2 | Conta da equipe suspensa mantinha os poderes (`is_staff`/`is_admin`). | ✅ 019 no banco; ⏳ `requireStaff` no código também conferir `suspended_at`. |
+| A6 | P3 | Histórico de status gravado pelo app era recusado pela RLS (4 erros nos logs). | ✅ 019 (`staff_insert` com `changed_by = auth.uid()`). |
+| A7 | P2 | LGPD: editor lê todos os perfis, chamados e downloads (precisa só do conteúdo). | ⏳ restringir leitura a revisor/admin ou a views sem dados pessoais. |
+| A8 | P3 | `log_admin_action` aceita ação em texto livre; `reviewGradeRequest` confere papel diferente do banco; rota de download usa `x-forwarded-for` direto; `planSlugOf` usa a service role antes de validar a sessão; callback/confirm de Auth sem `safeNext`; staff consulta assinatura de qualquer usuário. | ⏳ |
+
+## Desempenho, custo e escala
+| # | P | Problema | Status |
+|---|---|---|---|
+| P1 | P0 | Download monta o PDF inteiro na memória; resposta da Vercel limitada a 4,5 MB (upload aceita 50 MB) → PDF grande falha. | ⏳ limitar upload a 4 MB **ou** servir por URL assinada do Storage. |
+| P2 | P0 | `register_download` conta o download antes de carregar o arquivo: falha consome cota e não deixa log. | ⏳ |
+| P3 | P1 | Consultas sem paginação truncam em 1000 linhas (mapa do admin, revisão, exportação, contagens). | ⏳ RPCs agregadas. |
+| P4 | P1 | Índices: `downloads(created_at)` para métricas; `materials(grade_id, kind, status, published_at desc)` para o acervo; `rate_limits(window_start)`. | ⏳ |
+| P5 | P1 | Sem retenção para `downloads`, `audit_logs`, `webhook_events`, `rate_limits`. | ⏳ |
+| P6 | P1 | Limites por IP (cadastro 8/h, login 30/5 min) baixos para escola com NAT. | ⏳ ajustar por e-mail + IP. |
+| P7 | P2 | ~7 idas ao banco por página logada; cascatas no acervo e na página do material; `/amostras` dinâmica por cookie. | ⏳ |
+| P8 | P3 | Erros de UUID vazio em início/perfil para conta sem série (6 nos logs). | ✅ consultas puladas sem série. |
+| P9 | P3 | Backups: plano Free do Supabase não tem backup restaurável. | 👤 Pro recomendado antes de escalar a cobrança. |
+
+Teste de carga: **não** executado contra produção (proibido). Plano em `ROADMAP.md` → "Escala": projeto Supabase de staging + preview da Vercel + k6 com dados sintéticos.

@@ -1,6 +1,6 @@
 # Checkpoint — operação de desenvolvimento intensivo
 
-**Atualizado:** 10/12/2026 · **Branch de trabalho:** `claude/intensivo-qualidade` (a partir de `0407df3`).
+**Atualizado:** 11/12/2026 · **Branch de trabalho:** `claude/intensivo-qualidade` (a partir de `0407df3`).
 **Produção** (`claude/prontoprofe-setup-infra-f83ze5` → https://pronto-profe-nu.vercel.app) **não foi alterada no código** — publicar exige autorização do responsável.
 
 ## Publicação 11/12/2026 (autorizada pelo responsável)
@@ -8,6 +8,11 @@
 - Publicado por fast-forward (sem force push) de `claude/intensivo-qualidade` → `claude/prontoprofe-setup-infra-f83ze5`. Bundle de segurança em `backups/` (fora do git).
 - **Rollback:** Vercel → Deployments → `dpl_hDFvYsHtEDx6pHkp9j9mHwuVWniJ` → Instant Rollback. Compatível com o banco: migrations 012–017 são aditivas; com o código antigo, publicar exige revisão (falha segura com mensagem) e a auditoria antiga continua sem gravar (já era assim). Não reverter migrations.
 - **Backup do banco: indisponível** — Supabase no plano Free (sem backups restauráveis). Ver pendências.
+
+## Fase 2 — após a publicação (11/12)
+- Publicado `4b48303` (deploy `dpl_BAPoVtBbZyvSEF4y3d2BFZXuNqch`); E2E 40/40 em produção; logs revisados.
+- Migrations **018** (gratuito × assinante), **019** (auditoria do editor) e **020** (pagamento em expirada/estorno) aplicadas — todas aditivas. Rollback de código continua compatível: com o código 0.11.0, a conta gratuita que passa do limite vê erro genérico (o banco recusa), sem perda de dados; 019/020 não exigem código novo.
+- Próximo deploy: 0.12.0 (código de 018–020) por fast-forward.
 
 ## Estado atual
 - Banco de produção: migrations 012–016 **aplicadas** (aditivas, não destrutivas). Efeito visível em produção com o código antigo: "Publicar agora"/"Aprovar" no admin passam a exigir a revisão pedagógica e mostram a mensagem "Faça a revisão pedagógica (checklist) antes de aprovar." — a tela de revisão só existe no código novo. **Por isso o deploy desta branch é a próxima decisão.**

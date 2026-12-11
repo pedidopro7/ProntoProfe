@@ -1,5 +1,12 @@
 # Pendências reais (05/12/2026)
 
+## Novas (11/12) — dependem do responsável
+- Confirmar os limites iniciais da conta gratuita (Admin → Configurações → Gratuito × assinante): 3 planejamentos/mês, 2 relatórios/mês, montar semana e lote só assinantes, agenda pessoal livre.
+- Supabase **Pro** (backups restauráveis) antes de escalar a cobrança — hoje plano Free, sem backup.
+- Credenciais **sandbox** do Mercado Pago (Access Token de teste + segredo do webhook de teste) para homologar sem cobrança real: configurar como variáveis da Vercel em um ambiente Preview (nunca no chat).
+- Regra comercial: cancelar a assinatura do cartão no Mercado Pago quando o acesso expira por falta de pagamento? (AUDITORIA B7)
+- Antes de criar o primeiro cupom: aguardar a correção B6 (ciclos de desconto, limite atômico, uso por professor).
+
 ## Novas (10/12) — detalhes em CHECKPOINT.md
 - Autorizar deploy da branch `claude/intensivo-qualidade` (o banco já exige revisão pedagógica para aprovar).
 - Revisar as 180 atividades do 1º ano em `/admin/revisao?fila=sem-revisao`.

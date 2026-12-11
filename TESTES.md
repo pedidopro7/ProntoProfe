@@ -3,6 +3,17 @@
 Comandos: `npm run typecheck && npm run lint && npm test && npm run build`; E2E `BASE_URL=<url> npm run e2e` (contas `e2e.*@prontoprofe.test`); banco: `tests/db/security.sql` (rodar no SQL editor/MCP — cria/limpa dados das contas de teste).
 Sandbox: Node precisa de `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt`; para servidor local acrescente `NO_PROXY=localhost,127.0.0.1`.
 
+## 11/12/2026 — Fase 2 (publicação, auditoria, gratuito × assinante, cobrança)
+| Suíte | Resultado | Observação |
+|---|---|---|
+| E2E **em produção** após publicar 0.11.0 (`dpl_BAPoVtBbZyvSEF4y3d2BFZXuNqch`, commit `4b48303`) | ✅ **40/40** | contas de teste identificadas; limpeza removeu 5 materiais E2E; nenhum dado de professor real alterado. |
+| Logs pós-publicação | ✅ | Vercel: 0 erros/avisos de runtime no deploy (3 h). Postgres: 6× `uuid ""` (início/perfil sem série → corrigido) e 4× RLS em `material_status_history` (→ 019); demais são dos testes negativos. |
+| Segurança do banco — novos blocos | ✅ 9/9 gratuito × assinante (018) · ✅ 8/8 auditoria do editor (019) · ✅ 6/6 cobrança expirada/estorno (020) | rodados em produção com contas de teste; dados criados são apagados no próprio bloco; config `access` restaurada. |
+| Typecheck / lint / unitários / build | ✅ / 0 erros / 32/32 / ✅ | |
+| E2E local (build de produção + banco real, com 018/019) | ✅ **41/41** | novo: conta gratuita vê o limite do mês, "Montar semana" e "relatórios da turma em lote" bloqueados. |
+
+Não executado nesta fase: pagamento em sandbox do Mercado Pago (sem credenciais sandbox; MCP/docs do MP bloqueados pelo proxy — **não homologado**); teste de carga (proibido em produção; sem ambiente isolado — ver ROADMAP).
+
 ## 10/12/2026 — rodada de qualidade (branch `claude/intensivo-qualidade`)
 | Suíte | Resultado | Observação |
 |---|---|---|
