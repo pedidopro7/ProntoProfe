@@ -11,10 +11,11 @@ export default async function Page() {
     supabase.rpc("admin_metrics"),
     supabase.from("grades").select("id,name").order("position"),
     supabase.from("subjects").select("id,name").order("name"),
-    supabase.from("materials").select("grade_id,subject_id").eq("status", "published").limit(10000),
+    supabase.rpc("coverage_matrix", { p_school_year: null }), // agregado no banco (sem o corte de 1000 linhas)
   ]);
   const cell = new Map<string, number>();
-  (pubs ?? []).forEach((r) => cell.set(`${r.grade_id}:${r.subject_id}`, (cell.get(`${r.grade_id}:${r.subject_id}`) ?? 0) + 1));
+  ((pubs ?? []) as { grade_id: string; subject_id: string; published: number }[])
+    .forEach((r) => cell.set(`${r.grade_id}:${r.subject_id}`, (cell.get(`${r.grade_id}:${r.subject_id}`) ?? 0) + r.published));
   if (error) return <p>Erro ao carregar indicadores.</p>;
   const m = data as M;
   const churn = m.active_subscribers ? (m.cancellations_30d / (m.active_subscribers + m.cancellations_30d)) * 100 : 0;
@@ -39,7 +40,7 @@ export default async function Page() {
       </div>
       <Card className="mb-6 overflow-x-auto p-5">
         <p className="font-extrabold text-navy">Materiais publicados por ano e disciplina</p>
-        <p className="text-xs text-muted">Clique num número para ver a lista. Em laranja: nada publicado ainda.</p>
+        <p className="text-xs text-muted">Clique num número para ver a lista. Em laranja: nada publicado ainda. Mês a mês em <Link href="/admin/cobertura" className="font-semibold text-navy underline">Cobertura curricular</Link>.</p>
         <table className="mt-3 w-full min-w-[640px] text-center text-sm">
           <thead><tr><th className="p-2 text-left text-xs text-muted">Disciplina</th>{(grades ?? []).map((g) => <th key={g.id} className="p-2 text-xs text-muted">{g.name}</th>)}</tr></thead>
           <tbody className="divide-y divide-line">

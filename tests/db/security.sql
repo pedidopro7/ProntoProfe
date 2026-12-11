@@ -451,4 +451,18 @@ begin
   delete from public.reports where user_id = sub and title = 'E2E assinante';
 end $$;
 
+-- ===== Matriz de cobertura (migration 022) =====
+do $$
+declare adm uuid := (select id from auth.users where email = 'e2e.admin@prontoprofe.test');
+  sub uuid := (select id from auth.users where email = 'e2e.assinante@prontoprofe.test'); n int;
+begin
+  perform pg_temp.as_user(adm);
+  select count(*) into n from public.coverage_matrix(null);
+  insert into results(test, ok, detail) values ('Cobertura: equipe vê a matriz agregada', n > 0, n || ' células');
+  perform pg_temp.as_user(sub);
+  begin perform * from public.coverage_matrix(null); insert into results(test, ok) values ('Cobertura: professor não acessa a matriz', false);
+  exception when others then insert into results(test, ok, detail) values ('Cobertura: professor não acessa a matriz', true, sqlerrm); end;
+  perform pg_temp.as_postgres();
+end $$;
+
 select n, ok, test, detail from results order by n;

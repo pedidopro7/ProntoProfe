@@ -285,7 +285,11 @@ await test("Calendário: visões mês/semana/lista e compromisso pessoal", async
   await page.goto("/app/calendario?ver=lista&mes=2027-06");
   await page.goto("/app/calendario?ver=semana");
   await page.fill('aside input[name="title"], input[name="title"]', "E2E Reunião pedagógica");
-  await page.click('button:has-text("Adicionar")');
+  // espera a server action responder antes de navegar (navegar antes cancela o POST — falha intermitente em produção)
+  await Promise.all([
+    page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/app/calendario")),
+    page.click('button:has-text("Adicionar")'),
+  ]);
   await page.goto("/app/calendario?ver=lista");
   await page.getByText("E2E Reunião pedagógica").first().waitFor();
 });
@@ -388,12 +392,21 @@ await test("Webhook Mercado Pago sem assinatura válida é rejeitado", async () 
 const adm = await login(env.E2E_ADMIN_EMAIL, env.E2E_ADMIN_PASSWORD, { viewport: { width: 1440, height: 900 } });
 await test("Admin: painel e todas as seções carregam", async () => {
   const { page } = adm;
-  for (const p of ["/admin", "/admin/materiais", "/admin/materiais/novo", "/admin/materiais/lote", "/admin/professores", "/admin/solicitacoes", "/admin/alertas", "/admin/financeiro", "/admin/planos", "/admin/suporte", "/admin/calendario", "/admin/curriculo", "/admin/notificacoes", "/admin/configuracoes", "/admin/auditoria"]) {
+  for (const p of ["/admin", "/admin/materiais", "/admin/materiais/novo", "/admin/materiais/lote", "/admin/revisao", "/admin/cobertura", "/admin/professores", "/admin/solicitacoes", "/admin/alertas", "/admin/financeiro", "/admin/planos", "/admin/suporte", "/admin/calendario", "/admin/curriculo", "/admin/notificacoes", "/admin/configuracoes", "/admin/auditoria"]) {
     const r = await page.goto(p);
     assert(r.status() === 200, `${p} → ${r.status()}`);
     assert(await page.getByText(/Application error|Erro ao carregar/).count() === 0, "erro em " + p);
   }
   await page.goto("/admin"); await page.waitForTimeout(600); await page.screenshot({ path: `${SHOTS}/admin-dashboard.png` });
+});
+
+await test("Admin: matriz de cobertura por ano × disciplina × mês com links para a lista", async () => {
+  const { page } = adm;
+  await page.goto("/admin/cobertura");
+  await page.getByText(/disciplina × mês/).first().waitFor();
+  assert(await page.locator('a[href*="/admin/materiais?ano="][href*="mes="]').count() > 0, "células da matriz sem link");
+  assert(await page.getByText(/Publicados com revisão aprovada/).count() === 1, "indicador de revisão ausente");
+  await page.screenshot({ path: `${SHOTS}/admin-cobertura.png`, fullPage: true });
 });
 
 await test("Admin: rascunho, upload com capa automática e fluxo editorial", async () => {

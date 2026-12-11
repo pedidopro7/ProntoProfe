@@ -4,7 +4,7 @@ import { Badge, ButtonLink, Card, Input, PageHeader, Select, Button } from "@/co
 import { EDITORIAL_STATUS, KIND_LABEL, MONTHS, type MaterialKind, type EditorialStatus } from "@/lib/constants";
 import { dateBR } from "@/lib/format";
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ status?: string; q?: string; tipo?: string; ano?: string; disciplina?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ status?: string; q?: string; tipo?: string; ano?: string; disciplina?: string; mes?: string }> }) {
   const sp = await searchParams;
   const { supabase } = await requireStaff();
   const [{ data: grades }, { data: subjects }] = await Promise.all([
@@ -16,6 +16,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   if (sp.tipo) q = q.eq("kind", sp.tipo);
   if (sp.ano) q = q.eq("grade_id", sp.ano);
   if (sp.disciplina) q = q.eq("subject_id", sp.disciplina);
+  const mes = Number(sp.mes);
+  if (Number.isInteger(mes) && mes >= 1 && mes <= 12) q = q.eq("reference_month", mes);
   if (sp.q) { const t = sp.q.replace(/[%,()]/g, " ").trim(); q = q.or(`title.ilike.%${t}%,code.ilike.%${t}%`); }
   const { data } = await q;
   const rows = (data ?? []) as unknown as { id: string; title: string; kind: MaterialKind; status: EditorialStatus; reference_month: number | null; updated_at: string; is_free_sample: boolean; is_demo: boolean; grade: { name: string }; subject: { name: string } }[];
@@ -28,6 +30,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
         <Select name="disciplina" defaultValue={sp.disciplina ?? ""}><option value="">Todas as disciplinas</option>{(subjects ?? []).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</Select>
         <Select name="status" defaultValue={sp.status ?? ""}><option value="">Todos os status</option>{Object.entries(EDITORIAL_STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
         <Select name="tipo" defaultValue={sp.tipo ?? ""}><option value="">Todos os tipos</option>{Object.entries(KIND_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
+        {sp.mes && <input type="hidden" name="mes" value={sp.mes} />}
         <Button variant="navy">Filtrar</Button>
       </form>
       <Card className="overflow-x-auto">
