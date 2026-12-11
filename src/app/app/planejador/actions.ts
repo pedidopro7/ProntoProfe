@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { gate, limitMessage, lockedMessage } from "@/lib/access";
 
 const opt = z.string().trim().max(5000).optional().transform((v) => v || null);
 const schema = z.object({
@@ -31,7 +32,7 @@ export async function savePlan(_: unknown, fd: FormData) {
   const res = id
     ? await supabase.from("lesson_plans").update(row).eq("id", id).select("id").single()
     : await supabase.from("lesson_plans").insert(row).select("id").single();
-  if (res.error) return { error: "Não foi possível salvar. Tente novamente." };
+  if (res.error) return { error: limitMessage(res.error) ?? "Não foi possível salvar. Tente novamente." };
   revalidatePath("/app/planejador");
   redirect(`/app/planejador/${res.data.id}?salvo=1`);
 }
@@ -42,7 +43,8 @@ export async function duplicatePlan(fd: FormData) {
   if (!p) return;
   const { id: _id, created_at: _c, updated_at: _u, ...rest } = p;
   void _id; void _c; void _u;
-  const { data } = await supabase.from("lesson_plans").insert({ ...rest, title: `${p.title} (cópia)` }).select("id").single();
+  const { data, error } = await supabase.from("lesson_plans").insert({ ...rest, title: `${p.title} (cópia)` }).select("id").single();
+  if (error) redirect(`/app/planejador/${p.id}?erro=${encodeURIComponent(limitMessage(error) ?? "Não foi possível duplicar.")}`);
   revalidatePath("/app/planejador");
   if (data) redirect(`/app/planejador/${data.id}`);
 }
@@ -66,6 +68,7 @@ export async function buildWeek(_: unknown, fd: FormData) {
   const theme = String(fd.get("theme") ?? "").trim().slice(0, 120) || null;
   const start = String(fd.get("start_date") ?? "");
   if (!/^[0-9a-f-]{36}$/.test(grade_id) || !/^\d{4}-\d{2}-\d{2}$/.test(start)) return { error: "Escolha o ano e a data de início." };
+  if (!(await gate(supabase, "planner.week_builder")).allowed) return { error: lockedMessage("planner.week_builder") };
 
   // segunda-feira da semana escolhida
   const d = new Date(start + "T12:00:00Z");
@@ -108,7 +111,7 @@ export async function buildWeek(_: unknown, fd: FormData) {
     notes: mats.length ? null : `Ainda não há materiais publicados para ${g?.name ?? "este ano"} com esses filtros — complete os dias manualmente.`,
     linked_material_ids: mats.map((m) => m.id),
   }).select("id").single();
-  if (error) return { error: "Não foi possível montar a semana." };
+  if (error) return { error: limitMessage(error) ?? "Não foi possível montar a semana." };
   revalidatePath("/app/planejador");
   redirect(`/app/planejador/${data.id}?salvo=1`);
 }

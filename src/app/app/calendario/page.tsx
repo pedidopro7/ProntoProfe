@@ -1,7 +1,9 @@
 import { CalendarDays as CalendarDays } from "lucide-react";
 import Link from "next/link";
 import { requireTeacher } from "@/lib/session";
-import { Badge, Button, Card, Field, Input, PageHeader } from "@/components/ui";
+import { Alert, Badge, Button, Card, Field, Input, PageHeader } from "@/components/ui";
+import { gate } from "@/lib/access";
+import { LockedFeature } from "@/components/access-notice";
 import { MaterialCard, MATERIAL_SELECT, type MaterialRow } from "@/components/material-card";
 import { addPersonalEvent, deletePersonalEvent } from "./actions";
 import { MONTHS } from "@/lib/constants";
@@ -16,7 +18,7 @@ const TYPE: Record<string, [string, string]> = {
   release: ["Lançamento", "bg-sky-600"], personal: ["Pessoal", "bg-navy-600"],
 };
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ mes?: string; ver?: string; evento?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ mes?: string; ver?: string; evento?: string; erro?: string }> }) {
   const sp = await searchParams;
   const ctx = await requireTeacher();
   const { supabase, user } = ctx;
@@ -27,10 +29,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   const to = new Date(y, m + 1, 0).toISOString().slice(0, 10);
 
   const net = `network_id.eq.${ctx.profile.network_id},network_id.is.null`;
-  const [{ data: once }, { data: yearly }, { data: mine }] = await Promise.all([
+  const [{ data: once }, { data: yearly }, { data: mine }, personalGate] = await Promise.all([
     supabase.from("calendar_events").select("id,title,description,event_type,starts_on,ends_on,theme_tags").or(net).eq("recurs_yearly", false).gte("starts_on", from).lte("starts_on", to).order("starts_on"),
     supabase.from("calendar_events").select("id,title,description,event_type,starts_on,ends_on,theme_tags").or(net).eq("recurs_yearly", true),
     supabase.from("personal_events").select("id,title,notes,starts_on").eq("user_id", user.id).gte("starts_on", from).lte("starts_on", to).order("starts_on"),
+    gate(supabase, "calendar.personal_events"),
   ]);
   // datas de dia fixo (feriados, datas comemorativas) são projetadas no ano exibido
   const projected = (yearly ?? []).flatMap((e) => {
@@ -70,6 +73,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   return (
     <>
       <PageHeader icon={<CalendarDays />} title="Calendário pedagógico" subtitle="Datas importantes e seus compromissos, conectados ao acervo." />
+      {sp.erro && <div className="mb-4"><Alert tone="error">{sp.erro.slice(0, 200)}</Alert></div>}
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <Card className="p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -151,13 +155,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
           )}
           <Card className="p-5">
             <p className="font-extrabold text-navy">Novo compromisso</p>
+            {!personalGate.allowed ? <div className="mt-3"><LockedFeature title="Seus compromissos no calendário" text="Com a assinatura, você anota reuniões, entregas e lembretes junto às datas pedagógicas." /></div> : (
             <form action={addPersonalEvent} className="mt-3 space-y-3">
               <Field label="Título"><Input name="title" required maxLength={120} /></Field>
               <Field label="Data"><Input type="date" name="starts_on" required defaultValue={todayIso} /></Field>
               <Field label="Anotações"><Input name="notes" maxLength={1000} /></Field>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="remind" className="h-4 w-4 accent-[#FF7A00]" />Lembrar-me</label>
               <Button className="w-full">Adicionar</Button>
-            </form>
+            </form>)}
           </Card>
         </div>
       </div>

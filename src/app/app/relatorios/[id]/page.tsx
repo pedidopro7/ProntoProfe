@@ -8,7 +8,7 @@ import { dateBR } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { Printer, Copy, Trash2, FileText, ChevronLeft, ChevronRight } from "lucide-react";
 
-export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ aviso?: string; aba?: string; salvo?: string }> }) {
+export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ aviso?: string; erro?: string; aba?: string; salvo?: string }> }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const { supabase } = await requireTeacher();
   const { data: r } = await supabase.from("reports").select("*").eq("id", id).maybeSingle();
@@ -30,6 +30,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   return (
     <div className="mx-auto max-w-3xl">
       <Link href="/app/relatorios" className="mb-3 inline-block text-sm font-semibold text-muted hover:text-navy">← Relatórios</Link>
+      {sp.erro && <div className="mb-4"><Alert tone="error">{sp.erro.slice(0, 200)}</Alert></div>}
       <PageHeader icon={<FileText />} title={r.title} subtitle={`Guardado até ${dateBR(r.retention_until)} · você pode excluir a qualquer momento`} actions={<>
         {r.reviewed_at ? <ButtonLink href={`/app/relatorios/${id}/imprimir`} size="sm"><Printer className="h-4 w-4" />Imprimir / PDF</ButtonLink>
           : <span className="self-center text-sm text-muted">Revise para exportar</span>}

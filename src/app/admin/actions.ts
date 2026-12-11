@@ -151,3 +151,26 @@ export async function saveSetting(fd: FormData) {
   await audit(supabase, uid, "setting.updated", "app_settings", key, { value: value as object });
   revalidatePath("/admin/configuracoes");
 }
+
+/** Gratuito × assinante (app_settings.access). Limites: vazio = sem limite; 0 = só assinantes. */
+export async function saveAccess(fd: FormData) {
+  const { supabase, uid } = await ctx();
+  const lim = (k: string) => {
+    const v = s(fd, k);
+    if (v === "") return null;
+    const n = Number(v);
+    if (!Number.isInteger(n) || n < 0 || n > 1000) redirect(`/admin/configuracoes?erro=${encodeURIComponent("Limite inválido: use um número inteiro de 0 a 1000, ou deixe vazio para sem limite.")}`);
+    return n;
+  };
+  const on = (k: string) => fd.get(k) === "on";
+  const value = {
+    planner: { free_per_month: lim("planner_limit"), week_builder_free: on("week_builder_free") },
+    reports: { free_per_month: lim("reports_limit"), class_batch_free: on("class_batch_free") },
+    calendar: { personal_events_free: on("personal_events_free") },
+  };
+  const { error } = await supabase.from("app_settings").update({ value, updated_at: new Date().toISOString() }).eq("key", "access");
+  if (error) redirect(`/admin/configuracoes?erro=${encodeURIComponent("Não foi possível salvar o acesso.")}`);
+  await audit(supabase, uid, "setting.updated", "app_settings", "access", { value });
+  revalidatePath("/admin/configuracoes");
+  redirect("/admin/configuracoes?ok=acesso#acesso");
+}

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { composeReport, clinicalTermsFound, type ReportInputs, type TextKey } from "@/lib/report-composer";
 import { REPORT_TYPES } from "@/lib/constants";
+import { gate, limitMessage, lockedMessage } from "@/lib/access";
 
 const FIELDS: TextKey[] = ["studentIdentifier", "className", "period", "context", "advances", "difficulties", "participation", "socialDevelopment", "interventions", "nextSteps", "familyNotes"];
 
@@ -24,7 +25,7 @@ export async function createReport(_: unknown, fd: FormData) {
     student_identifier: inputs.studentIdentifier ?? null, class_name: inputs.className ?? null, period: inputs.period ?? null,
     inputs, body, retention_until: retention.toISOString().slice(0, 10),
   }).select("id").single();
-  if (error) return { error: "Não foi possível salvar." };
+  if (error) return { error: limitMessage(error) ?? "Não foi possível salvar." };
   revalidatePath("/app/relatorios");
   redirect(`/app/relatorios/${data.id}${clinicalTermsFound(inputs) ? "?aviso=clinico" : ""}`);
 }
@@ -44,10 +45,11 @@ export async function duplicateReport(fd: FormData) {
   const supabase = await createClient();
   const { data: r } = await supabase.from("reports").select("*").eq("id", String(fd.get("id"))).single();
   if (!r) return;
-  const { data } = await supabase.from("reports").insert({
+  const { data, error } = await supabase.from("reports").insert({
     user_id: r.user_id, report_type: r.report_type, title: `${r.title} (cópia)`, class_name: r.class_name, period: r.period,
     inputs: { ...r.inputs, studentIdentifier: undefined }, student_identifier: null, body: r.body, retention_until: r.retention_until,
   }).select("id").single();
+  if (error) redirect(`/app/relatorios/${r.id}?erro=${encodeURIComponent(limitMessage(error) ?? "Não foi possível duplicar.")}`);
   revalidatePath("/app/relatorios");
   if (data) redirect(`/app/relatorios/${data.id}`);
 }
@@ -98,6 +100,7 @@ export async function createClassBatch(_: unknown, fd: FormData) {
   if (!user) redirect("/entrar");
   const type = REPORT_TYPES.find(([k]) => k === fd.get("report_type") && k !== "coletivo");
   if (!type) return { error: "Escolha um tipo de relatório individual." };
+  if (!(await gate(supabase, "reports.class_batch")).allowed) return { error: lockedMessage("reports.class_batch") };
   const ids = String(fd.get("students") ?? "").split(/\n|;/).map((s) => s.trim()).filter(Boolean);
   if (!ids.length) return { error: "Informe ao menos um estudante (um por linha)." };
   if (ids.length > 45) return { error: "Máximo de 45 estudantes por lote." };
@@ -117,7 +120,7 @@ export async function createClassBatch(_: unknown, fd: FormData) {
     };
   });
   const { data, error } = await supabase.from("reports").insert(rows).select("id,inputs");
-  if (error || !data?.length) return { error: "Não foi possível criar os relatórios." };
+  if (error || !data?.length) return { error: limitMessage(error) ?? "Não foi possível criar os relatórios." };
   const first = data.sort((a, b) => (a.inputs.order ?? 0) - (b.inputs.order ?? 0))[0];
   revalidatePath("/app/relatorios");
   redirect(`/app/relatorios/${first.id}?aba=observacoes`);

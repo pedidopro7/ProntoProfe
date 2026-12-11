@@ -4,19 +4,23 @@ import { Card, PageHeader } from "@/components/ui";
 import { NewReportForm, ClassBatchForm } from "@/components/report-forms";
 import { REPORT_MODELS } from "@/lib/report-phrases";
 import { cn } from "@/lib/cn";
+import { gates } from "@/lib/access";
+import { FreeLimitNotice, LockedFeature } from "@/components/access-notice";
 import { FileText, User, Users } from "lucide-react";
 
 export const metadata = { title: "Novo relatório" };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ modelo?: string; modo?: string }> }) {
   const sp = await searchParams;
-  await requireTeacher();
+  const { supabase } = await requireTeacher();
+  const access = await gates(supabase, ["reports.create", "reports.class_batch"]);
   const model = REPORT_MODELS.find((m) => m.id === sp.modelo);
   const turma = sp.modo === "turma";
   const href = (p: Record<string, string | undefined>) => `/app/relatorios/novo?${new URLSearchParams(Object.entries({ modelo: sp.modelo, modo: sp.modo, ...p }).filter(([, v]) => v) as [string, string][])}`;
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader icon={<FileText />} title="Novo relatório" subtitle="Escolha um modelo, toque nas frases que combinam com o que você observou e ajuste. Você revisa tudo antes de imprimir." />
+      <FreeLimitNotice g={access["reports.create"]} noun="relatórios" />
 
       <div className="grid grid-cols-2 gap-3">
         {([[false, "Um estudante", "Um relatório por vez", User], [true, "Turma inteira", "Preencha aluno por aluno, em sequência", Users]] as const).map(([t, l, d, Icon]) => (
@@ -37,7 +41,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
       </section>
 
       <Card className="p-5 sm:p-7">
-        {turma ? <ClassBatchForm key={model?.id} model={model} /> : <NewReportForm key={model?.id} model={model} />}
+        {turma
+          ? (access["reports.class_batch"].allowed ? <ClassBatchForm key={model?.id} model={model} /> : <LockedFeature title="Relatórios da turma em lote" text="Com a assinatura, você prepara os relatórios da turma inteira em sequência. Na conta gratuita, crie um por vez." />)
+          : <NewReportForm key={model?.id} model={model} />}
       </Card>
     </div>
   );

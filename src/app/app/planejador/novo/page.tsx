@@ -8,6 +8,8 @@ import { PLAN_TEMPLATES } from "@/lib/plan-templates";
 import { PLAN_TYPES } from "@/lib/constants";
 import { plannerOptions, recommend } from "../data";
 import { cn } from "@/lib/cn";
+import { gates } from "@/lib/access";
+import { FreeLimitNotice, LockedFeature } from "@/components/access-notice";
 import { NotebookPen, Sparkles, LayoutTemplate } from "lucide-react";
 
 export const metadata = { title: "Novo planejamento" };
@@ -15,8 +17,11 @@ export const metadata = { title: "Novo planejamento" };
 export default async function Page({ searchParams }: { searchParams: Promise<{ data?: string; tema?: string; modelo?: string }> }) {
   const sp = await searchParams;
   const ctx = await requireTeacher();
-  const subjects = await plannerOptions(ctx.supabase, ctx.grades.map((g) => g.id));
-  const suggestions = await recommend(ctx.supabase, { grade_id: ctx.grades[0]?.id, theme: sp.tema });
+  const [subjects, suggestions, access] = await Promise.all([
+    plannerOptions(ctx.supabase, ctx.grades.map((g) => g.id)),
+    recommend(ctx.supabase, { grade_id: ctx.grades[0]?.id, theme: sp.tema }),
+    gates(ctx.supabase, ["planner.create", "planner.week_builder"]),
+  ]);
   const tpl = PLAN_TEMPLATES.find((t) => t.id === sp.modelo);
   const date = sp.data ?? todaySP();
   const q = (extra: Record<string, string>) => `/app/planejador/novo?${new URLSearchParams({ ...(sp.data ? { data: sp.data } : {}), ...(sp.tema ? { tema: sp.tema } : {}), ...extra })}`;
@@ -24,13 +29,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ d
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <PageHeader icon={<NotebookPen />} title="Novo planejamento" subtitle="Comece pronto: monte a semana em 1 clique, use um modelo ou crie do zero." />
+      <FreeLimitNotice g={access["planner.create"]} noun="planejamentos" />
 
       <Card className="overflow-hidden border-orange-100">
         <div className="flex items-center gap-3 bg-orange-soft/70 px-5 py-4">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-orange text-white"><Sparkles className="h-5 w-5" /></span>
           <div><p className="font-extrabold text-navy">Montar a semana em 1 clique</p><p className="text-sm text-muted">Distribuímos materiais do acervo do seu ano pelos dias da semana. Depois é só ajustar.</p></div>
         </div>
-        <div className="p-5"><WeekBuilder grades={ctx.grades} subjects={subjects} defaultDate={date} defaultTheme={sp.tema} /></div>
+        <div className="p-5">{access["planner.week_builder"].allowed
+          ? <WeekBuilder grades={ctx.grades} subjects={subjects} defaultDate={date} defaultTheme={sp.tema} />
+          : <LockedFeature title="Recurso para assinantes" text="Com a assinatura, a semana inteira fica pronta em 1 clique. Na conta gratuita, use um modelo ou crie do zero." />}</div>
       </Card>
 
       <section>

@@ -341,6 +341,16 @@ await test("Sem assinatura: vê seu ano, CTA de assinatura e bloqueio de downloa
   assert([303, 307].includes(r.status()) && (r.headers().location ?? "").includes("/app/assinatura"), "download sem assinatura não foi bloqueado: " + r.status());
 });
 
+await test("Sem assinatura: limites do plano gratuito visíveis e recursos de assinante bloqueados", async () => {
+  const { page } = free;
+  await page.goto("/app/planejador/novo");
+  await page.getByText(/Conta gratuita: \d+ de \d+/).first().waitFor();
+  await page.getByText("Recurso para assinantes").waitFor();
+  assert(await page.getByRole("button", { name: "Montar semana" }).count() === 0, "semana em 1 clique visível para gratuito");
+  await page.goto("/app/relatorios/novo?modo=turma");
+  await page.getByText("Relatórios da turma em lote").first().waitFor();
+  assert(await page.locator('textarea[name="students"]').count() === 0, "lote da turma disponível para gratuito");
+});
 await test("Sem assinatura: amostra grátis pode ser baixada", async () => {
   const { page } = free;
   await page.goto("/app/jogos");
