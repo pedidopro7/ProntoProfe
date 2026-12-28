@@ -566,7 +566,11 @@ await test("Planner 2027: pedido só confirma após salvar e só o admin vê a l
   await p.click("#form-planner button");
   await p.waitForSelector("#erro:visible"); assert(!(await p.isVisible("#ok")), "confirmou pedido inválido");
   await p.fill("#whatsapp", "+55 (11) 99999-0000"); await p.click("#form-planner button");
-  await p.waitForSelector("#ok:visible"); await ctx.close();
+  await p.waitForSelector("#ok:visible");
+  await p.click('[data-passo="pagaria"] [data-v="1"]'); await p.waitForSelector('[data-passo="preco"]:visible');
+  assert(/R\$\s*\d/.test(await p.innerText("#preco")), "pesquisa sem preço");
+  await p.click('[data-passo="preco"] [data-v="0"]'); await p.fill("#dificuldade", "E2E resposta"); await p.click("#enviar-pesquisa");
+  await p.waitForSelector("#obrigada:visible"); await ctx.close();
   await ed.page.goto("/admin/planner"); assert(new URL(ed.page.url()).pathname === "/admin", "editor vê os pedidos");
 });
 

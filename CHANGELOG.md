@@ -1,4 +1,8 @@
 # Changelog
+## 0.15.0 — 2026-12-28 (pesquisa após o pedido do planner) — aguardando autorização para publicar
+- Três perguntas opcionais, salvas uma a uma (migration 027); preço lido de `plans`; resumo e respostas em Admin → Planner 2027 e no CSV.
+- Privacidade 2026-12-v3 cita a pesquisa.
+
 ## 0.14.1 — 2026-12-28 (capas e privacidade)
 - Planner 2027: 6 capas novas (11 no total) e letra da turma opcional (migration 026); Admin ganha exclusão de pedido.
 - Política de Privacidade 2026-12-v2, com seção sobre o planner.

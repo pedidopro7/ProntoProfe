@@ -24,3 +24,10 @@ export const leadSchema = z.object({
   aceite_novidades: z.string().optional().transform((v) => v === "on"),
   origem: z.string().trim().max(120).optional().catch(undefined).transform((v) => v || null),
 });
+
+export const pesquisaSchema = z.object({
+  id: z.uuid("Pedido inválido."),
+  pagaria: z.boolean("Escolha sim ou não."),
+  preco: z.boolean().nullish(),
+  dificuldade: z.string().trim().max(500, "Use até 500 letras.").nullish(),
+});
