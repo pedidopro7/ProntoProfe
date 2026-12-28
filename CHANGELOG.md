@@ -1,4 +1,8 @@
 # Changelog
+## 0.14.0 — 2026-12-28 (landing do Planner 2027)
+- Landing `/planner2027` (arquivo do responsável; imagens separadas do HTML) com formulário ligado ao banco (migration 025), validação no servidor, limite de envios e campo contra robôs.
+- Admin → Planner 2027: pedidos, WhatsApp, marcar como enviado e CSV. O planner é preparado e enviado manualmente.
+
 ## Conteúdo — 2026-12-28 (pacote geral, 1º ao 5º ano)
 - 630 cadastros (450 atividades distintas; 4º e 5º também em letra maiúscula) importados e **publicados por autorização do responsável**; revisão registrada como feita fora da plataforma (declaração do responsável, sem checklist). Detalhes: `docs/IMPORTACAO-1-AO-5-ANO-GERAL.md`.
 - Novos scripts: `preparar-pacote-geral.mjs`, `enxugar-pdf.py`, `otimizar-pdf.py` (sem perda, −24%), `importar-pacote-geral.mjs`, `reenviar-pdfs.mjs`.

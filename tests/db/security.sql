@@ -504,4 +504,31 @@ begin
   perform pg_temp.as_postgres();
 end $$;
 
+-- ===== Pedidos do Planner 2027 (migration 025) =====
+do $$
+declare adm uuid := (select id from auth.users where email = 'e2e.admin@prontoprofe.test');
+  sub uuid := (select id from auth.users where email = 'e2e.assinante@prontoprofe.test'); lid uuid; n int;
+begin
+  perform pg_temp.as_postgres();
+  insert into public.leads_planner (capa, nome, serie_2027, whatsapp, email, aceite_contato)
+    values ('lousa', 'E2E Planner', '1º ano', '11999990000', 'e2e.planner@prontoprofe.test', true) returning id into lid;
+  begin insert into public.leads_planner (capa, nome, serie_2027, whatsapp, email, aceite_contato)
+      values ('lousa', 'E2E Planner', '1º ano', '11999990000', 'e2e.planner@prontoprofe.test', false);
+    insert into results(test, ok) values ('Planner: sem aceite de contato não grava', false);
+  exception when check_violation then insert into results(test, ok) values ('Planner: sem aceite de contato não grava', true); end;
+  perform pg_temp.as_user(sub);
+  select count(*) into n from public.leads_planner;
+  insert into results(test, ok) values ('Planner: professor não lê pedidos', n = 0);
+  begin insert into public.leads_planner (capa, nome, serie_2027, whatsapp, email, aceite_contato)
+      values ('lousa', 'E2E Planner', '1º ano', '11999990000', 'e2e.planner@prontoprofe.test', true);
+    insert into results(test, ok) values ('Planner: cliente não grava direto', false);
+  exception when insufficient_privilege then insert into results(test, ok) values ('Planner: cliente não grava direto', true); end;
+  perform pg_temp.as_user(adm);
+  update public.leads_planner set enviado_em = now() where id = lid; get diagnostics n = row_count;
+  insert into results(test, ok) values ('Planner: admin lê e marca como enviado', n = 1);
+  perform pg_temp.as_postgres();
+  insert into results(test, ok) values ('Planner: visitante sem privilégio na tabela', not has_table_privilege('anon', 'public.leads_planner', 'select,insert,update,delete'));
+  delete from public.leads_planner where id = lid;
+end $$;
+
 select n, ok, test, detail from results order by n;

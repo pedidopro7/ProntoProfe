@@ -1,5 +1,8 @@
 # Status do projeto — homologação técnica (05/12/2026)
 
+## 28/12/2026 — landing do Planner 2027
+`/planner2027` com pedidos salvos em `leads_planner` e lista em Admin → Planner 2027.
+
 ## 28/12/2026 — pacote geral 1º ao 5º ano
 630 atividades publicadas por autorização do responsável, com revisão declarada por ele como feita fora da plataforma (sem checklist). Ver `docs/IMPORTACAO-1-AO-5-ANO-GERAL.md`.
 

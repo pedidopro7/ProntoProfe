@@ -1,5 +1,9 @@
 # Pendências reais (05/12/2026)
 
+## Planner 2027 (28/12)
+- Envio do planner personalizado é manual: não há automação de e-mail/WhatsApp nem gerador do PDF.
+- Política de Privacidade não cita WhatsApp nem os pedidos do planner; revisar o texto e o prazo de retenção.
+
 ## Novas (28/12) — pacote geral 1º ao 5º ano
 - 5º ano: enviar o **Guia do Professor** e a versão **cinza convencional**; corrigir folhas em que a ilustração encobre o comando.
 - Armazenamento: 742 MB usados do limite de 1 GB do Supabase Free; cabe cerca de metade de outro pacote deste tamanho.

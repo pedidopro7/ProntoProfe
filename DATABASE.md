@@ -20,6 +20,9 @@ Migrations (aplicadas, em ordem): `..01_core_schema`, `..02_functions_rls`, `..0
 - `app_settings.access` — editável em Admin → Configurações: `planner.free_per_month`, `planner.week_builder_free`, `reports.free_per_month`, `reports.class_batch_free`, `calendar.personal_events_free`. Limite vazio = ilimitado; 0 = só assinantes.
 - `feature_gate(feature)` → `{allowed, subscriber, limit, used}` para a interface; a regra vale de fato nos gatilhos BEFORE INSERT (erro `LIMITE_GRATUITO:<recurso>`). Assinantes e equipe: sempre liberado. Mês contado no fuso de São Paulo.
 
+## Planner 2027 (025)
+- `leads_planner(capa, nome, serie_2027, whatsapp, email, aceite_contato, aceite_novidades, origem, enviado_em)`: pedidos da landing `/planner2027`. Gravação só por `/api/planner` (servidor); leitura, `enviado_em` e exclusão só pelo admin.
+
 ## Funções principais
 `has_active_subscription`, `has_grade`, `can_download_grade` (parâmetro de usuário forçado a `auth.uid()` para clientes via `effective_user`), `material_visible`, `complete_onboarding`, `request_grade_change`, `review_grade_change` (admin), `apply_grades` (interna), `set_material_status`, `publish_due_materials` (service), `register_download`, `admin_metrics` (staff), `handle_new_user` (gatilho), `guard_profile_update` (impede alterar papel/licença/rede/séries/suspensão).
 

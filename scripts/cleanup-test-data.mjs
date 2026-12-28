@@ -19,6 +19,7 @@ const { data: users } = await db.auth.admin.listUsers({ perPage: 1000 });
 const test = (users?.users ?? []).filter((u) => /^e2e\..+@prontoprofe\.test$/.test(u.email ?? "") || /Homologa/i.test(String(u.user_metadata?.full_name ?? "")));
 const ids = test.map((u) => u.id);
 for (const t of ["lesson_plans", "reports", "personal_events", "collections", "favorites", "downloads", "notifications", "user_devices"]) await db.from(t).delete().in("user_id", ids);
+await db.from("leads_planner").delete().eq("email", "e2e.planner@prontoprofe.test");
 const homologOnly = process.argv.includes("--homologacao");
 if (homologOnly) {
   const h = test.filter((u) => /Homologa/i.test(String(u.user_metadata?.full_name ?? "")));

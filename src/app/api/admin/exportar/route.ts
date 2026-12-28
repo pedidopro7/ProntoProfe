@@ -10,7 +10,7 @@ export async function GET(req: NextRequest) {
   const { data: isAdmin } = await supabase.rpc("is_admin");
   if (!isAdmin) return NextResponse.json({ error: "forbidden" }, { status: 403 });
   const tipo = new URL(req.url).searchParams.get("tipo");
-  const table = tipo === "auditoria" ? "audit_logs" : tipo === "downloads" ? "downloads" : "payments";
+  const table = tipo === "auditoria" ? "audit_logs" : tipo === "downloads" ? "downloads" : tipo === "planner" ? "leads_planner" : "payments";
   const { data } = await supabase.from(table).select("*").order("created_at", { ascending: false }).limit(10000);
   const rows = data ?? [];
   const cols = rows[0] ? Object.keys(rows[0]) : [];

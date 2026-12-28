@@ -1,0 +1,100 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planner da Professora 2027 grátis — Prontoprofe</title>
+<meta name="description" content="Planner 2027 grátis, com seu nome, sua série e a capa que você escolher. Para professoras do 1º ao 5º ano.">
+<link rel="canonical" href="https://pronto-profe-nu.vercel.app/planner2027">
+<meta property="og:type" content="website"><meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Seu planner 2027 com seu nome na capa, grátis">
+<meta property="og:description" content="Você escolhe a capa, a gente personaliza. Para professoras do 1º ao 5º ano.">
+<meta property="og:image" content="https://pronto-profe-nu.vercel.app/planner2027/capa-professora.jpg">
+<link rel="icon" href="/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Nunito,sans-serif;color:#14264c;background:#fff8ec}
+.top{background:#14264c;color:#fff;text-align:center;padding:10px;font-weight:900}.top b{color:#ff9f2e}
+.hero{max-width:1120px;margin:auto;padding:44px 22px 30px;display:grid;grid-template-columns:1.05fr .95fr;gap:38px;align-items:center}
+.badge{display:inline-block;background:#ffe1b8;color:#8a4b00;padding:7px 14px;border-radius:999px;font-weight:900}
+h1{font-family:Fredoka;font-size:clamp(38px,5.4vw,64px);line-height:1.02;margin:16px 0}h1 span{color:#f47b20}
+.lead{font-size:20px;line-height:1.5}.checks{font-weight:800;line-height:2}
+.cover{width:100%;border:10px solid #14264c;border-radius:28px;transform:rotate(1.5deg);box-shadow:0 24px 50px #14264c33}
+.form{background:#fff;border:3px solid #14264c;border-radius:26px;padding:26px;box-shadow:8px 8px 0 #ffb14e}
+.form h2{font-family:Fredoka;margin:0 0 6px;font-size:30px}label{font-weight:900;display:block;margin:15px 0 6px}
+input,select{width:100%;padding:14px;border:2px solid #cbd5e1;border-radius:14px;font:inherit}
+button{width:100%;margin-top:20px;padding:16px;border:0;border-radius:16px;background:#f47b20;color:white;font:900 19px Nunito;cursor:pointer}
+.small{font-size:13px;color:#64748b;line-height:1.45}
+section{max-width:1120px;margin:auto;padding:28px 22px}h2.sec{font-family:Fredoka;font-size:38px;text-align:center}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}.card{background:white;border-radius:22px;padding:18px;box-shadow:0 10px 28px #14264c18}
+.card img{width:100%;border-radius:14px}.card h3{font-family:Fredoka}
+.diff{background:#14264c;color:white;border-radius:28px;padding:30px;display:grid;grid-template-columns:repeat(3,1fr);gap:22px;text-align:center}
+.diff b{font-family:Fredoka;font-size:34px;color:#ffb14e;display:block}
+footer{text-align:center;padding:30px;color:#64748b}
+.capas{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:8px 0 4px}
+.capa-op{position:relative;cursor:pointer;text-align:center;font-weight:900;font-size:13px}
+.capa-op img{width:100%;border:3px solid #cbd5e1;border-radius:12px;display:block}
+.capa-op input{position:absolute;opacity:0;width:1px;height:1px;padding:0;left:0;top:0}
+.capa-op.sel img{border-color:#f47b20;box-shadow:0 0 0 3px #ffb14e}
+.termo{display:flex;gap:10px;align-items:flex-start;font-weight:700;font-size:15px;line-height:1.45;margin:16px 0 0;cursor:pointer}
+.termo input{width:22px;height:22px;flex:0 0 22px;margin-top:1px;accent-color:#f47b20}
+.capa-op input:focus-visible+img{outline:3px solid #14264c;outline-offset:2px}button:disabled{opacity:.6}
+@media(max-width:820px){.hero,.grid,.diff{grid-template-columns:1fr}.capas{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style></head><body>
+<div class="top">🎁 Para professoras da rede municipal de São Paulo · <b>100% grátis</b></div>
+<main class="hero"><div>
+<span class="badge">PLANNER DA PROFESSORA 2027</span>
+<h1>Seu planner 2027 com <span>seu nome na capa.</span></h1>
+<p class="lead">Feito para quem dá aula do <b>1º ao 5º ano na Prefeitura de SP</b> — não é um PDF genérico igual para todo mundo.</p>
+<p class="checks">✅ Personalizado com seu nome e sua série<br>✅ Você escolhe a capa: 5 estilos diferentes<br>✅ As 5 matérias da professora regente: LP, Matemática, Ciências, História e Geografia<br>✅ Planejamento, frequência, notas e sondagem<br>✅ Pronto para imprimir e começar o ano organizada</p>
+</div><div><img class="cover" id="capa-grande" src="/planner2027/capa-professora.jpg" alt="Capa do Planner Prontoprofe 2027"></div></main>
+
+<section><div class="form" id="formulario">
+<h2>Quero meu planner grátis</h2><p>Preencha e receba o seu planner personalizado no WhatsApp e no e-mail.</p>
+<form id="form-planner" method="post" action="/api/planner">
+<label>Escolha a capa do seu planner</label>
+<div class="capas" id="capas">
+<label class="capa-op sel"><input type="radio" name="capa" value="professora" checked><img src="/planner2027/capa-professora.jpg" alt="Capa professora ilustrada">Professora</label>
+<label class="capa-op"><input type="radio" name="capa" value="lousa"><img src="/planner2027/capa-lousa.jpg" alt="Capa lousa">Lousa</label>
+<label class="capa-op"><input type="radio" name="capa" value="doodles"><img src="/planner2027/capa-doodles.jpg" alt="Capa doodles">Doodles</label>
+<label class="capa-op"><input type="radio" name="capa" value="floral"><img src="/planner2027/capa-floral.jpg" alt="Capa floral">Floral</label>
+<label class="capa-op"><input type="radio" name="capa" value="arcoiris"><img src="/planner2027/capa-arcoiris.jpg" alt="Capa arco-íris pastel">Arco-íris</label>
+</div>
+<label for="nome">Seu nome (como quer na capa)</label><input id="nome" required name="nome" maxlength="80" autocomplete="name" placeholder="Ex.: Profª Mariana Silva">
+<label for="serie_2027">Série/ano em que vai dar aula em 2027</label><select id="serie_2027" required name="serie_2027"><option value="">Selecione</option><option>1º ano</option><option>2º ano</option><option>3º ano</option><option>4º ano</option><option>5º ano</option><option>Ainda não sei</option></select>
+<label for="whatsapp">WhatsApp (com DDD)</label><input id="whatsapp" required name="whatsapp" autocomplete="tel" inputmode="tel" placeholder="(11) 99999-9999">
+<label for="email">E-mail</label><input id="email" required name="email" autocomplete="email" type="email" placeholder="voce@email.com">
+<label class="termo"><input type="checkbox" name="aceite_contato" required><span>Li e aceito que o Prontoprofe entre em contato comigo por <b>WhatsApp e e-mail</b> para enviar meu planner personalizado e falar sobre ele. *</span></label>
+<label class="termo"><input type="checkbox" name="aceite_novidades"><span>Também quero receber novidades, atividades grátis e ofertas do Prontoprofe para professoras da rede municipal de SP. (opcional)</span></label>
+<button type="submit">Enviar meu planner grátis →</button>
+<p id="erro" role="alert" style="display:none;font-weight:900;color:#b91c1c"></p>
+<p id="ok" role="status" style="display:none;font-weight:900;color:#15803d">Pronto! Seu planner personalizado está a caminho. 💛</p>
+<p class="small">Seus dados são usados conforme o aceite acima. Sem spam, e você pode pedir para sair quando quiser. <a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a></p>
+<div aria-hidden="true" style="position:absolute;left:-9999px"><label>Não preencha<input name="site" tabindex="-1" autocomplete="off"></label></div>
+</form></div></section>
+
+<section><h2 class="sec">Olha o que vem dentro 👀</h2><div class="grid">
+<div class="card"><img src="/planner2027/planejamento.jpg" alt="Página de planejamento semanal" loading="lazy"><h3>Planejamento semanal</h3><p>Com campo de objetivo do Currículo da Cidade, do jeito que a rede pede.</p></div>
+<div class="card"><img src="/planner2027/frequencia.jpg" alt="Página de frequência mensal" loading="lazy"><h3>Frequência para 40 alunos</h3><p>Espaço de verdade para a turma inteira, mês a mês.</p></div>
+<div class="card"><img src="/planner2027/sondagem.jpg" alt="Página de sondagem" loading="lazy"><h3>Sondagem PS · SSVC · SCVC · SA · A</h3><p>Acompanhe leitura e escrita da turma por bimestre.</p></div>
+</div></section>
+
+<section><div class="diff">
+<div><b>5</b>matérias da regente</div><div><b>40</b>alunos de verdade</div><div><b>SP</b>feito para a rede municipal</div>
+</div></section>
+<footer>@prontoprofe · Feito para professoras do 1º ao 5º ano da Prefeitura de São Paulo<br><span class="small">O ProntoProfe é uma empresa independente. Não é uma plataforma oficial nem conveniada à Prefeitura de São Paulo ou à Secretaria Municipal de Educação.</span></footer>
+<script>
+document.querySelectorAll('.capa-op input').forEach(function(r){r.addEventListener('change',function(){
+ document.querySelectorAll('.capa-op').forEach(function(e){e.classList.remove('sel')});
+ r.closest('.capa-op').classList.add('sel');
+ document.getElementById('capa-grande').src=r.closest('.capa-op').querySelector('img').src;
+})});
+
+var f=document.getElementById('form-planner'),b=f.querySelector('button'),ok=document.getElementById('ok'),er=document.getElementById('erro');
+f.addEventListener('submit',function(e){
+ e.preventDefault();if(b.disabled)return;
+ var d=new FormData(f);d.set('origem',new URLSearchParams(location.search).get('utm_source')||'');
+ b.disabled=true;ok.style.display=er.style.display='none';
+ fetch('/api/planner',{method:'POST',body:d,headers:{Accept:'application/json'}}).then(function(r){return r.json().then(function(j){
+  if(!r.ok||!j.ok)throw new Error(j.erro);ok.style.display='block';b.textContent='Pedido enviado ✓';
+ })}).catch(function(x){
+  b.disabled=false;er.textContent=x&&x.message&&!(x instanceof TypeError)&&!(x instanceof SyntaxError)?x.message:'Não foi possível enviar agora. Confira sua internet e tente de novo.';er.style.display='block';
+ });
+});
+</script></body></html>

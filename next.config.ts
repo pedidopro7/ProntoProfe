@@ -29,6 +29,8 @@ const nextConfig: NextConfig = {
   images: { remotePatterns: [{ protocol: "https", hostname: "vllcgvjkzpttxypbvjhi.supabase.co", pathname: "/storage/v1/object/public/**" }] },
   // PDFs demonstrativos ficam fora de /public e só saem pela rota protegida
   outputFileTracingIncludes: { "/api/download/[id]": ["./content/**/*"] },
+  // landing estática do Planner 2027 (public/planner2027/pagina.html)
+  async rewrites() { return [{ source: "/planner2027", destination: "/planner2027/pagina.html" }]; },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

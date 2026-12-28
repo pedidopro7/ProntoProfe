@@ -3,6 +3,9 @@
 Comandos: `npm run typecheck && npm run lint && npm test && npm run build`; E2E `BASE_URL=<url> npm run e2e` (contas `e2e.*@prontoprofe.test`); banco: `tests/db/security.sql` (rodar no SQL editor/MCP — cria/limpa dados das contas de teste).
 Sandbox: Node precisa de `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt`; para servidor local acrescente `NO_PROXY=localhost,127.0.0.1`.
 
+## 28/12/2026 — landing do Planner 2027
+Banco 5/5 (bloco da migration 025), unitários 34/34, typecheck e build OK, lint 0 erros, E2E local 43/43. Página conferida em 1280 e 390 px, sem rolagem lateral.
+
 ## 11/12/2026 — Fase 2 (publicação, auditoria, gratuito × assinante, cobrança)
 | Suíte | Resultado | Observação |
 |---|---|---|
