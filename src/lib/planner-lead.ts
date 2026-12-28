@@ -1,6 +1,10 @@
 import { z } from "zod";
 
-export const CAPAS = { professora: "Professora", lousa: "Lousa", doodles: "Doodles", floral: "Floral", arcoiris: "Arco-íris" } as const;
+export const CAPAS = {
+  professora: "Professora 1", "prof-2-cacheada": "Professora 2 (cacheada)", "prof-3-loira": "Professora 3 (loira)", "prof-4-lousa": "Professora 4 (lousa)",
+  "prof-5-leitura": "Professora 5 (leitura)", "prof-6-trancas": "Professora 6 (tranças)", "prof-7-black-power": "Professora 7 (black power)",
+  lousa: "Lousa", doodles: "Doodles", floral: "Floral", arcoiris: "Arco-íris",
+} as const;
 export const SERIES = ["1º ano", "2º ano", "3º ano", "4º ano", "5º ano", "Ainda não sei"] as const;
 
 /** Telefone brasileiro só com DDD + número; aceita +55 e pontuação. */

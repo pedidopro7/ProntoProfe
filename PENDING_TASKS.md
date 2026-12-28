@@ -1,8 +1,9 @@
 # Pendências reais (05/12/2026)
 
 ## Planner 2027 (28/12)
-- Envio do planner personalizado é manual: não há automação de e-mail/WhatsApp nem gerador do PDF.
-- Política de Privacidade não cita WhatsApp nem os pedidos do planner; revisar o texto e o prazo de retenção.
+- Geração e envio do planner ficam por conta do responsável; o sistema só registra os pedidos.
+- Privacidade 2026-12-v2 promete guardar pedidos por até 12 meses: apagar os vencidos a partir de dezembro/2027 (sem rotina automática).
+- Definir o encarregado de dados (DPO) e o contato público; revisão jurídica.
 
 ## Novas (28/12) — pacote geral 1º ao 5º ano
 - 5º ano: enviar o **Guia do Professor** e a versão **cinza convencional**; corrigir folhas em que a ilustração encobre o comando.

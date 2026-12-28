@@ -27,9 +27,9 @@ section{max-width:1120px;margin:auto;padding:28px 22px}h2.sec{font-family:Fredok
 .diff{background:#14264c;color:white;border-radius:28px;padding:30px;display:grid;grid-template-columns:repeat(3,1fr);gap:22px;text-align:center}
 .diff b{font-family:Fredoka;font-size:34px;color:#ffb14e;display:block}
 footer{text-align:center;padding:30px;color:#64748b}
-.capas{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:8px 0 4px}
+.capas{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:8px 0 4px}
 .capa-op{position:relative;cursor:pointer;text-align:center;font-weight:900;font-size:13px}
-.capa-op img{width:100%;border:3px solid #cbd5e1;border-radius:12px;display:block}
+.capa-op img{width:100%;aspect-ratio:4/5;object-fit:contain;background:#fff;border:3px solid #cbd5e1;border-radius:12px;display:block}
 .capa-op input{position:absolute;opacity:0;width:1px;height:1px;padding:0;left:0;top:0}
 .capa-op.sel img{border-color:#f47b20;box-shadow:0 0 0 3px #ffb14e}
 .termo{display:flex;gap:10px;align-items:flex-start;font-weight:700;font-size:15px;line-height:1.45;margin:16px 0 0;cursor:pointer}
@@ -42,7 +42,7 @@ footer{text-align:center;padding:30px;color:#64748b}
 <span class="badge">PLANNER DA PROFESSORA 2027</span>
 <h1>Seu planner 2027 com <span>seu nome na capa.</span></h1>
 <p class="lead">Feito para quem dá aula do <b>1º ao 5º ano na Prefeitura de SP</b> — não é um PDF genérico igual para todo mundo.</p>
-<p class="checks">✅ Personalizado com seu nome e sua série<br>✅ Você escolhe a capa: 5 estilos diferentes<br>✅ As 5 matérias da professora regente: LP, Matemática, Ciências, História e Geografia<br>✅ Planejamento, frequência, notas e sondagem<br>✅ Pronto para imprimir e começar o ano organizada</p>
+<p class="checks">✅ Personalizado com seu nome e sua série<br>✅ Você escolhe a capa: 11 opções diferentes<br>✅ As 5 matérias da professora regente: LP, Matemática, Ciências, História e Geografia<br>✅ Planejamento, frequência, notas e sondagem<br>✅ Pronto para imprimir e começar o ano organizada</p>
 </div><div><img class="cover" id="capa-grande" src="/planner2027/capa-professora.jpg" alt="Capa do Planner Prontoprofe 2027"></div></main>
 
 <section><div class="form" id="formulario">
@@ -50,7 +50,13 @@ footer{text-align:center;padding:30px;color:#64748b}
 <form id="form-planner" method="post" action="/api/planner">
 <label>Escolha a capa do seu planner</label>
 <div class="capas" id="capas">
-<label class="capa-op sel"><input type="radio" name="capa" value="professora" checked><img src="/planner2027/capa-professora.jpg" alt="Capa professora ilustrada">Professora</label>
+<label class="capa-op sel"><input type="radio" name="capa" value="professora" checked><img src="/planner2027/capa-professora.jpg" alt="Capa com professora ilustrada em rosa">Professora 1</label>
+<label class="capa-op"><input type="radio" name="capa" value="prof-2-cacheada"><img src="/planner2027/capa-prof-2-cacheada.jpg" alt="Capa com professora de cabelo cacheado e vestido lilás" loading="lazy">Professora 2</label>
+<label class="capa-op"><input type="radio" name="capa" value="prof-3-loira"><img src="/planner2027/capa-prof-3-loira.jpg" alt="Capa com professora de óculos com caderno na mão" loading="lazy">Professora 3</label>
+<label class="capa-op"><input type="radio" name="capa" value="prof-4-lousa"><img src="/planner2027/capa-prof-4-lousa.jpg" alt="Capa com professora escrevendo na lousa" loading="lazy">Professora 4</label>
+<label class="capa-op"><input type="radio" name="capa" value="prof-5-leitura"><img src="/planner2027/capa-prof-5-leitura.jpg" alt="Capa com professora lendo na poltrona" loading="lazy">Professora 5</label>
+<label class="capa-op"><input type="radio" name="capa" value="prof-6-trancas"><img src="/planner2027/capa-prof-6-trancas.jpg" alt="Capa com professora de tranças com livros" loading="lazy">Professora 6</label>
+<label class="capa-op"><input type="radio" name="capa" value="prof-7-black-power"><img src="/planner2027/capa-prof-7-black-power.jpg" alt="Capa com professora de black power lendo na poltrona" loading="lazy">Professora 7</label>
 <label class="capa-op"><input type="radio" name="capa" value="lousa"><img src="/planner2027/capa-lousa.jpg" alt="Capa lousa">Lousa</label>
 <label class="capa-op"><input type="radio" name="capa" value="doodles"><img src="/planner2027/capa-doodles.jpg" alt="Capa doodles">Doodles</label>
 <label class="capa-op"><input type="radio" name="capa" value="floral"><img src="/planner2027/capa-floral.jpg" alt="Capa floral">Floral</label>
@@ -65,7 +71,7 @@ footer{text-align:center;padding:30px;color:#64748b}
 <button type="submit">Enviar meu planner grátis →</button>
 <p id="erro" role="alert" style="display:none;font-weight:900;color:#b91c1c"></p>
 <p id="ok" role="status" style="display:none;font-weight:900;color:#15803d">Pronto! Seu planner personalizado está a caminho. 💛</p>
-<p class="small">Seus dados são usados conforme o aceite acima. Sem spam, e você pode pedir para sair quando quiser. <a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a></p>
+<p class="small">Seus dados são usados conforme o aceite acima. Sem spam, e você pode pedir para sair quando quiser. <a href="/privacidade#planner" target="_blank" rel="noopener">Política de Privacidade</a></p>
 <div aria-hidden="true" style="position:absolute;left:-9999px"><label>Não preencha<input name="site" tabindex="-1" autocomplete="off"></label></div>
 </form></div></section>
 

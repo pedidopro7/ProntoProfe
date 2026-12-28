@@ -559,8 +559,8 @@ await test("Editor: sem acesso a financeiro, planos, configurações e auditoria
 await test("Planner 2027: pedido só confirma após salvar e só o admin vê a lista", async () => {
   const ctx = await browser.newContext({ baseURL: BASE }); const p = await ctx.newPage();
   await p.goto("/planner2027");
-  await p.locator('.capa-op:has(input[value="floral"])').click();
-  assert((await p.getAttribute("#capa-grande", "src")).includes("floral"), "capa grande não trocou");
+  await p.locator('.capa-op:has(input[value="prof-6-trancas"])').click();
+  assert((await p.getAttribute("#capa-grande", "src")).includes("trancas"), "capa grande não trocou");
   await p.fill("#nome", "E2E Planner"); await p.selectOption("#serie_2027", "3º ano");
   await p.fill("#whatsapp", "119"); await p.fill("#email", "e2e.planner@prontoprofe.test"); await p.check('[name="aceite_contato"]');
   await p.click("#form-planner button");

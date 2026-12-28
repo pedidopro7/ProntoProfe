@@ -1,4 +1,9 @@
 # Changelog
+## 0.14.1 — 2026-12-28 (capas e privacidade) — aguardando autorização para publicar
+- Planner 2027: 6 capas novas (11 no total, migration 026); Admin ganha exclusão de pedido.
+- Política de Privacidade 2026-12-v2, com seção sobre o planner.
+- Exportações CSV do admin buscam em páginas (antes paravam em 1000 linhas).
+
 ## 0.14.0 — 2026-12-28 (landing do Planner 2027)
 - Landing `/planner2027` (arquivo do responsável; imagens separadas do HTML) com formulário ligado ao banco (migration 025), validação no servidor, limite de envios e campo contra robôs.
 - Admin → Planner 2027: pedidos, WhatsApp, marcar como enviado e CSV. O planner é preparado e enviado manualmente.
