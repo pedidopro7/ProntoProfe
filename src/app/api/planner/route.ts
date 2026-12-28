@@ -11,7 +11,7 @@ export async function POST(req: NextRequest) {
   const json = req.headers.get("accept")?.includes("application/json");
   const reply = (status: number, erro?: string, extra?: object) => json
     ? NextResponse.json(erro ? { ok: false, erro } : { ok: true, ...extra }, { status })
-    : new NextResponse(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Planner 2027</title><p>${erro ?? "Pronto! Seu planner personalizado está a caminho."}</p><p><a href="/planner2027">Voltar</a></p>`, { status, headers: { "Content-Type": "text/html; charset=utf-8" } });
+    : new NextResponse(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Planner 2027</title><p>${erro ?? "Pedido recebido! Vamos preparar seu planner e enviar por WhatsApp e e-mail."}</p><p><a href="/planner2027">Voltar</a></p>`, { status, headers: { "Content-Type": "text/html; charset=utf-8" } });
 
   let form: FormData;
   try { form = await req.formData(); } catch { return reply(400, "Não foi possível ler o formulário."); }

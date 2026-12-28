@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Planner da Professora 2027 grátis — Prontoprofe</title>
+<title>Planner da Professora 2027 grátis — ProntoProfe</title>
 <meta name="description" content="Planner 2027 grátis, com seu nome, sua série e a capa que você escolher. Para professoras do 1º ao 5º ano.">
 <link rel="canonical" href="https://pronto-profe-nu.vercel.app/planner2027">
 <meta property="og:type" content="website"><meta property="og:locale" content="pt_BR">
@@ -45,12 +45,12 @@ footer{text-align:center;padding:30px;color:#64748b}
 <main class="hero"><div>
 <span class="badge">PLANNER DA PROFESSORA 2027</span>
 <h1>Seu planner 2027 com <span>seu nome na capa.</span></h1>
-<p class="lead">Feito para quem dá aula do <b>1º ao 5º ano na Prefeitura de SP</b> — não é um PDF genérico igual para todo mundo.</p>
-<p class="checks">✅ Personalizado com seu nome, sua série e sua turma<br>✅ Você escolhe a capa: 11 opções diferentes<br>✅ As 5 matérias da professora regente: LP, Matemática, Ciências, História e Geografia<br>✅ Planejamento, frequência, notas e sondagem<br>✅ Pronto para imprimir e começar o ano organizada</p>
-</div><div><img class="cover" id="capa-grande" src="/planner2027/capa-professora.jpg" alt="Capa do Planner Prontoprofe 2027"></div></main>
+<p class="lead">Feito para quem dá aula do <b>1º ao 5º ano na rede municipal de São Paulo</b>. Nada de PDF genérico, igual para todo mundo.</p>
+<p class="checks">✅ Personalizado com seu nome, sua série e sua turma<br>✅ 11 capas para você escolher<br>✅ As 5 matérias da professora regente: Língua Portuguesa, Matemática, Ciências, História e Geografia<br>✅ Planejamento, frequência, notas e sondagem<br>✅ Pronto para imprimir e começar o ano organizada</p>
+</div><div><img class="cover" id="capa-grande" src="/planner2027/capa-professora.jpg" alt="Capa do Planner ProntoProfe 2027"></div></main>
 
 <section><div class="form" id="formulario">
-<h2>Quero meu planner grátis</h2><p>Preencha e receba o seu planner personalizado no WhatsApp e no e-mail.</p>
+<h2>Quero meu planner grátis</h2><p>Preencha os dados e receba seu planner personalizado por WhatsApp e e-mail.</p>
 <form id="form-planner" method="post" action="/api/planner">
 <label>Escolha a capa do seu planner</label>
 <div class="capas" id="capas">
@@ -71,19 +71,19 @@ footer{text-align:center;padding:30px;color:#64748b}
 <label for="turma">Letra da turma na capa (opcional)</label><select id="turma" name="turma"><option value="">Sem letra / ainda não sei</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>H</option><option>I</option><option>J</option><option>K</option><option>L</option><option>M</option><option>N</option><option>O</option><option>P</option><option>Q</option><option>R</option><option>S</option><option>T</option><option>U</option><option>V</option><option>W</option><option>X</option><option>Y</option><option>Z</option></select>
 <label for="whatsapp">WhatsApp (com DDD)</label><input id="whatsapp" required name="whatsapp" autocomplete="tel" inputmode="tel" placeholder="(11) 99999-9999">
 <label for="email">E-mail</label><input id="email" required name="email" autocomplete="email" type="email" placeholder="voce@email.com">
-<label class="termo"><input type="checkbox" name="aceite_contato" required><span>Li e aceito que o Prontoprofe entre em contato comigo por <b>WhatsApp e e-mail</b> para enviar meu planner personalizado e falar sobre ele. *</span></label>
-<label class="termo"><input type="checkbox" name="aceite_novidades"><span>Também quero receber novidades, atividades grátis e ofertas do Prontoprofe para professoras da rede municipal de SP. (opcional)</span></label>
+<label class="termo"><input type="checkbox" name="aceite_contato" required><span>Aceito que o ProntoProfe entre em contato comigo por <b>WhatsApp e e-mail</b> para enviar meu planner personalizado e falar sobre ele. *</span></label>
+<label class="termo"><input type="checkbox" name="aceite_novidades"><span>Também quero receber novidades, atividades grátis e ofertas do ProntoProfe para professoras da rede municipal de SP. (opcional)</span></label>
 <button type="submit">Enviar meu planner grátis →</button>
 <p id="erro" role="alert" style="display:none;font-weight:900;color:#b91c1c"></p>
 <p class="small">Seus dados são usados conforme o aceite acima. Sem spam, e você pode pedir para sair quando quiser. <a href="/privacidade#planner" target="_blank" rel="noopener">Política de Privacidade</a></p>
 <div aria-hidden="true" style="position:absolute;left:-9999px"><label>Não preencha<input name="site" tabindex="-1" autocomplete="off"></label></div>
 </form>
 <div id="pronto" tabindex="-1" style="display:none">
-<p id="ok" role="status">Pronto! Seu planner personalizado está a caminho. 💛</p>
+<p id="ok" role="status">Pedido recebido! Vamos preparar seu planner e enviar por WhatsApp e e-mail. 💛</p>
 <div id="pesquisa">
-<p class="small">Pode nos ajudar com uma pesquisa rápida? É opcional e não muda nada no seu pedido.</p>
-<div data-passo="pagaria"><h3>Se você tivesse uma plataforma com atividades prontas, alinhadas ao Currículo da Cidade de São Paulo, pagaria para ter mais tempo?</h3><div class="opcoes"><button type="button" data-v="1">Sim</button><button type="button" data-v="0">Não</button></div></div>
-<div data-passo="preco" hidden><h3>Você estaria disposta a pagar <span id="preco"></span> por mês para ter acesso sempre a essas atividades?</h3><div class="opcoes"><button type="button" data-v="1">Sim</button><button type="button" data-v="0">Não</button></div></div>
+<p class="small">Pode responder a uma pesquisa rápida? É opcional e não muda nada no seu pedido.</p>
+<div data-passo="pagaria"><h3>Se você tivesse uma plataforma com atividades prontas, alinhadas ao Currículo da Cidade de São Paulo, você pagaria por ela para ganhar mais tempo?</h3><div class="opcoes"><button type="button" data-v="1">Sim</button><button type="button" data-v="0">Não</button></div></div>
+<div data-passo="preco" hidden><h3>Você pagaria <span id="preco"></span> por mês para ter acesso a essas atividades sempre que precisar?</h3><div class="opcoes"><button type="button" data-v="1">Sim</button><button type="button" data-v="0">Não</button></div></div>
 <div data-passo="dificuldade" hidden><h3><label for="dificuldade">Qual é a sua maior dificuldade com atividades hoje em dia?</label></h3><textarea id="dificuldade" maxlength="500" rows="4" placeholder="Conte com suas palavras"></textarea><p class="small">Por favor, não escreva nomes de alunos.</p><button type="button" id="enviar-pesquisa">Enviar resposta</button></div>
 <p id="erro-pesquisa" role="alert"></p>
 </div>
@@ -91,15 +91,15 @@ footer{text-align:center;padding:30px;color:#64748b}
 </div></div></section>
 
 <section><h2 class="sec">Olha o que vem dentro 👀</h2><div class="grid">
-<div class="card"><img src="/planner2027/planejamento.jpg" alt="Página de planejamento semanal" loading="lazy"><h3>Planejamento semanal</h3><p>Com campo de objetivo do Currículo da Cidade, do jeito que a rede pede.</p></div>
-<div class="card"><img src="/planner2027/frequencia.jpg" alt="Página de frequência mensal" loading="lazy"><h3>Frequência para 40 alunos</h3><p>Espaço de verdade para a turma inteira, mês a mês.</p></div>
+<div class="card"><img src="/planner2027/planejamento.jpg" alt="Página de planejamento semanal" loading="lazy"><h3>Planejamento semanal</h3><p>Com espaço para o objetivo do Currículo da Cidade em cada planejamento.</p></div>
+<div class="card"><img src="/planner2027/frequencia.jpg" alt="Página de frequência mensal" loading="lazy"><h3>Frequência para 40 alunos</h3><p>Espaço para a turma inteira, mês a mês.</p></div>
 <div class="card"><img src="/planner2027/sondagem.jpg" alt="Página de sondagem" loading="lazy"><h3>Sondagem PS · SSVC · SCVC · SA · A</h3><p>Acompanhe leitura e escrita da turma por bimestre.</p></div>
 </div></section>
 
 <section><div class="diff">
-<div><b>5</b>matérias da regente</div><div><b>40</b>alunos de verdade</div><div><b>SP</b>feito para a rede municipal</div>
+<div><b>5</b>matérias da regente</div><div><b>40</b>alunos na frequência</div><div><b>SP</b>feito para a rede municipal</div>
 </div></section>
-<footer>@prontoprofe · Feito para professoras do 1º ao 5º ano da Prefeitura de São Paulo<br><span class="small">O ProntoProfe é uma empresa independente. Não é uma plataforma oficial nem conveniada à Prefeitura de São Paulo ou à Secretaria Municipal de Educação.</span></footer>
+<footer>@prontoprofe · Feito para professoras do 1º ao 5º ano da rede municipal de São Paulo<br><span class="small">O ProntoProfe é uma empresa independente. Não é uma plataforma oficial nem conveniada à Prefeitura de São Paulo ou à Secretaria Municipal de Educação.</span></footer>
 <script>
 document.querySelectorAll('.capa-op input').forEach(function(r){r.addEventListener('change',function(){
  document.querySelectorAll('.capa-op').forEach(function(e){e.classList.remove('sel')});

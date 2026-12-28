@@ -1,5 +1,5 @@
 # Changelog
-## 0.15.0 — 2026-12-28 (pesquisa após o pedido do planner) — aguardando autorização para publicar
+## 0.15.0 — 2026-12-28 (pesquisa após o pedido do planner)
 - Três perguntas opcionais, salvas uma a uma (migration 027); preço lido de `plans`; resumo e respostas em Admin → Planner 2027 e no CSV.
 - Privacidade 2026-12-v3 cita a pesquisa.
 
