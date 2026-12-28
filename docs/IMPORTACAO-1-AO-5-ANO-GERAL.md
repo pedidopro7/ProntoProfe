@@ -1,6 +1,6 @@
 # Importação — 1º ao 5º ano, pacote geral (28/12/2026)
 
-Destino: **Aguardando revisão** (nada aprovado nem publicado). Envio concluído em 28/12: 630 cadastros, 0 erros; amostra de 8 atividades baixada e com SHA-256 igual ao original.
+**Publicadas em 28/12/2026 por autorização do responsável, sem revisão pedagógica registrada** (630 cadastros; seguem em Revisão → "Publicados sem revisão"). Envio com 0 erros; tamanho de todos os arquivos conferido no Storage e amostra de 8 atividades com SHA-256 igual ao original.
 
 | Ano | Atividades | Versões | Guia do professor |
 |---|---|---|---|
@@ -18,7 +18,7 @@ Total: 630 cadastros (450 atividades distintas) e 2.250 PDFs.
 - Cada página do 1º ao 4º herdava as imagens do pacote inteiro (até 16 MB por PDF). `scripts/enxugar-pdf.py` removeu o que a página não usa e só trocou o arquivo quando a renderização (60 dpi) ficou idêntica.
 
 ## Decisões
-- **Sem mês de referência**: o pacote não informa mês. As atividades não aparecem no filtro por mês nem na matriz de cobertura até alguém definir o mês.
+- **Sem mês de referência**: valem para qualquer mês (filtro, início e montagem da semana). Não entram na matriz de cobertura, que é por mês.
 - **Letra maiúscula** é um cadastro separado, com "(letra maiúscula)" no título.
 - **Objetivo curricular**: o texto do guia está nas instruções. O selo de código só foi preenchido quando o guia cita um código EF sem a ressalva "por afinidade". O próprio guia avisa que o alinhamento à 3ª edição (2026) ainda não foi conferido.
 
@@ -27,5 +27,8 @@ Total: 630 cadastros (450 atividades distintas) e 2.250 PDFs.
 - 5º ano: sem guia não há gabarito nem objetivo; não dá para cumprir o checklist.
 - 1º ano: "Dia ou noite?" aparece duas vezes, em disciplinas diferentes.
 
+## Otimização
+`scripts/otimizar-pdf.py` recomprime as imagens sem perda (pixels idênticos; página conferida a 150 dpi): 617 → 467 MB. Armazenamento total: 892 → 742 MB.
+
 ## Repetir
-`scripts/preparar-pacote-geral.mjs` (separa e confere) → `scripts/enxugar-pdf.py` → `scripts/importar-pacote-geral.mjs <pastas> --simular` → sem `--simular`. Código já cadastrado é pulado.
+`scripts/preparar-pacote-geral.mjs` (separa e confere) → `scripts/enxugar-pdf.py` → `scripts/otimizar-pdf.py` → `scripts/importar-pacote-geral.mjs <pastas> --simular` → sem `--simular`. Código já cadastrado é pulado.

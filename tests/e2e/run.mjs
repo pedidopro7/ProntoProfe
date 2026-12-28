@@ -197,7 +197,9 @@ await test("Planejador: semana em 1 clique distribui materiais do acervo", async
   await page.waitForURL(/\/app\/planejador\/[0-9a-f-]{36}\?salvo=1/);
   const content = await page.locator('textarea[name="content"]').inputValue();
   assert(/^Segunda \(30\/11\):/.test(content) && content.includes("Sexta (04/12)"), "semana mal distribuída: " + content.slice(0, 80));
-  assert(content.includes("Dezenas e unidades") || content.includes("A formiga e o vento"), "materiais do acervo não incluídos");
+  const dias = content.split("\n").filter((l) => /^\S+ \(\d\d\/\d\d\): /.test(l));
+  assert(dias.length === 5 && dias.every((l) => / — [^—]+$/.test(l)), "dia sem material do acervo: " + content.slice(0, 300));
+  assert(new Set(dias.map((l) => l.split(" — ").pop())).size >= 4, "semana sem variedade de disciplinas: " + content.slice(0, 300));
 });
 
 await test("Planejador: modelo pronto preenche o formulário", async () => {
