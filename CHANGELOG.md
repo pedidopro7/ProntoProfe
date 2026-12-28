@@ -1,6 +1,6 @@
 # Changelog
-## 0.14.1 — 2026-12-28 (capas e privacidade) — aguardando autorização para publicar
-- Planner 2027: 6 capas novas (11 no total, migration 026); Admin ganha exclusão de pedido.
+## 0.14.1 — 2026-12-28 (capas e privacidade)
+- Planner 2027: 6 capas novas (11 no total) e letra da turma opcional (migration 026); Admin ganha exclusão de pedido.
 - Política de Privacidade 2026-12-v2, com seção sobre o planner.
 - Exportações CSV do admin buscam em páginas (antes paravam em 1000 linhas).
 

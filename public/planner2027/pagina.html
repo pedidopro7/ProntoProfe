@@ -42,7 +42,7 @@ footer{text-align:center;padding:30px;color:#64748b}
 <span class="badge">PLANNER DA PROFESSORA 2027</span>
 <h1>Seu planner 2027 com <span>seu nome na capa.</span></h1>
 <p class="lead">Feito para quem dá aula do <b>1º ao 5º ano na Prefeitura de SP</b> — não é um PDF genérico igual para todo mundo.</p>
-<p class="checks">✅ Personalizado com seu nome e sua série<br>✅ Você escolhe a capa: 11 opções diferentes<br>✅ As 5 matérias da professora regente: LP, Matemática, Ciências, História e Geografia<br>✅ Planejamento, frequência, notas e sondagem<br>✅ Pronto para imprimir e começar o ano organizada</p>
+<p class="checks">✅ Personalizado com seu nome, sua série e sua turma<br>✅ Você escolhe a capa: 11 opções diferentes<br>✅ As 5 matérias da professora regente: LP, Matemática, Ciências, História e Geografia<br>✅ Planejamento, frequência, notas e sondagem<br>✅ Pronto para imprimir e começar o ano organizada</p>
 </div><div><img class="cover" id="capa-grande" src="/planner2027/capa-professora.jpg" alt="Capa do Planner Prontoprofe 2027"></div></main>
 
 <section><div class="form" id="formulario">
@@ -64,6 +64,7 @@ footer{text-align:center;padding:30px;color:#64748b}
 </div>
 <label for="nome">Seu nome (como quer na capa)</label><input id="nome" required name="nome" maxlength="80" autocomplete="name" placeholder="Ex.: Profª Mariana Silva">
 <label for="serie_2027">Série/ano em que vai dar aula em 2027</label><select id="serie_2027" required name="serie_2027"><option value="">Selecione</option><option>1º ano</option><option>2º ano</option><option>3º ano</option><option>4º ano</option><option>5º ano</option><option>Ainda não sei</option></select>
+<label for="turma">Letra da turma na capa (opcional)</label><select id="turma" name="turma"><option value="">Sem letra / ainda não sei</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>H</option><option>I</option><option>J</option><option>K</option><option>L</option><option>M</option><option>N</option><option>O</option><option>P</option><option>Q</option><option>R</option><option>S</option><option>T</option><option>U</option><option>V</option><option>W</option><option>X</option><option>Y</option><option>Z</option></select>
 <label for="whatsapp">WhatsApp (com DDD)</label><input id="whatsapp" required name="whatsapp" autocomplete="tel" inputmode="tel" placeholder="(11) 99999-9999">
 <label for="email">E-mail</label><input id="email" required name="email" autocomplete="email" type="email" placeholder="voce@email.com">
 <label class="termo"><input type="checkbox" name="aceite_contato" required><span>Li e aceito que o Prontoprofe entre em contato comigo por <b>WhatsApp e e-mail</b> para enviar meu planner personalizado e falar sobre ele. *</span></label>

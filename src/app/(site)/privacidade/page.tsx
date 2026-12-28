@@ -10,7 +10,7 @@ export default function Page() {
         <li><b>Uso:</b> downloads realizados (data, material, código do download), favoritos, coleções, planejamentos, relatórios e compromissos que você criar.</li>
         <li><b>Segurança:</b> identificadores de dispositivo e endereço IP armazenados de forma pseudonimizada (hash), usados para proteger a conta e os conteúdos.</li>
         <li><b>Pagamento:</b> status de assinatura e pagamentos. Pagamentos são processados pelo Mercado Pago; dados de cartão e documentos são informados apenas no ambiente do Mercado Pago e não são armazenados pelo ProntoProfe.</li>
-        <li><b>Planner 2027 gratuito:</b> nome, série em que dará aula, WhatsApp, e-mail, capa escolhida, aceites marcados e, quando houver, a origem do link de divulgação. Veja a seção 9.</li>
+        <li><b>Planner 2027 gratuito:</b> nome, série e turma em que dará aula, WhatsApp, e-mail, capa escolhida, aceites marcados e, quando houver, a origem do link de divulgação. Veja a seção 9.</li>
       </ul>
       <h2>2. Dados de crianças e adolescentes</h2>
       <p>O ProntoProfe é destinado a professores. Nos relatórios pedagógicos, orientamos o uso de iniciais ou códigos em vez de nomes completos. Esses registros ficam acessíveis apenas ao professor que os criou, possuem prazo de retenção e podem ser excluídos a qualquer momento.</p>
@@ -29,7 +29,7 @@ export default function Page() {
       <h2 id="planner">9. Planner 2027 gratuito</h2>
       <p>Esta seção vale para quem pede o planner na página /planner2027, com ou sem conta no ProntoProfe.</p>
       <ul>
-        <li><b>Para que usamos:</b> nome, série e capa servem para personalizar o planner. WhatsApp e e-mail servem para entregá-lo e falar com você sobre ele.</li>
+        <li><b>Para que usamos:</b> nome, série, turma e capa servem para personalizar o planner. WhatsApp e e-mail servem para entregá-lo e falar com você sobre ele.</li>
         <li><b>Com base em quê:</b> no aceite que você marca no formulário. O aceite de contato é necessário para a entrega.</li>
         <li><b>Novidades e ofertas:</b> só enviamos se você marcar a segunda opção, que não é obrigatória. Recusar não impede o recebimento do planner.</li>
         <li><b>Quem tem acesso:</b> apenas administradores do ProntoProfe. Não vendemos nem cedemos esses dados. As mensagens passam pelos serviços de WhatsApp e de e-mail usados no envio.</li>

@@ -17,6 +17,7 @@ export const leadSchema = z.object({
   capa: z.enum(Object.keys(CAPAS) as [keyof typeof CAPAS], { error: "Escolha a capa do planner." }),
   nome: z.string({ error: "Informe seu nome." }).trim().min(2, "Informe seu nome.").max(80, "Use um nome com até 80 letras."),
   serie_2027: z.enum(SERIES, { error: "Selecione a série." }),
+  turma: z.string().regex(/^[A-Z]?$/, "Escolha a letra da turma.").optional().transform((v) => v || null),
   whatsapp: z.string({ error: "Informe o WhatsApp com DDD." }).transform(normalizaWhatsapp).pipe(z.string().regex(/^[1-9][0-9]{9,10}$/, "Informe o WhatsApp com DDD.")),
   email: z.string({ error: "Informe um e-mail válido." }).trim().toLowerCase().max(254).pipe(z.email("Informe um e-mail válido.")),
   aceite_contato: z.literal("on", { error: "Marque o aceite de contato para receber o planner." }).transform(() => true),
