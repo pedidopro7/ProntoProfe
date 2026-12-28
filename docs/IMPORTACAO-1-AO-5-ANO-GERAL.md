@@ -1,6 +1,6 @@
 # Importação — 1º ao 5º ano, pacote geral (28/12/2026)
 
-Destino: **Aguardando revisão** (nada aprovado nem publicado). _Envio em andamento; total final a conferir no banco._
+Destino: **Aguardando revisão** (nada aprovado nem publicado). Envio concluído em 28/12: 630 cadastros, 0 erros; amostra de 8 atividades baixada e com SHA-256 igual ao original.
 
 | Ano | Atividades | Versões | Guia do professor |
 |---|---|---|---|

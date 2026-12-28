@@ -1,6 +1,6 @@
 # Changelog
 ## Conteúdo — 2026-12-28 (pacote geral, 1º ao 5º ano)
-- 630 cadastros (450 atividades distintas; 4º e 5º também em letra maiúscula) em envio como "Aguardando revisão"; nada publicado (total final a conferir). Detalhes: `docs/IMPORTACAO-1-AO-5-ANO-GERAL.md`.
+- 630 cadastros (450 atividades distintas; 4º e 5º também em letra maiúscula) enviados como "Aguardando revisão"; nada publicado. Detalhes: `docs/IMPORTACAO-1-AO-5-ANO-GERAL.md`.
 - Novos scripts: `preparar-pacote-geral.mjs`, `enxugar-pdf.py`, `importar-pacote-geral.mjs`.
 
 ## 0.13.0 — 2026-12-11 (cobertura curricular, downloads, índices)
