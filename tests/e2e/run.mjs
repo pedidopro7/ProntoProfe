@@ -119,13 +119,16 @@ await test("Dashboard: saudação, seletor de dois anos e atalhos", async () => 
 
 await test("Atividades: catálogo do 2º ano, filtro por disciplina e busca", async () => {
   const { page } = sub;
-  await page.goto("/app/atividades");
+  await page.goto("/app/atividades?q=dezenas"); // o acervo real empurra o demonstrativo para outras páginas
   await page.getByText("Dezenas e unidades").waitFor();
+  // material sem mês de referência aparece em qualquer mês do filtro
+  await page.goto("/app/atividades?mes=9&disciplina=matematica");
+  await page.locator('a[href^="/app/material/"]').first().waitFor();
   await page.goto("/app/atividades?disciplina=matematica");
   assert(await page.getByText("Leitura: A formiga e o vento").count() === 0, "filtro de disciplina falhou");
   await page.goto("/app/atividades?q=fábula");
   await page.getByText("Leitura: A formiga e o vento").waitFor();
-  await page.goto("/app/atividades");
+  await page.goto("/app/atividades?q=dezenas"); // o acervo real empurra o demonstrativo para outras páginas
   await page.getByText("Dezenas e unidades").click();
   await page.waitForURL(/\/app\/material\//);
   m2Url = page.url();

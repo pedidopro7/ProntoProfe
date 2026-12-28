@@ -89,9 +89,19 @@ export async function buildWeek(_: unknown, fd: FormData) {
     mats = (data ?? []) as unknown as M[];
   }
   if (mats.length < 5) {
-    const { data } = await base().order("reference_month", { ascending: true }).order("published_at", { ascending: false }).limit(20);
-    const extra = ((data ?? []) as unknown as M[]).filter((m) => !mats.some((x) => x.id === m.id))
-      .sort((a, b) => Math.abs((a.reference_month ?? month) - month) - Math.abs((b.reference_month ?? month) - month));
+    // primeiro o que serve para o mês (do mês ou sem mês definido); só depois os outros meses
+    const { data: now } = await base().or(`reference_month.eq.${month},reference_month.is.null`).order("code", { ascending: true, nullsFirst: false }).limit(300);
+    let pool = (now ?? []) as unknown as M[];
+    if (pool.length < 5) {
+      const { data } = await base().order("published_at", { ascending: false }).limit(20);
+      pool = [...pool, ...((data ?? []) as unknown as M[]).filter((m) => !pool.some((x) => x.id === m.id))
+        .sort((a, b) => Math.abs((a.reference_month ?? month) - month) - Math.abs((b.reference_month ?? month) - month))];
+    }
+    // alterna as disciplinas: a semana não fica com cinco atividades da mesma matéria
+    const seen = new Map<string, number>();
+    const extra = pool.filter((m) => !mats.some((x) => x.id === m.id)).map((m) => {
+      const k = m.subject?.name ?? ""; const turn = seen.get(k) ?? 0; seen.set(k, turn + 1); return { m, turn };
+    }).sort((a, b) => a.turn - b.turn).map((x) => x.m);
     mats = [...mats, ...extra].slice(0, 5);
   }
 

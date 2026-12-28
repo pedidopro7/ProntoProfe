@@ -36,7 +36,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const newRows = (news.data ?? []) as unknown as MaterialRow[];
   // o texto de boas-vindas só promete o que existe no acervo
   const total = (counts.data ?? []).length;
-  const monthCount = (counts.data ?? []).filter((r) => r.reference_month === month).length;
+  const monthCount = (counts.data ?? []).filter((r) => r.reference_month === month || r.reference_month === null).length;
   const q = (extra = "") => `${grade ? `?ano=${grade.id}` : "?"}${extra}`;
 
   return (
@@ -51,13 +51,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             <p className="text-sm font-semibold text-white/70">{greeting()}, {dateBR(new Date(), { weekday: "long", day: "numeric", month: "long" })}</p>
             <h1 className="mt-1 text-3xl font-black sm:text-4xl">Olá, {firstName(profile.full_name)}!</h1>
             <p className="mt-2 max-w-md text-white/75">
-              {monthCount > 0 ? <>Há <b className="text-white">{monthCount === 1 ? "1 material" : `${monthCount} materiais`} de {MONTHS[month - 1]}</b> prontos para o seu {grade?.name ?? "ano"}. Bom trabalho — e bom descanso depois.</>
+              {monthCount > 0 ? <>Há <b className="text-white">{monthCount === 1 ? "1 material" : `${monthCount} materiais`} para usar em {MONTHS[month - 1]}</b> no seu {grade?.name ?? "ano"}. Bom trabalho — e bom descanso depois.</>
                 : total > 0 ? <>O acervo do seu {grade?.name ?? "ano"} tem <b className="text-white">{total === 1 ? "1 material" : `${total} materiais`}</b>. Os de {MONTHS[month - 1]} estão em preparação.</>
                 : <>Os materiais do seu {grade?.name ?? "ano"} estão em preparação. Avisaremos aqui quando forem publicados.</>}
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-3">
               {monthCount > 0
-                ? <ButtonLink href={`/app/atividades${q(`&mes=${month}`)}`}>Materiais de {MONTHS[month - 1]} <ArrowRight className="h-4 w-4" /></ButtonLink>
+                ? <ButtonLink href={`/app/atividades${q(`&mes=${month}`)}`}>Materiais para {MONTHS[month - 1]} <ArrowRight className="h-4 w-4" /></ButtonLink>
                 : <ButtonLink href={`/app/atividades${q()}`}>Ver o acervo <ArrowRight className="h-4 w-4" /></ButtonLink>}
               {ctx.grades.length > 1 && (
                 <div className="inline-flex rounded-xl bg-white/10 p-1" aria-label="Ano escolar">

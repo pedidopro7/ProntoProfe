@@ -28,7 +28,9 @@ export async function Catalog({ kind, basePath, sp }: {
   if (grade) q = q.eq("grade_id", grade.id);
   const subj = subjectList.find((s) => s.slug === sp.disciplina);
   if (subj) q = q.eq("subject_id", subj.id);
-  if (sp.mes) q = q.eq("reference_month", Number(sp.mes));
+  // sem mês de referência = serve para qualquer mês
+  const mes = Number(sp.mes);
+  if (Number.isInteger(mes) && mes >= 1 && mes <= 12) q = q.or(`reference_month.eq.${mes},reference_month.is.null`);
   if (sp.categoria) q = q.eq("category", sp.categoria);
   if (sp.q?.trim()) q = q.textSearch("search", sp.q.trim(), { type: "websearch", config: "portuguese" });
   // mesma data de publicação (pacote) → segue a sequência do código (01, 02, …)
