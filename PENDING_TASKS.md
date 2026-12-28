@@ -1,5 +1,11 @@
 # Pendências reais (05/12/2026)
 
+## Novas (28/12) — pacote geral 1º ao 5º ano
+- Revisar as 630 atividades em `/admin/revisao` (nenhuma aparece para o professor antes disso).
+- 5º ano: enviar o **Guia do Professor** e a versão **cinza convencional**; corrigir folhas em que a ilustração encobre o comando.
+- Definir o mês de referência das atividades (o pacote não informa).
+- Armazenamento: cerca de 890 MB usados do limite de 1 GB do Supabase Free; o próximo pacote exige plano Pro ou arquivos menores.
+
 ## Novas (11/12) — dependem do responsável
 - Confirmar os limites iniciais da conta gratuita (Admin → Configurações → Gratuito × assinante): 3 planejamentos/mês, 2 relatórios/mês, montar semana e lote só assinantes, agenda pessoal livre.
 - Supabase **Pro** (backups restauráveis) antes de escalar a cobrança — hoje plano Free, sem backup.

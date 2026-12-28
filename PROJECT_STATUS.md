@@ -1,5 +1,8 @@
 # Status do projeto — homologação técnica (05/12/2026)
 
+## 28/12/2026 — pacote geral 1º ao 5º ano
+Envio de 630 atividades para a revisão pedagógica em andamento; nada publicado. Ver `docs/IMPORTACAO-1-AO-5-ANO-GERAL.md`.
+
 ## 11/12/2026 — Fase 2
 0.11.0 publicada em produção (E2E 40/40 em produção). Em seguida: gratuito × assinante configurável (018), correções da auditoria independente (019) e de cobrança (020) — migrations aplicadas; código em 0.12.0. Detalhes: CHECKPOINT.md, AUDITORIA.md, TESTES.md.
 

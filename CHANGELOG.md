@@ -1,4 +1,8 @@
 # Changelog
+## Conteúdo — 2026-12-28 (pacote geral, 1º ao 5º ano)
+- 630 cadastros (450 atividades distintas; 4º e 5º também em letra maiúscula) em envio como "Aguardando revisão"; nada publicado (total final a conferir). Detalhes: `docs/IMPORTACAO-1-AO-5-ANO-GERAL.md`.
+- Novos scripts: `preparar-pacote-geral.mjs`, `enxugar-pdf.py`, `importar-pacote-geral.mjs`.
+
 ## 0.13.0 — 2026-12-11 (cobertura curricular, downloads, índices)
 - **Cobertura curricular** (`/admin/cobertura`, migration 022): matriz ano × disciplina × mês com publicados, revisados, em produção, códigos curriculares distintos e formatos; lacunas marcadas por texto; cada célula abre a lista filtrada (novo filtro por mês em Conteúdos). A visão geral passa a usar o mesmo agregado (sem o corte de 1000 linhas).
 - **Possíveis duplicatas** (`/admin/revisao?fila=duplicatas`, migration 023): mesmo PDF (impressão digital SHA-256 gravada no envio e na importação; 180 arquivos atuais preenchidos) ou mesmo título no mesmo ano e disciplina, lado a lado; a equipe decide — nada é arquivado automaticamente.
