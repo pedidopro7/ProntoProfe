@@ -42,7 +42,14 @@ if (DRY) { for (const r of items.filter((_, i) => i % 41 === 0)) console.log(r.c
 
 const grades = Object.fromEntries((await one(db.from("grades").select("id,network_id,position"))).map((g) => [g.position, g]));
 const subjects = Object.fromEntries((await one(db.from("subjects").select("id,slug"))).map((s) => [s.slug, s.id]));
-const admin = await one(db.from("profiles").select("id").eq("role", "admin").order("created_at").limit(1).single());
+// autoria no admin real, nunca na conta de teste
+let admin;
+for (const p of await one(db.from("profiles").select("id").eq("role", "admin").order("created_at"))) {
+  const { data, error } = await db.auth.admin.getUserById(p.id);
+  if (error) throw new Error(error.message);
+  if (!data.user.email?.endsWith("@prontoprofe.test")) { admin = p; break; }
+}
+if (!admin) throw new Error("nenhum admin real encontrado");
 const prior = new Map();
 for (let i = 0; i < items.length; i += 100) for (const m of await one(db.from("materials").select("id,code,status,created_at").in("code", items.slice(i, i + 100).map((r) => r.code)))) prior.set(m.code, m);
 async function upload(bucket, p, body, contentType) {

@@ -1,7 +1,6 @@
 # Pendências reais (05/12/2026)
 
 ## Novas (28/12) — pacote geral 1º ao 5º ano
-- Revisar as 630 atividades já publicadas em `/admin/revisao?fila=sem-revisao`.
 - 5º ano: enviar o **Guia do Professor** e a versão **cinza convencional**; corrigir folhas em que a ilustração encobre o comando.
 - Armazenamento: 742 MB usados do limite de 1 GB do Supabase Free; cabe cerca de metade de outro pacote deste tamanho.
 

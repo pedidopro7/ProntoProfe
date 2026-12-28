@@ -1,6 +1,6 @@
 # Importação — 1º ao 5º ano, pacote geral (28/12/2026)
 
-**Publicadas em 28/12/2026 por autorização do responsável, sem revisão pedagógica registrada** (630 cadastros; seguem em Revisão → "Publicados sem revisão"). Envio com 0 erros; tamanho de todos os arquivos conferido no Storage e amostra de 8 atividades com SHA-256 igual ao original.
+**Publicadas em 28/12/2026 por autorização do responsável** (630 cadastros). Revisão registrada em 28/12 como feita fora da plataforma, por declaração do responsável; o checklist da plataforma não foi preenchido. Envio com 0 erros; tamanho de todos os arquivos conferido no Storage e amostra de 8 atividades com SHA-256 igual ao original.
 
 | Ano | Atividades | Versões | Guia do professor |
 |---|---|---|---|
