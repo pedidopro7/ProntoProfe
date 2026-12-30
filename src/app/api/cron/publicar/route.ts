@@ -27,6 +27,16 @@ export async function GET(req: NextRequest) {
   if (e4) console.error("[cron] falha ao expirar cobranças", e4.message);
   if (e1 || e2 || e3) { console.error("[cron] falha ao atualizar assinaturas", e1?.message, e2?.message, e3?.message); return NextResponse.json({ error: "db" }, { status: 500 }); }
 
+  // fundadoras aguardando a professora criar/confirmar a conta (até 50 vagas)
+  let founders = 0;
+  const { data: waiting, error: e5 } = await admin.from("founders").select("id").is("activated_at", null).is("canceled_at", null);
+  if (e5) console.error("[cron] fundadoras", e5.message);
+  for (const f of waiting ?? []) {
+    const { data: st, error } = await admin.rpc("founder_try_activate", { p_id: f.id });
+    if (error) console.error("[cron] fundadora", f.id, error.message);
+    else if (st === "activated") founders++;
+  }
+
   // Pix: nova cobrança a cada vencimento (idempotente por assinatura + vencimento)
   let pixCreated = 0, pixFailed = 0, pixSkipped = 0, pixDeferred = 0;
   if (mpConfigured()) {
@@ -53,7 +63,7 @@ export async function GET(req: NextRequest) {
     }
   }
   await admin.from("rate_limits").delete().lt("window_start", new Date(Date.now() - 2 * 864e5).toISOString());
-  const out = { published, expired: (expired?.length ?? 0) + (lapsed?.length ?? 0), past_due: overdue?.length ?? 0, pix_created: pixCreated, pix_failed: pixFailed, pix_deferred: pixDeferred, pix_expired: oldCharges?.length ?? 0 };
+  const out = { published, founders, expired: (expired?.length ?? 0) + (lapsed?.length ?? 0), past_due: overdue?.length ?? 0, pix_created: pixCreated, pix_failed: pixFailed, pix_deferred: pixDeferred, pix_expired: oldCharges?.length ?? 0 };
   console.log("[cron] ok", out);
   return NextResponse.json(out, { status: pixFailed ? 207 : 200 });
 }

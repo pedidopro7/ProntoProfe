@@ -531,4 +531,78 @@ begin
   delete from public.leads_planner where id = lid;
 end $$;
 
+-- ===== Oferta fundadora (migration 028) =====
+-- Tudo dentro de um subbloco desfeito no fim (raise): nenhuma conta de teste fica alterada.
+do $$
+declare adm uuid := (select id from auth.users where email = 'e2e.admin@prontoprofe.test');
+  gra uuid := (select id from auth.users where email = 'e2e.gratuito@prontoprofe.test');
+  ass uuid := (select id from auth.users where email = 'e2e.assinante@prontoprofe.test');
+  g uuid[]; j jsonb; fid uuid; st text; n int; b boolean; r jsonb := '[]';
+begin
+  begin
+    perform pg_temp.as_postgres();
+    update public.subscriptions set status = 'expired' where user_id = gra;
+    update public.app_settings set value = value || '{"seats": 1000, "early_access": false, "starts_on": "2100-02-01", "ends_on": "2101-02-01"}' where key = 'founders';
+    select array_agg(id order by position) into g from public.grades where is_active and network_id = (select network_id from public.profiles where id = gra);
+    perform public.apply_grades(gra, array[g[3]], false, 'teste');
+
+    perform pg_temp.as_user(gra);
+    select count(*) into n from public.founders; r := r || jsonb_build_array(jsonb_build_array('Fundadoras: professor não lê a lista', n = 0));
+    begin perform public.founder_register('X Teste', 'x@prontoprofe.test', '11999990000', 'pix', current_date - 1); b := false; exception when insufficient_privilege then b := true; end;
+    r := r || jsonb_build_array(jsonb_build_array('Fundadoras: professor não registra vaga', b));
+    begin perform public.founder_try_activate(gen_random_uuid()); b := false; exception when insufficient_privilege then b := true; end;
+    r := r || jsonb_build_array(jsonb_build_array('Fundadoras: função interna fechada ao cliente', b));
+    r := r || jsonb_build_array(jsonb_build_array('Fundadoras: sem compra, claim não libera', public.claim_founder() = 'none'));
+
+    perform pg_temp.as_user(adm);
+    j := public.founder_register('Sem Conta', 'E2E.SemConta@prontoprofe.test', '11999990000', 'card', current_date - 1);
+    r := r || jsonb_build_array(jsonb_build_array('Fundadoras: sem conta fica aguardando', j->>'status' = 'no_account'));
+    begin perform public.founder_register('Repetida', 'e2e.semconta@prontoprofe.test', '11999990000', 'pix', current_date - 1); b := false; exception when raise_exception then b := true; end;
+    r := r || jsonb_build_array(jsonb_build_array('Fundadoras: mesmo e-mail não ocupa duas vagas', b));
+    j := public.founder_register('Assinante', 'e2e.assinante@prontoprofe.test', '11999990000', 'pix', current_date - 1);
+    r := r || jsonb_build_array(jsonb_build_array('Fundadoras: assinatura existente não é alterada', j->>'status' = 'has_subscription'));
+    j := public.founder_register('Gratuito', 'e2e.gratuito@prontoprofe.test', '11999990000', 'pix', current_date - 1); fid := (j->>'id')::uuid;
+    r := r || jsonb_build_array(jsonb_build_array('Fundadoras: conta pronta é liberada na hora', j->>'status' = 'activated'));
+    r := r || jsonb_build_array(jsonb_build_array('Fundadoras: repetir a liberação não duplica', public.founder_retry(fid) = 'activated'));
+
+    perform pg_temp.as_postgres();
+    select count(*) into n from public.subscriptions where user_id = gra and status = 'active' and billing_method is null and price_cents = 19700 and provider = 'manual';
+    r := r || jsonb_build_array(jsonb_build_array('Fundadoras: uma assinatura, sem cobrança automática', n = 1));
+    select count(*) into n from public.payments where provider_payment_id = 'fundadora-' || fid and amount_cents = 19700;
+    r := r || jsonb_build_array(jsonb_build_array('Fundadoras: pagamento entra no financeiro', n = 1));
+
+    perform pg_temp.as_user(gra);
+    r := r || jsonb_build_array(jsonb_build_array('Fundadoras: antes do início não há acesso', not public.has_active_subscription()));
+    select count(*) into n from public.plans where slug = 'fundadora'; r := r || jsonb_build_array(jsonb_build_array('Fundadoras: professora vê o próprio plano', n = 1));
+    perform pg_temp.as_user(ass);
+    select count(*) into n from public.plans where slug = 'fundadora'; r := r || jsonb_build_array(jsonb_build_array('Fundadoras: plano oculto para os demais', n = 0));
+    r := r || jsonb_build_array(jsonb_build_array('Fundadoras: assinante comum segue com acesso', public.has_active_subscription()));
+    perform pg_temp.as_postgres();
+    begin perform public.apply_grades(gra, array[g[1], g[2]], true, 'teste'); b := false; exception when raise_exception then b := true; end;
+    r := r || jsonb_build_array(jsonb_build_array('Fundadoras: dois anos escolares são recusados', b));
+    update public.app_settings set value = value || '{"early_access": true}' where key = 'founders';
+    perform pg_temp.as_user(gra);
+    r := r || jsonb_build_array(jsonb_build_array('Fundadoras: early_access libera antes do início', public.has_active_subscription()));
+    perform pg_temp.as_postgres();
+    update public.app_settings set value = value || '{"early_access": false}' where key = 'founders';
+    update public.subscriptions set current_period_start = now() - interval '1 day' where user_id = gra and status = 'active';
+    perform pg_temp.as_user(gra);
+    r := r || jsonb_build_array(jsonb_build_array('Fundadoras: na data de início o acesso abre', public.has_active_subscription()
+      and public.can_download_grade(g[3]) and not public.can_download_grade(g[4])));
+    perform pg_temp.as_user(adm);
+    perform public.founder_cancel(fid, 'teste de desistência');
+    perform pg_temp.as_user(gra);
+    r := r || jsonb_build_array(jsonb_build_array('Fundadoras: cancelamento retira o acesso', not public.has_active_subscription()));
+    perform pg_temp.as_postgres();
+    update public.app_settings set value = value || jsonb_build_object('seats', (select count(*) from public.founders where canceled_at is null)) where key = 'founders';
+    perform pg_temp.as_user(adm);
+    begin perform public.founder_register('Extra', 'e2e.extra@prontoprofe.test', '11999990000', 'pix', current_date - 1); b := false; exception when raise_exception then b := true; end;
+    r := r || jsonb_build_array(jsonb_build_array('Fundadoras: limite de vagas é respeitado', b));
+    raise exception 'DESFAZER' using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null; end;
+  perform pg_temp.as_postgres();
+  insert into results(test, ok) select x->>0, (x->>1)::boolean from jsonb_array_elements(r) x;
+  insert into results(test, ok) values ('Fundadoras: teste não deixa registros', not exists (select 1 from public.founders where email like 'e2e.%@prontoprofe.test'));
+end $$;
+
 select n, ok, test, detail from results order by n;

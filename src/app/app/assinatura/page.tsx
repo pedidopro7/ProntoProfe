@@ -35,6 +35,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   }
   const live = sub && ["active", "trialing", "past_due", "pending"].includes(sub.status);
   const pix = sub?.billing_method === "pix";
+  const manual = sub?.provider === "manual" && sub.plan?.interval === "yearly"; // liberada pelo admin (fundadoras): sem renovação automática
+  const notStarted = !!live && !ctx.hasAccess && !!sub.current_period_start && new Date(sub.current_period_start) > new Date();
   const openCharge = (charges ?? []).filter((c) => ["pending", "creating"].includes(c.status)).sort((a, b) => a.due_date.localeCompare(b.due_date))[0];
   const canceledWithAccess = sub?.status === "canceled" && !!sub.current_period_end && new Date(sub.current_period_end) > new Date();
 
@@ -50,15 +52,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
         <Card className="p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div><p className="text-sm text-muted">Plano</p><p className="text-xl font-extrabold text-navy">{sub.plan?.name}</p></div>
-            <Badge tone={ctx.hasAccess ? "green" : sub.status === "past_due" ? "red" : "orange"}>{SUB_STATUS[sub.status as keyof typeof SUB_STATUS]}</Badge>
+            <Badge tone={ctx.hasAccess ? "green" : sub.status === "past_due" ? "red" : "orange"}>{notStarted ? "Vaga garantida" : SUB_STATUS[sub.status as keyof typeof SUB_STATUS]}</Badge>
           </div>
           <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-4">
-            <div><dt className="text-muted">Valor</dt><dd className="font-semibold text-navy">{brl(sub.price_cents)}/mês</dd></div>
-            <div><dt className="text-muted">Forma</dt><dd className="flex items-center gap-1 font-semibold text-navy">{pix ? <><QrCode className="h-4 w-4" />Pix</> : <><CreditCard className="h-4 w-4" />Cartão</>}</dd></div>
-            <div><dt className="text-muted">{sub.status === "canceled" ? "Acesso até" : pix ? "Próximo vencimento" : "Próxima renovação"}</dt><dd className="font-semibold text-navy">{dateBR(sub.current_period_end)}</dd></div>
+            <div><dt className="text-muted">Valor</dt><dd className="font-semibold text-navy">{brl(sub.price_cents)}{sub.plan?.interval === "yearly" ? "/ano" : "/mês"}</dd></div>
+            <div><dt className="text-muted">Forma</dt><dd className="flex items-center gap-1 font-semibold text-navy">{manual ? "Paga" : pix ? <><QrCode className="h-4 w-4" />Pix</> : <><CreditCard className="h-4 w-4" />Cartão</>}</dd></div>
+            <div><dt className="text-muted">{sub.status === "canceled" || manual ? "Acesso até" : pix ? "Próximo vencimento" : "Próxima renovação"}</dt><dd className="font-semibold text-navy">{dateBR(sub.current_period_end)}</dd></div>
             <div><dt className="text-muted">Licença</dt><dd className="font-semibold text-navy">{ctx.profile.license_code}</dd></div>
           </dl>
 
+          {notStarted && <div className="mt-4"><Alert tone="info">Sua vaga está garantida. O acesso ao acervo começa em {dateBR(sub.current_period_start)}.</Alert></div>}
           {pix && live && (
             <div className="mt-5 flex flex-col gap-3 rounded-2xl bg-orange-soft p-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
@@ -72,8 +75,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
             <div className="mt-5 rounded-2xl bg-orange-soft p-4 text-sm"><p className="font-bold text-navy">Falta autorizar o cartão no Mercado Pago.</p><a href={sub.checkout_url} className="mt-2 inline-block font-semibold text-navy underline">Continuar no Mercado Pago</a></div>
           )}
           {canceledWithAccess && <div className="mt-4"><Alert tone="info">Assinatura cancelada. Você mantém o acesso até {dateBR(sub.current_period_end)} e não haverá novas cobranças.</Alert></div>}
-          {sub.status === "past_due" && <div className="mt-4"><Alert tone="error">Identificamos um pagamento em atraso. Regularize para manter o acesso.</Alert></div>}
-          {live && <div className="mt-5 border-t border-line pt-4"><CancelSubscription card={!pix} /></div>}
+          {sub.status === "past_due" && <div className="mt-4"><Alert tone={manual ? "warn" : "error"}>{manual ? "Seu período de 12 meses terminou. Fale com o atendimento para renovar." : "Identificamos um pagamento em atraso. Regularize para manter o acesso."}</Alert></div>}
+          {live && !manual && <div className="mt-5 border-t border-line pt-4"><CancelSubscription card={!pix} /></div>}
         </Card>
       )}
       {!live && !canceledWithAccess && (

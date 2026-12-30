@@ -1,4 +1,9 @@
 # Changelog
+## 0.17.0 — 2026-12-30 (liberação das fundadoras)
+- Admin → Fundadoras: registrar compra, limite de 50 vagas, convite no WhatsApp, liberação automática pelo e-mail confirmado, cancelamento e CSV (migration 028).
+- Acesso de 01/02/2027 a 01/02/2028, um ano escolar, sem cobrança automática. Assinatura com início futuro deixa de liberar acesso antes da data.
+- `/fundadoras`: textos originais de letra, desconto e guia restaurados a pedido do responsável; lista de preço informa um ano escolar.
+
 ## 0.16.0 — 2026-12-30 (landing da oferta fundadora)
 - `/fundadoras`: página estática do responsável, conversão por WhatsApp. Textos ajustados ao que o sistema oferece (tipo de letra, guia do 5º ano, preço total no cartão).
 

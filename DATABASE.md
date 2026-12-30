@@ -23,6 +23,11 @@ Migrations (aplicadas, em ordem): `..01_core_schema`, `..02_functions_rls`, `..0
 ## Planner 2027 (025, capas ampliadas na 026, pesquisa na 027)
 - `leads_planner(capa, nome, serie_2027, turma, whatsapp, email, aceite_contato, aceite_novidades, origem, enviado_em, pesquisa_*)`: pedidos da landing `/planner2027`. Gravação só por `/api/planner` (servidor); leitura, `enviado_em` e exclusão só pelo admin.
 
+## Oferta fundadora (028)
+- `founders`: compras registradas pelo admin (leitura só admin; escrita só pelas funções). Regras em `app_settings.founders` (vagas, período, preços, `early_access`) e plano oculto `fundadora`.
+- `founder_register/founder_retry/founder_cancel` (admin), `claim_founder` (professora, fim do cadastro), `founder_try_activate` (interna; também na rotina diária). Assinatura `provider='manual'`, `billing_method` nulo: não gera cobrança.
+- `has_active_subscription` respeita `current_period_start`; `apply_grades` recusa dois anos para fundadora.
+
 ## Funções principais
 `has_active_subscription`, `has_grade`, `can_download_grade` (parâmetro de usuário forçado a `auth.uid()` para clientes via `effective_user`), `material_visible`, `complete_onboarding`, `request_grade_change`, `review_grade_change` (admin), `apply_grades` (interna), `set_material_status`, `publish_due_materials` (service), `register_download`, `admin_metrics` (staff), `handle_new_user` (gatilho), `guard_profile_update` (impede alterar papel/licença/rede/séries/suspensão).
 

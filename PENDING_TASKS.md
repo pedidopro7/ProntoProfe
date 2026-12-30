@@ -1,9 +1,10 @@
 # Pendências reais (05/12/2026)
 
 ## Oferta fundadora (30/12)
-- O sistema não tem plano anual nem liberação manual de assinatura: definir como dar acesso às fundadoras (12 meses a partir de 02/2027) e se o acesso é a um ano escolar ou a todos.
-- As amostras MC-03-01, CR-03-01 e CR-03-03 mostradas na página ainda não estão no acervo.
-- As 50 vagas não são contadas pelo sistema: tirar a página do ar ao esgotar.
+- Registrar cada compra em Admin → Fundadoras após receber; a liberação na conta é automática. Tirar a página do ar ao esgotar as 50 vagas.
+- Até 01/02/2027: publicar MC-03-01, CR-03-01 e CR-03-03; letra cursiva e "de máquina" e guia do 5º ano, prometidos na página.
+- Renovação de 02/2028 pelo preço de fundadora: sem cobrança automática; definir o fluxo antes de 01/2028.
+- Teste em navegador da tela do admin e do cadastro de fundadora: falta o arquivo local de credenciais e2e neste ambiente.
 
 ## Planner 2027 (28/12)
 - Geração e envio do planner ficam por conta do responsável; o sistema só registra os pedidos.
