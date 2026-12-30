@@ -1,5 +1,10 @@
 # Pendências reais (05/12/2026)
 
+## Oferta fundadora (30/12)
+- O sistema não tem plano anual nem liberação manual de assinatura: definir como dar acesso às fundadoras (12 meses a partir de 02/2027) e se o acesso é a um ano escolar ou a todos.
+- As amostras MC-03-01, CR-03-01 e CR-03-03 mostradas na página ainda não estão no acervo.
+- As 50 vagas não são contadas pelo sistema: tirar a página do ar ao esgotar.
+
 ## Planner 2027 (28/12)
 - Geração e envio do planner ficam por conta do responsável; o sistema só registra os pedidos.
 - Privacidade 2026-12-v2 promete guardar pedidos por até 12 meses: apagar os vencidos a partir de dezembro/2027 (sem rotina automática).

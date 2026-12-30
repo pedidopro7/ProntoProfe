@@ -1,4 +1,7 @@
 # Changelog
+## 0.16.0 — 2026-12-30 (landing da oferta fundadora)
+- `/fundadoras`: página estática do responsável, conversão por WhatsApp. Textos ajustados ao que o sistema oferece (tipo de letra, guia do 5º ano, preço total no cartão).
+
 ## 0.15.0 — 2026-12-28 (pesquisa após o pedido do planner)
 - Três perguntas opcionais, salvas uma a uma (migration 027); preço lido de `plans`; resumo e respostas em Admin → Planner 2027 e no CSV.
 - Privacidade 2026-12-v3 cita a pesquisa.
