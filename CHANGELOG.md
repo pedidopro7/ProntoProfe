@@ -1,4 +1,14 @@
 # Changelog
+## 0.20.0 — 2026-12-31 (auditoria: busca, prévias, painel e assinatura)
+- **Corrigido:** "frações" trazia "Senha forte, senha fraca". A busca agora separa -ção/-ções de palavras parecidas, entende "3º ano" como filtro de ano e trata o código (M-03-01) como uma palavra só. Título com a palavra vem antes.
+- **Corrigido:** conta da equipe, sem ano nem rede, via painel vazio, busca por disciplina sem resultado, perfil em branco e calendário sem Natal. Agora enxerga todos os anos e todas as datas.
+- **Corrigido:** "Ampliar" abria achatado enquanto a imagem carregava. Agora reserva o espaço da folha e tem "Aumentar a letra". Capa que não carrega mostra aviso.
+- Cartões com ano, páginas, duração e código; páginas numeradas; ordem A a Z; quantidade em letra maiúscula explicada na contagem.
+- Início: "Baixados por último" e aviso de fim do acesso (só para quem não renova sozinho).
+- Assinatura mostra o plano atual também para conta gratuita; dúvidas frequentes em Assinatura e em Ajuda (antes "Atendimento").
+- Página inicial deixa de prometer avaliações e jogos. Migration 030 troca o mesmo item no plano (**preparada, não aplicada**).
+- "1 não lida" no singular; saudação da madrugada; licença mascarada na página da atividade.
+
 ## 0.19.1 — 2026-12-31 (busca enquanto digita)
 - Início: até 5 atividades aparecem abaixo do campo enquanto se digita, sem sair da tela (`GET /api/busca`, exige login, RLS).
 - Página Buscar e busca lateral do computador atualizam sozinhas após uma pausa curta; Enter continua valendo.

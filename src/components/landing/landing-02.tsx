@@ -4,13 +4,14 @@ import { ButtonLink } from "@/components/ui";
 import { PaperPreview } from "@/components/paper-preview";
 import { brl } from "@/lib/format";
 import type { PublicPlan } from "@/lib/public-plans";
-import { FAQ, ProductPreview, SHOWCASE } from "./landing-01";
-import { BookOpen, CalendarDays, CheckCircle2, ChevronDown, ClipboardList, Gamepad2, NotebookPen } from "lucide-react";
+import { FAQ } from "@/lib/faq";
+import { ProductPreview, SHOWCASE } from "./landing-01";
+import { BookOpen, CalendarDays, CheckCircle2, ChevronDown, ClipboardList, Palette, NotebookPen } from "lucide-react";
 
 const FEATURES = [
-  [BookOpen, "Atividades", "Do seu ano, por disciplina e mês."],
-  [ClipboardList, "Avaliações", "Prontas para aplicar, com gabarito."],
-  [Gamepad2, "Jogos", "Para imprimir e usar em sala."],
+  [BookOpen, "Atividades", "Do seu ano, por disciplina e tema."],
+  [ClipboardList, "Guia do professor", "Como aplicar e as respostas."],
+  [Palette, "Versões da folha", "Colorida, preto e branco ou para colorir."],
   [NotebookPen, "Planejador e relatórios", "Organize aulas e pareceres."],
   [CalendarDays, "Calendário", "Datas do ano com materiais do tema."],
 ] as const;
@@ -37,7 +38,7 @@ export function Landing02({ plans }: { plans: PublicPlan[] }) {
                 Sua aula pronta.<br /><span className="text-orange">Seu tempo de volta.</span>
               </h1>
               <p className="mt-5 max-w-lg text-lg leading-relaxed text-muted">
-                Atividades, avaliações e jogos do seu ano escolar, prontos para imprimir. Novidades todo mês.
+                Atividades de todas as disciplinas do seu ano, prontas para imprimir. Novidades todo mês.
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 <ButtonLink href="/cadastrar" size="lg" className="whitespace-nowrap">Criar minha conta</ButtonLink>

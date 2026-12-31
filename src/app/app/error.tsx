@@ -11,7 +11,7 @@ export default function AppError({ error, reset }: { error: Error & { digest?: s
       <p className="mt-3 text-muted">Pode ter sido uma instabilidade de conexão. Tente de novo; se continuar, fale com o Atendimento{error.digest ? ` informando o código ${error.digest}` : ""}.</p>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         <Button onClick={reset}>Tentar de novo</Button>
-        <ButtonLink href="/app/suporte" variant="secondary">Atendimento</ButtonLink>
+        <ButtonLink href="/app/suporte" variant="secondary">Ajuda</ButtonLink>
       </div>
     </div>
   );

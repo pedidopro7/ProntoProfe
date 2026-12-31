@@ -5,10 +5,11 @@ import { SubmitButton } from "@/components/ui/client";
 import { requireTeacher } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { allow } from "@/lib/rate-limit";
-import { Alert, Badge, Card, Field, Input, PageHeader, Textarea } from "@/components/ui";
+import { Alert, Badge, Card, Disclosure, Field, Input, PageHeader, Textarea } from "@/components/ui";
 import { dateBR } from "@/lib/format";
+import { FAQ } from "@/lib/faq";
 
-export const metadata = { title: "Atendimento" };
+export const metadata = { title: "Ajuda" };
 
 async function openTicket(fd: FormData) {
   "use server";
@@ -29,9 +30,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
   const { data } = await supabase.from("support_tickets").select("*").eq("user_id", user.id).order("created_at", { ascending: false });
   return (
     <div className="mx-auto max-w-3xl space-y-5">
-      <PageHeader icon={<LifeBuoy />} title="Atendimento" subtitle="Fale com a equipe do ProntoProfe. Respondemos em dias úteis." />
+      <PageHeader icon={<LifeBuoy />} title="Ajuda" subtitle="Veja as dúvidas mais comuns ou escreva para a equipe." />
       {sp.enviado && <Alert tone="success">Mensagem enviada. Responderemos em breve.</Alert>}
+      <section className="space-y-2" aria-label="Dúvidas frequentes">
+        {FAQ.map(([p, r]) => <Disclosure key={p} title={p}><p className="text-[15px] leading-relaxed text-ink">{r}</p></Disclosure>)}
+      </section>
       <Card className="p-4 sm:p-6">
+        <h2 className="text-lg font-extrabold text-navy">Não achou? Escreva para a gente</h2>
+        <p className="mb-4 mt-1 text-sm text-muted">Respondemos em dias úteis.</p>
         <form action={openTicket} className="space-y-4">
           <Field label="Assunto"><Input name="subject" required maxLength={140} /></Field>
           <Field label="Mensagem"><Textarea name="message" required /></Field>

@@ -1,12 +1,13 @@
-import { ClipboardList, BookOpen, Gamepad2, ChevronLeft, ChevronRight } from "lucide-react";
+import { ClipboardList, BookOpen, Gamepad2 } from "lucide-react";
 import Link from "next/link";
 import { requireTeacher, pickGrade } from "@/lib/session";
 import { buttonClass, EmptyState, PageHeader } from "@/components/ui";
 import { MaterialGrid, MATERIAL_SELECT, type MaterialRow } from "@/components/material-card";
+import { Pager } from "@/components/pager";
 import { CatalogFilters } from "@/components/catalog-filters";
 import { MONTHS, ASSESSMENT_CATEGORIES, GAME_CATEGORIES, type MaterialKind } from "@/lib/constants";
 import { gradeSubjects } from "@/lib/public-data";
-import { materialFilters } from "@/lib/search";
+import { materialFilters, yearInQuery } from "@/lib/search";
 import { cn } from "@/lib/cn";
 
 const TABS: [MaterialKind, string, string, typeof BookOpen][] = [
@@ -22,7 +23,9 @@ export async function Catalog({ kind, basePath, sp }: {
   sp: { ano?: string; disciplina?: string; mes?: string; q?: string; categoria?: string; ordem?: string; pagina?: string; letra?: string };
 }) {
   const ctx = await requireTeacher();
-  const grade = pickGrade(ctx.grades, sp.ano);
+  // "3º ano" digitado na busca troca de ano, quando é um dos anos da conta
+  const typed = yearInQuery(sp.q ?? "");
+  const grade = ctx.grades.find((g) => g.position === typed) ?? pickGrade(ctx.grades, sp.ano);
   const page = Math.max(1, Number(sp.pagina) || 1);
   const subjects = grade ? await gradeSubjects(grade.id) : [];
   const subj = subjects.find((s) => s.slug === sp.disciplina);
@@ -51,7 +54,8 @@ export async function Catalog({ kind, basePath, sp }: {
   const chips = subjects.filter((s) => s.id === subj?.id || here.some((r) => r.subject_id === s.id));
   const months = MONTHS.map((l, i) => [String(i + 1), l] as const).filter(([v]) => v === sp.mes || here.some((r) => r.reference_month === Number(v)));
   const cats = (kind === "assessment" ? ASSESSMENT_CATEGORIES : kind === "game" ? GAME_CATEGORIES : []).filter(([v]) => v === sp.categoria || here.some((r) => r.category === v));
-  const hasCaps = caps || here.some((r) => r.code?.endsWith("-MAI"));
+  const capsCount = here.filter((r) => r.code?.endsWith("-MAI")).length;
+  const hasCaps = caps || capsCount > 0;
   const [, title, , Icon] = TABS.find(([k]) => k === kind)!;
   const pages = Math.ceil((count ?? 0) / PAGE_SIZE);
   const filtered = Boolean(sp.q || sp.mes || subj || sp.categoria || caps);
@@ -66,9 +70,9 @@ export async function Catalog({ kind, basePath, sp }: {
     <>
       <PageHeader icon={<Icon />} title={title} subtitle={`Prontas para imprimir${grade ? ` no ${grade.name}` : ""}.`.replace("Prontas", kind === "game" ? "Prontos" : "Prontas")}
         actions={ctx.grades.length > 1 ? (
-          <div className="inline-flex rounded-xl bg-white p-1 ring-1 ring-line" role="group" aria-label="Ano escolar">
+          <div className="inline-flex flex-wrap rounded-xl bg-white p-1 ring-1 ring-line" role="group" aria-label="Ano escolar">
             {ctx.grades.map((g) => (
-              <Link key={g.id} href={qs({ ano: g.id, disciplina: undefined })} aria-current={g.id === grade?.id ? "true" : undefined}
+              <Link key={g.id} href={qs({ ano: g.id, disciplina: undefined, ...(typed ? { q: undefined } : {}) })} aria-current={g.id === grade?.id ? "true" : undefined}
                 className={cn("inline-flex h-11 items-center rounded-lg px-4 text-sm font-bold", g.id === grade?.id ? "bg-navy text-white" : "text-navy")}>{g.name}</Link>
             ))}
           </div>
@@ -84,6 +88,7 @@ export async function Catalog({ kind, basePath, sp }: {
       <CatalogFilters basePath={basePath} params={sp} selects={[
         ...(months.length ? [{ name: "mes", label: "Mês", all: "Qualquer mês", options: months }] : []),
         ...(cats.length > 1 ? [{ name: "categoria", label: "Categoria", all: "Todas as categorias", options: cats }] : []),
+        ...(rows.length > 1 || sp.ordem ? [{ name: "ordem", label: "Ordem", all: "Mais novas", options: [["titulo", "De A a Z"]] as [string, string][] }] : []),
         ...(hasCaps ? [{ name: "letra", label: "Tipo de letra", all: "Letra comum", options: [["maiuscula", "LETRA MAIÚSCULA"]] as [string, string][] }] : []),
       ]} />
 
@@ -105,17 +110,11 @@ export async function Catalog({ kind, basePath, sp }: {
       ) : (
         <>
           <div className="mb-3 flex min-h-6 items-center justify-between gap-3 text-sm text-muted">
-            <p role="status">{count} {count === 1 ? "material" : "materiais"}</p>
+            <p role="status">{count} {count === 1 ? "material" : "materiais"}{!filtered && capsCount > 0 && ` · ${capsCount} também em letra maiúscula`}</p>
             {filtered && <Link href={grade && ctx.grades.length > 1 ? `${basePath}?ano=${grade.id}` : basePath} className="-my-3 inline-flex h-11 items-center font-semibold text-navy underline underline-offset-4">Limpar filtros</Link>}
           </div>
           <MaterialGrid rows={rows} ctx={ctx} />
-          {pages > 1 && (
-            <nav className="mt-6 flex items-center justify-between gap-2 sm:justify-center sm:gap-6" aria-label="Páginas">
-              {page > 1 ? <Link className={buttonClass("secondary")} href={qs({ pagina: String(page - 1) })}><ChevronLeft className="h-4 w-4" />Anterior</Link> : <span className="w-28" />}
-              <span className="text-sm text-muted">{page} de {pages}</span>
-              {page < pages ? <Link className={buttonClass("secondary")} href={qs({ pagina: String(page + 1) })}>Próxima<ChevronRight className="h-4 w-4" /></Link> : <span className="w-28" />}
-            </nav>
-          )}
+          <Pager page={page} pages={pages} href={(n) => qs({ pagina: String(n) })} />
         </>
       )}
     </>

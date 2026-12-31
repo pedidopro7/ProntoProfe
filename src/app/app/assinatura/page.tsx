@@ -1,11 +1,12 @@
 import { requireTeacher } from "@/lib/session";
 import { createAdminClient, hasServiceRole } from "@/lib/supabase/admin";
-import { Alert, Badge, Card, PageHeader } from "@/components/ui";
+import { Alert, Badge, Card, Disclosure, PageHeader } from "@/components/ui";
 import { SubmitButton } from "@/components/ui/client";
 import { CheckoutForm } from "@/components/checkout-form";
 import { CancelSubscription } from "@/components/cancel-subscription";
 import { payPixNow } from "./actions";
 import { brl, dateBR } from "@/lib/format";
+import { FAQ } from "@/lib/faq";
 import { SUB_STATUS } from "@/lib/constants";
 import { CreditCard, QrCode } from "lucide-react";
 
@@ -49,6 +50,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
       {sp.cancelada === "pendente" && <Alert tone="success">Assinatura cancelada. Nenhuma cobrança foi feita.</Alert>}
       {sp.erro && <Alert tone="error">Não foi possível abrir a cobrança agora. Tente novamente em instantes.</Alert>}
 
+      {!sub && (
+        <Card className="p-4 sm:p-6">
+          <p className="text-sm text-muted">Seu plano hoje</p>
+          <p className="text-xl font-extrabold text-navy">{ctx.isStaff ? "Conta da equipe" : "Conta gratuita"}</p>
+          <p className="mt-1 text-sm text-muted">{ctx.isStaff ? "Acesso liberado a todo o acervo, sem cobrança." : "Você vê o acervo e baixa as amostras grátis. Para baixar tudo, escolha um plano abaixo."}</p>
+        </Card>
+      )}
       {sub && (
         <Card className="p-4 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -83,7 +91,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
       {!live && !canceledWithAccess && (
         <Card className="p-4 sm:p-6">
           <h2 className="mb-4 text-lg font-extrabold text-navy">{sub ? "Assinar novamente" : "Escolha seu plano"}</h2>
-          <CheckoutForm plans={allPlans as never} gradesCount={ctx.grades.length || 1} />
+          <CheckoutForm plans={allPlans as never} gradesCount={ctx.allYears ? 1 : ctx.grades.length || 1} />
         </Card>
       )}
       {(charges ?? []).length > 0 && (
@@ -111,6 +119,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
           {!(payments ?? []).length && <li className="py-2 text-muted">Nenhum pagamento registrado.</li>}
         </ul>
       </Card>
+      <section className="space-y-2" aria-labelledby="duvidas-assinatura">
+        <h2 id="duvidas-assinatura" className="text-lg font-extrabold text-navy">Dúvidas sobre a assinatura</h2>
+        {FAQ.filter(([p]) => /cancelar|pagamento|trocar|duas escolas/i.test(p)).map(([p, r]) => <Disclosure key={p} title={p}><p className="text-[15px] leading-relaxed text-ink">{r}</p></Disclosure>)}
+      </section>
     </div>
   );
 }

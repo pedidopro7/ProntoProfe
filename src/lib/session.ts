@@ -26,9 +26,12 @@ export const getContext = cache(async () => {
   ]);
   if (!profile && !profileError) return null; // conta excluída com token ainda válido
   if (!profile) throw new Error(`perfil: ${profileError?.message}`); // falha do banco: tela de erro, nunca "sem conta"
-  const grades = ((tg ?? []) as unknown as { grade: Grade }[]).map((r) => r.grade);
+  const own = ((tg ?? []) as unknown as { grade: Grade }[]).map((r) => r.grade);
+  // conta da equipe sem turma própria: enxerga todos os anos, em vez de telas vazias (a RLS já permite)
+  const allYears = !own.length && profile.role !== "teacher";
+  const grades = allYears ? ((await supabase.from("grades").select("id,name,code,position").eq("is_active", true).order("position")).data ?? []) as Grade[] : own;
   return {
-    supabase, user, profile, grades, subscription: sub,
+    supabase, user, profile, grades, allYears, subscription: sub,
     hasAccess: Boolean(active),
     isStaff: profile.role !== "teacher",
     isAdmin: profile.role === "admin",

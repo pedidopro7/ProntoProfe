@@ -24,7 +24,7 @@ const ACCOUNT: Item[] = [
   { href: "/app/notificacoes", label: "Notificações", icon: Bell },
   { href: "/app/assinatura", label: "Assinatura", icon: CreditCard },
   { href: "/app/perfil", label: "Meu perfil", icon: User },
-  { href: "/app/suporte", label: "Atendimento", icon: LifeBuoy },
+  { href: "/app/suporte", label: "Ajuda", icon: LifeBuoy },
 ];
 /** Barra de baixo no celular: o que se usa todo dia. O resto fica em "Mais", a um toque. */
 const MOBILE = [NAV[0], NAV[1], NAV[2], NAV[5]];
@@ -77,7 +77,7 @@ export function AppShell({ children, name, grades, unread, isStaff }: {
           <Logo href="/app" />
           <div className="flex items-center">
             <Link href="/app/busca" className="grid h-11 w-11 place-items-center rounded-xl text-navy" aria-label="Buscar"><Search className="h-5 w-5" aria-hidden /></Link>
-            <Link href="/app/notificacoes" className="relative grid h-11 w-11 place-items-center rounded-xl text-navy" aria-label={unread > 0 ? `Notificações: ${unread} não lidas` : "Notificações"}>
+            <Link href="/app/notificacoes" className="relative grid h-11 w-11 place-items-center rounded-xl text-navy" aria-label={unread > 0 ? `Notificações: ${unread} ${unread === 1 ? "não lida" : "não lidas"}` : "Notificações"}>
               <Bell className="h-5 w-5" aria-hidden />{unread > 0 && <span className="absolute right-2.5 top-2.5 h-2.5 w-2.5 rounded-full bg-orange ring-2 ring-white" />}
             </Link>
           </div>

@@ -29,7 +29,7 @@ export default async function Page() {
 
       <Card className="p-5 sm:p-6">
         <h2 className="text-lg font-extrabold text-navy">Ano(s) escolar(es)</h2>
-        <p className="mt-1 text-sm text-muted">Atual: <b className="text-navy">{ctx.grades.map((g) => g.name).join(" e ")}</b>{profile.has_dual_position && " · acúmulo de cargo"} · Licença individual <b className="text-navy">{profile.license_code}</b></p>
+        <p className="mt-1 text-sm text-muted">Atual: <b className="text-navy">{ctx.allYears ? "conta da equipe, com acesso a todos os anos" : ctx.grades.map((g) => g.name).join(" e ") || "nenhum ano definido"}</b>{profile.has_dual_position && " · acúmulo de cargo"} · Licença individual <b className="text-navy">{profile.license_code}</b></p>
         <div className="mt-5">
           {pending ? (
             <div className="rounded-xl bg-orange-soft p-4 text-sm">
@@ -39,7 +39,7 @@ export default async function Page() {
           ) : (
             <>
               <p className="mb-4 text-sm text-muted">Mudou de turma? Em janeiro e fevereiro a alteração é imediata (uma vez por ano). Durante o ano letivo, nossa equipe analisa a solicitação.</p>
-              <GradeChangeForm grades={grades ?? []} current={ctx.grades.map((g) => g.id)} dual={profile.has_dual_position} />
+              <GradeChangeForm grades={grades ?? []} current={ctx.allYears ? [] : ctx.grades.map((g) => g.id)} dual={profile.has_dual_position} />
             </>
           )}
         </div>

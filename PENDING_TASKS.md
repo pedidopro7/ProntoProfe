@@ -1,5 +1,12 @@
 # Pendências reais (05/12/2026)
 
+## Auditoria de 31/12/2026 — o que ficou para depois
+- Migration 030 (texto do plano) aplicar junto com a publicação da 0.20.0.
+- Ordenar por "mais baixadas": só 4 downloads registrados até agora; fazer quando houver uso real.
+- Coleções semanais e baixar várias folhas de uma vez (ZIP ou PDF único): precisa manter a licença em cada folha e o limite de downloads.
+- Área de sondagem (PS, SSVC, SCVC, SA, A): guarda dados de crianças; definir antes o mínimo a registrar.
+- Período de teste e plano anual: decisão comercial do responsável.
+
 ## Atividades — resolver por último (decisão do responsável, 31/12/2026)
 Não bloqueiam o desenvolvimento. Retomar só quando a estrutura estiver pronta.
 1. **Códigos curriculares:** 53 atividades sem código; 143 aproximações para um olhar pedagógico (`docs/codigos-resultado-final.xlsx`, em amarelo).

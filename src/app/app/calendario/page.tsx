@@ -29,7 +29,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   const from = `${y}-${String(m + 1).padStart(2, "0")}-01`;
   const to = new Date(y, m + 1, 0).toISOString().slice(0, 10);
 
-  const net = `network_id.eq.${ctx.profile.network_id},network_id.is.null`;
+  // conta sem rede (equipe) vê todas as datas
+  const net = ctx.profile.network_id ? `network_id.eq.${ctx.profile.network_id},network_id.is.null` : "network_id.not.is.null,network_id.is.null";
   const [{ data: once }, { data: yearly }, { data: mine }, personalGate] = await Promise.all([
     supabase.from("calendar_events").select("id,title,description,event_type,starts_on,ends_on,theme_tags").or(net).eq("recurs_yearly", false).gte("starts_on", from).lte("starts_on", to).order("starts_on"),
     supabase.from("calendar_events").select("id,title,description,event_type,starts_on,ends_on,theme_tags").or(net).eq("recurs_yearly", true),

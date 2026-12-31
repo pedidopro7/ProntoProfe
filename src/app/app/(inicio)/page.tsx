@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireTeacher, pickGrade } from "@/lib/session";
 import { Alert, ButtonLink, Card, EmptyState } from "@/components/ui";
-import { MaterialGrid, MATERIAL_SELECT, type MaterialRow } from "@/components/material-card";
+import { MaterialGrid, MaterialLine, MATERIAL_SELECT, type MaterialRow } from "@/components/material-card";
 import { SubjectIcon } from "@/components/subject-icon";
 import { QuickSearch } from "@/components/live-search";
 import { WelcomeTour } from "@/components/welcome-tour";
@@ -30,13 +30,23 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
   const none = { data: [] as never[] };
   // sem ano escolar (ex.: equipe), não há o que consultar — evita filtro com id vazio
-  const [recent, subjectList, counts, week] = !gid ? [none, [], none, none] : await Promise.all([
+  const [{ data: dl }, [recent, subjectList, counts, week]] = await Promise.all([
+    supabase.from("downloads").select(`material:materials(${MATERIAL_SELECT})`).eq("user_id", ctx.user.id).order("created_at", { ascending: false }).limit(20),
+    !gid ? [none, [], none, none] as const : Promise.all([
     supabase.from("materials").select(MATERIAL_SELECT).eq("status", "published").eq("grade_id", gid).or("code.is.null,code.not.like.*-MAI")
       .order("published_at", { ascending: false }).order("code", { ascending: true, nullsFirst: false }).limit(120),
     gradeSubjects(gid),
     supabase.from("materials").select("subject_id,reference_month,code").eq("status", "published").eq("grade_id", gid).eq("kind", "activity"),
     supabase.from("lesson_plans").select("id,title,start_date,end_date").eq("user_id", ctx.user.id).gte("end_date", today).order("start_date").limit(1),
+    ]),
   ]);
+
+  // último que baixou, para imprimir de novo sem procurar
+  const again = [...new Map(((dl ?? []) as unknown as { material: MaterialRow | null }[]).flatMap((d) => (d.material && (d.material.is_free_sample || ctx.grades.some((g) => g.name === d.material!.grade?.name)) ? [[d.material.id, d.material] as const] : []))).values()].slice(0, 3);
+  // só avisa quem não renova sozinho (Pix, liberada pela equipe ou cancelada)
+  const sub = ctx.subscription, end = sub?.current_period_end as string | undefined;
+  const daysLeft = end ? Math.ceil((new Date(end).getTime() - Date.now()) / 864e5) : null;
+  const ending = ctx.hasAccess && daysLeft !== null && daysLeft >= 0 && daysLeft <= 10 && (sub?.billing_method === "pix" || sub?.provider === "manual" || sub?.status === "canceled");
 
   const stock = (counts.data ?? []).filter((r) => !r.code?.endsWith("-MAI"));
   const countBy = new Map<string, number>();
@@ -58,7 +68,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             <p className="mt-1 text-[15px] text-white/80">O que você vai ensinar?</p>
           </div>
           {ctx.grades.length > 1 && (
-            <div className="inline-flex rounded-xl bg-white/10 p-1" role="group" aria-label="Ano escolar">
+            <div className="inline-flex flex-wrap rounded-xl bg-white/10 p-1" role="group" aria-label="Ano escolar">
               {ctx.grades.map((g) => (
                 <Link key={g.id} href={`/app?ano=${g.id}`} aria-current={g.id === grade?.id ? "true" : undefined} className={cn("inline-flex h-11 items-center rounded-lg px-4 text-sm font-bold transition", g.id === grade?.id ? "bg-white text-navy" : "text-white hover:bg-white/10")}>{g.name}</Link>
               ))}
@@ -77,6 +87,19 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </Card>
       )}
 
+      {ending && (
+        <Card className="flex flex-col items-start justify-between gap-4 border-orange-100 bg-orange-soft p-5 sm:flex-row sm:items-center">
+          <p className="font-bold text-navy">Seu acesso vai até {dateBR(end)}.</p>
+          <ButtonLink href="/app/assinatura" className="w-full sm:w-auto">Ver assinatura</ButtonLink>
+        </Card>
+      )}
+      {!grade && (
+        <Card className="flex flex-col items-start justify-between gap-4 border-orange-100 bg-orange-soft p-5 sm:flex-row sm:items-center">
+          <div><p className="font-extrabold text-navy">Falta dizer em que ano você dá aula</p><p className="text-sm text-muted">Com isso, mostramos só o que serve para a sua turma.</p></div>
+          <ButtonLink href="/app/perfil" className="w-full sm:w-auto">Definir meu ano</ButtonLink>
+        </Card>
+      )}
+
       <section aria-label="Atalhos de trabalho" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {([
           [q(), "Ver atividades", grade ? `Tudo do ${grade.name}` : "Todo o acervo", BookOpen],
@@ -90,6 +113,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </Link>
         ))}
       </section>
+
+      {again.length > 0 && (
+        <section>
+          <div className="mb-2 flex items-center justify-between gap-3"><h2 className="text-xl font-extrabold text-navy">Baixados por último</h2><Link href="/app/biblioteca?aba=historico" className="inline-flex h-11 items-center text-sm font-semibold text-navy underline-offset-4 hover:underline">Ver todos</Link></div>
+          <ul className="grid gap-2 md:grid-cols-3">{again.map((m) => <li key={m.id} className="min-w-0"><MaterialLine m={m} download={m.is_free_sample || ctx.hasAccess || ctx.isStaff} /></li>)}</ul>
+        </section>
+      )}
 
       {subjects.length > 0 && (
         <section>
@@ -105,11 +135,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </section>
       )}
 
-      <section>
+      {grade && <section>
         <div className="mb-2 flex items-center justify-between gap-3"><h2 className="text-xl font-extrabold text-navy">Para usar com a turma</h2>{picks.length > 0 && <Link href={q()} className="inline-flex h-11 items-center text-sm font-semibold text-navy underline-offset-4 hover:underline">Ver todas</Link>}</div>
         {picks.length ? <MaterialGrid rows={picks} ctx={ctx} itemClass={(i) => (i > 5 ? "hidden xl:block" : "")} />
           : <EmptyState title={`Os materiais do ${grade?.name ?? "seu ano"} estão em preparação`} text="Avisaremos nas notificações assim que forem publicados." />}
-      </section>
+      </section>}
     </div>
   );
 }

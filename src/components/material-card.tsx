@@ -11,12 +11,12 @@ import { cn } from "@/lib/cn";
 
 export type MaterialRow = {
   id: string; kind: MaterialKind; title: string; description: string | null; reference_month: number | null; cover_url: string | null;
-  page_count: number | null; is_free_sample: boolean; is_demo: boolean; published_at: string | null;
+  page_count: number | null; estimated_minutes: number | null; code: string | null; is_free_sample: boolean; is_demo: boolean; published_at: string | null;
   subject: { name: string; color: string; icon?: string } | null; grade: { name: string } | null;
 };
 type Ctx = NonNullable<Awaited<ReturnType<typeof getContext>>>;
 
-export const MATERIAL_SELECT = "id,kind,title,description,reference_month,cover_url,page_count,is_free_sample,is_demo,published_at,subject:subjects(name,color,icon),grade:grades(name)";
+export const MATERIAL_SELECT = "id,kind,title,description,reference_month,cover_url,page_count,estimated_minutes,code,is_free_sample,is_demo,published_at,subject:subjects(name,color,icon),grade:grades(name)";
 
 /** Só decide qual botão mostrar; quem autoriza o download é o banco (register_download). */
 const canDownload = (ctx: Ctx, m: MaterialRow) => m.is_free_sample || ctx.hasAccess || ctx.isStaff;
@@ -51,7 +51,7 @@ function MaterialCard({ m, fav, download, slot }: { m: MaterialRow; fav: boolean
           <Link href={`/app/material/${m.id}`} className="after:absolute after:inset-0 after:content-[''] group-hover:text-orange-700">{m.title}</Link>
         </h3>
         {m.description && <p className="mt-1 hidden text-sm text-muted sm:line-clamp-2">{m.description}</p>}
-        {(m.reference_month || (m.page_count ?? 0) > 1) && <p className="mt-1 text-xs text-muted">{[m.reference_month && MONTHS[m.reference_month - 1], (m.page_count ?? 0) > 1 && `${m.page_count} páginas`].filter(Boolean).join(" · ")}</p>}
+        <p className="mt-1.5 text-xs leading-relaxed text-muted">{[m.grade?.name, m.reference_month && MONTHS[m.reference_month - 1], m.page_count && `${m.page_count} ${m.page_count === 1 ? "página" : "páginas"}`, m.estimated_minutes && `${m.estimated_minutes} min`].filter(Boolean).join(" · ")}{m.code && <span className="block">Código {m.code}</span>}</p>
         <div className="relative z-10 mt-auto flex gap-2 pt-3">
           {download ? (
             <DownloadLink href={`/api/download/${m.id}`} label={`Baixar: ${m.title}`} icon={<Download className="h-4 w-4 shrink-0" aria-hidden />} busyText="Aguarde…"

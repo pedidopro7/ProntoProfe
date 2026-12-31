@@ -9,7 +9,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
     ctx.supabase.from("notification_reads").select("notification_id", { count: "exact", head: true }),
   ]);
   return (
-    <AppShell name={abbreviateName(ctx.profile.full_name) || "Professor(a)"} grades={ctx.grades.map((g) => g.name).join(" · ")}
+    <AppShell name={abbreviateName(ctx.profile.full_name) || "Professor(a)"} grades={ctx.allYears ? "Equipe" : ctx.grades.map((g) => g.name).join(" · ")}
       unread={Math.max(0, (total ?? 0) - (read ?? 0))} isStaff={ctx.isStaff}>
       {children}
     </AppShell>

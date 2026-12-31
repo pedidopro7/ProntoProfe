@@ -20,6 +20,7 @@ export function slugify(s: string) {
 }
 export function greeting(date = new Date()) {
   const h = Number(date.toLocaleString("en-US", { hour: "numeric", hour12: false, timeZone: "America/Sao_Paulo" }));
+  if (h < 5 || h === 24) return "Boa noite";
   return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
 }
 

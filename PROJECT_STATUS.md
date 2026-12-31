@@ -1,5 +1,11 @@
 # Status do projeto — homologação técnica (05/12/2026)
 
+## 31/12/2026 — 0.20.0, auditoria (aguardando publicação)
+- Prévias pretas: não reproduzidas. As 810 capas do armazenamento e as 5 demonstrativas foram medidas e estão claras; a página inicial publicada foi medida nos temas claro e escuro.
+- Nenhum professor cadastrado está sem ano: o painel vazio era da conta da equipe.
+- 813 x 633: 180 folhas são a mesma atividade em letra maiúscula, fora da lista padrão.
+- Testado com banco simulado (24 fluxos) e filtros conferidos no banco real só com leitura. Não testado: login real, celular físico, e2e completo.
+
 ## 31/12/2026 — 0.19.1, busca enquanto digita
 19 fluxos conferidos no navegador com banco simulado; sem teste com login real.
 

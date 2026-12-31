@@ -136,7 +136,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           <dl className="flex flex-wrap gap-x-6 gap-y-2 px-1 text-sm">
             {facts.map(([k, v]) => <div key={k} className="flex gap-1.5"><dt className="text-muted">{k}</dt><dd className="font-semibold text-navy">{v}</dd></div>)}
           </dl>
-          {canDownload && <p className="px-1 text-sm text-muted">O PDF sai identificado com a sua licença individual ({ctx.profile.license_code}).</p>}
+          {canDownload && <p className="px-1 text-sm text-muted">O PDF sai identificado com a sua licença individual (final {ctx.profile.license_code.slice(-3)}).</p>}
         </div>
       </div>
 
