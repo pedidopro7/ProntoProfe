@@ -1,5 +1,8 @@
 # Status do projeto — homologação técnica (05/12/2026)
 
+## 31/12/2026 — 0.19.0, design, facilidade de uso e celular
+Sem mudança no banco. Conferido no navegador com banco simulado: 39 telas em 360, 390, 768 e 1440 px (sem estouro lateral nem erro) e 15 fluxos com toque real no tamanho de celular. Não testado: aparelho físico, login real e E2E completo (faltam credenciais neste ambiente).
+
 ## 31/12/2026 — cupons, desempenho e segurança
 Migration 029 aplicada (16/16 regras ensaiadas no banco). Área logada conferida localmente com login simulado; E2E completo não rodou (sem as credenciais de teste neste ambiente). Compra real com cupom ainda não testada.
 

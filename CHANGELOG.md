@@ -1,4 +1,16 @@
 # Changelog
+## 0.19.0 — 2026-12-31 (rodada de design, facilidade de uso e celular)
+- **Corrigido:** tocar em disciplina, mês ou aba às vezes não mudava a tela (cerca de 40% dos toques em teste local; já existia antes). Causa: `loading.tsx` com troca só de parâmetros no Next 15.5. Agora há uma barra fina de carregamento no topo.
+- **Corrigido:** busca ignora acento, maiúscula e plural ("fabula" encontra "Fábulas").
+- Navegação: 6 itens no computador, 5 no celular com menu "Mais"; Avaliações e Jogos viram abas de Atividades.
+- Início com busca, atalhos e disciplinas; baixar e favoritar direto no cartão; filtros valem na hora; folha repetida em letra maiúscula fica atrás do filtro "Tipo de letra".
+- Atividade: botões de baixar logo após a prévia, "Como aplicar" em blocos, pasta criada na hora, "Planejar aula" já leva a atividade.
+- Planejador: montar a semana pede só a data; o plano pronto lista as atividades para baixar; formulário curto com "Mais detalhes". Término antes do início é recusado.
+- Relatórios: 4 campos principais e os demais recolhidos; "Imprimir / PDF" logo após revisar.
+- Primeiro acesso em uma tela (eram 4 passos). Cupom, senha, aparelhos e LGPD recolhidos.
+- Formulários não apagam o que foi digitado quando há erro; excluir pede confirmação; senha pode ser mostrada.
+- Contraste dos botões laranja corrigido (texto azul-marinho); alvos de toque de 44 px em celular e tablet; letras de no mínimo 12 px.
+
 ## 0.18.0 — 2026-12-31 (cupons, desempenho e segurança)
 - Cupons (migration 029): número de pagamentos com desconto, limite de usos sem estouro, usos por professor e planos aceitos. Cupom por tempo limitado vale só no Pix.
 - Limites de login e cadastro folgados por IP (escola com internet compartilhada) e firmes por e-mail.

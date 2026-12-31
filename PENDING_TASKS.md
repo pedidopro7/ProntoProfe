@@ -1,8 +1,24 @@
 # Pendências reais (05/12/2026)
 
+## Atividades — resolver por último (decisão do responsável, 31/12/2026)
+Não bloqueiam o desenvolvimento. Retomar só quando a estrutura estiver pronta.
+1. **Códigos curriculares:** 53 atividades sem código; 143 aproximações para um olhar pedagógico (`docs/codigos-resultado-final.xlsx`, em amarelo).
+2. **Guias em PDF do 1º ao 4º ano:** ainda imprimem o código curricular antigo; precisam ser gerados de novo.
+3. **5º ano:** falta o Guia do Professor e a versão cinza convencional; há folhas em que a ilustração encobre o comando.
+4. **Fundadoras, até 01/02/2027:** publicar MC-03-01, CR-03-01 e CR-03-03; letra cursiva e "de máquina", prometidas na página.
+5. **445 atividades citadas na planilha sem PDF recebido** (prefixos TEM-, CRU-, MAT-, V3-, P90-).
+6. **Fevereiro, 1º ano:** revisar as 180 atividades em `/admin/revisao?fila=sem-revisao`.
+7. **Acervo desigual:** Avaliações e Jogos têm pouquíssimos itens por ano; só o 1º ano tem material com mês definido.
+8. **Demonstrativos:** arquivar os 5 materiais de exemplo.
+9. **Espaço:** 742 MB de 1 GB usados no Supabase Free; o próximo pacote grande não cabe.
+
+## Técnicas (31/12)
+- React #418 (diferença entre a tela do servidor e a do navegador) aparece às vezes no primeiro acesso logo após o servidor ligar; o React se recupera sozinho. Já existia antes da 0.19.0; causa não investigada.
+- E2E completo (`run.mjs`, `fresh-journey.mjs`) atualizado para as telas novas, mas **não executado**: faltam as credenciais de teste neste ambiente.
+- Reavaliar `loading.tsx` na área logada ao subir para o Next 16 (ver `src/components/nav-progress.tsx`).
+
 ## Oferta fundadora (30/12)
 - Registrar cada compra em Admin → Fundadoras após receber; a liberação na conta é automática. Tirar a página do ar ao esgotar as 50 vagas.
-- Até 01/02/2027: publicar MC-03-01, CR-03-01 e CR-03-03; letra cursiva e "de máquina" e guia do 5º ano, prometidos na página.
 - Renovação de 02/2028 pelo preço de fundadora: sem cobrança automática; definir o fluxo antes de 01/2028.
 - Teste em navegador da tela do admin e do cadastro de fundadora: falta o arquivo local de credenciais e2e neste ambiente.
 
@@ -11,21 +27,16 @@
 - Privacidade 2026-12-v2 promete guardar pedidos por até 12 meses: apagar os vencidos a partir de dezembro/2027 (sem rotina automática).
 - Definir o encarregado de dados (DPO) e o contato público; revisão jurídica.
 
-## Novas (28/12) — pacote geral 1º ao 5º ano
-- 5º ano: enviar o **Guia do Professor** e a versão **cinza convencional**; corrigir folhas em que a ilustração encobre o comando.
-- Armazenamento: 742 MB usados do limite de 1 GB do Supabase Free; cabe cerca de metade de outro pacote deste tamanho.
-
 ## Novas (11/12) — dependem do responsável
 - Confirmar os limites iniciais da conta gratuita (Admin → Configurações → Gratuito × assinante): 3 planejamentos/mês, 2 relatórios/mês, montar semana e lote só assinantes, agenda pessoal livre.
 - Supabase **Pro** (backups restauráveis) antes de escalar a cobrança — hoje plano Free, sem backup.
 - Credenciais **sandbox** do Mercado Pago (Access Token de teste + segredo do webhook de teste) para homologar sem cobrança real: configurar como variáveis da Vercel em um ambiente Preview (nunca no chat).
 - Regra comercial: cancelar a assinatura do cartão no Mercado Pago quando o acesso expira por falta de pagamento? (AUDITORIA B7)
-- **Códigos curriculares do pacote geral:** 397 de 450 atividades com código conferido no PDF de 2019 (publicado em 31/12/2026); 53 sem código. 143 são aproximações e pedem um olhar pedagógico (`docs/codigos-resultado-final.xlsx`, em amarelo). Os guias em PDF ainda imprimem o código antigo. Para voltar atrás: `audit_logs`, ação `curriculum.codes_replaced`. Não reimportar o pacote sem usar essa planilha.
+- Códigos curriculares publicados em 31/12/2026 (397 de 450). Para voltar atrás: `audit_logs`, ação `curriculum.codes_replaced`. Não reimportar o pacote sem usar essa planilha.
 - Cupons prontos para uso (029). Testar o primeiro cupom real com um pagamento Pix de valor baixo.
 
 ## Novas (10/12) — detalhes em CHECKPOINT.md
 - Autorizar deploy da branch `claude/intensivo-qualidade` (o banco já exige revisão pedagógica para aprovar).
-- Revisar as 180 atividades do 1º ano em `/admin/revisao?fila=sem-revisao`.
 - Conteúdo do 2º ao 5º ano; decidir se ferramentas são gratuitas.
 
 ## Bloqueiam o lançamento da assinatura
@@ -44,7 +55,6 @@
 
 ## Antes da abertura pública
 5. Contas de teste: `e2e.admin`, `e2e.assinante`, `e2e.gratuito`, `e2e.cobranca`, `e2e.editor` (@prontoprofe.test). Limpeza pronta: `node scripts/cleanup-test-data.mjs --contas` (requer `.env.local` com a chave de serviço). Crie antes a sua conta admin real (SQL em DATABASE.md).
-6. Arquivar os 5 materiais demonstrativos quando o acervo real estiver publicado (1º ano · fevereiro já publicado em 08/12; em Língua Portuguesa do 1º ano aparece 1 material anterior ao pacote).
 6b. Próximos pacotes: mesmo formato (ZIP + Indice.csv) → `node scripts/import-pacote.mjs <pasta> --ano N --mes M --ano-letivo 2027 --preparar` (só gera e confere localmente), depois sem `--preparar` e com `--publicar`; validar com `scripts/validar-pacote.mjs`. Storage: ~240 MB por pacote de 180 (fontes embutidas em cada folha) — acompanhar a cota do plano Supabase.
 7. Domínio próprio (opcional, recomendado): adicionar em Vercel → Domains; DNS no registrador; depois atualizar `NEXT_PUBLIC_SITE_URL`, Supabase Auth e URL do webhook no Mercado Pago.
 8. Trocar a chave secreta do Supabase (foi compartilhada no chat): Supabase → Settings → API Keys → nova secret key; atualizar `SUPABASE_SERVICE_ROLE_KEY` na Vercel.
