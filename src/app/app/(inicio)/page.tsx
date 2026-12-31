@@ -3,12 +3,13 @@ import { requireTeacher, pickGrade } from "@/lib/session";
 import { Alert, ButtonLink, Card, EmptyState } from "@/components/ui";
 import { MaterialGrid, MATERIAL_SELECT, type MaterialRow } from "@/components/material-card";
 import { SubjectIcon } from "@/components/subject-icon";
+import { QuickSearch } from "@/components/live-search";
 import { WelcomeTour } from "@/components/welcome-tour";
 import { firstName, greeting, dateBR, todaySP } from "@/lib/format";
 import { MONTHS } from "@/lib/constants";
 import { gradeSubjects } from "@/lib/public-data";
 import { cn } from "@/lib/cn";
-import { NotebookPen, FileText, CalendarDays, ArrowRight, Search, BookOpen } from "lucide-react";
+import { NotebookPen, FileText, CalendarDays, ArrowRight, BookOpen } from "lucide-react";
 
 export const metadata = { title: "Início" };
 
@@ -64,13 +65,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             </div>
           )}
         </div>
-        <form action="/app/busca" role="search" className="mt-4 flex max-w-2xl gap-2">
-          <label className="flex h-13 min-w-0 flex-1 items-center gap-2 rounded-xl bg-white px-3.5 focus-within:ring-4 focus-within:ring-orange/50">
-            <Search className="h-5 w-5 shrink-0 text-muted" aria-hidden />
-            <input name="q" enterKeyHint="search" required minLength={2} placeholder="Frações, fábula, água…" aria-label="Buscar por tema ou conteúdo" className="h-full min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-muted" />
-          </label>
-          <button className="h-13 shrink-0 rounded-xl bg-orange px-4 font-bold text-navy-950 hover:bg-orange-600 sm:px-6">Buscar</button>
-        </form>
+        <QuickSearch />
         {monthCount > 0 && <Link href={q(`mes=${month}`)} className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-white underline underline-offset-4">Atividades para {MONTHS[month - 1].toLowerCase()} <ArrowRight className="h-4 w-4" /></Link>}
       </section>
 

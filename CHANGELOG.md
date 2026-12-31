@@ -1,4 +1,8 @@
 # Changelog
+## 0.19.1 — 2026-12-31 (busca enquanto digita)
+- Início: até 5 atividades aparecem abaixo do campo enquanto se digita, sem sair da tela (`GET /api/busca`, exige login, RLS).
+- Página Buscar e busca lateral do computador atualizam sozinhas após uma pausa curta; Enter continua valendo.
+
 ## 0.19.0 — 2026-12-31 (rodada de design, facilidade de uso e celular)
 - **Corrigido:** tocar em disciplina, mês ou aba às vezes não mudava a tela (cerca de 40% dos toques em teste local; já existia antes). Causa: `loading.tsx` com troca só de parâmetros no Next 15.5. Agora há uma barra fina de carregamento no topo.
 - **Corrigido:** busca ignora acento, maiúscula e plural ("fabula" encontra "Fábulas").

@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
+import { LiveSearch } from "@/components/live-search";
 import { NavProgress } from "@/components/nav-progress";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { Logo } from "@/components/logo";
 import { cn } from "@/lib/cn";
@@ -35,7 +36,6 @@ export function AppShell({ children, name, grades, unread, isStaff }: {
   children: React.ReactNode; name: string; grades: string; unread: number; isStaff: boolean;
 }) {
   const path = usePathname();
-  const router = useRouter();
   const more = useRef<HTMLDialogElement>(null);
   useEffect(() => { more.current?.close(); }, [path]);
 
@@ -57,11 +57,7 @@ export function AppShell({ children, name, grades, unread, isStaff }: {
       <aside className="no-print sticky top-0 hidden h-dvh overflow-y-auto border-r border-line bg-white py-5 lg:block">
         <div className="flex h-full flex-col">
           <div className="px-4 pb-5"><Logo href="/app" /></div>
-          <form onSubmit={(e) => { e.preventDefault(); const q = String(new FormData(e.currentTarget).get("q") ?? "").trim(); if (q) router.push(`/app/busca?q=${encodeURIComponent(q)}`); }} className="mx-3 mb-4" role="search">
-            <label className="flex h-11 items-center gap-2 rounded-xl border border-line bg-canvas px-3 text-sm focus-within:border-navy-200 focus-within:bg-white">
-              <Search className="h-4 w-4 text-muted" aria-hidden /><input name="q" type="search" placeholder="Buscar tema ou conteúdo" className="w-full bg-transparent outline-none placeholder:text-muted" aria-label="Buscar materiais, planejamentos e relatórios" />
-            </label>
-          </form>
+          <div className="mx-3 mb-4"><LiveSearch variant="sidebar" /></div>
           <nav className="space-y-0.5 px-2" aria-label="Principal">{NAV.map(link)}</nav>
           <div className="mt-auto px-2 pt-6">
             <InstallApp />

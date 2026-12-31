@@ -1,5 +1,8 @@
 # Status do projeto — homologação técnica (05/12/2026)
 
+## 31/12/2026 — 0.19.1, busca enquanto digita
+19 fluxos conferidos no navegador com banco simulado; sem teste com login real.
+
 ## 31/12/2026 — 0.19.0, design, facilidade de uso e celular
 Sem mudança no banco. Conferido no navegador com banco simulado: 39 telas em 360, 390, 768 e 1440 px (sem estouro lateral nem erro) e 15 fluxos com toque real no tamanho de celular. Não testado: aparelho físico, login real e E2E completo (faltam credenciais neste ambiente).
 
