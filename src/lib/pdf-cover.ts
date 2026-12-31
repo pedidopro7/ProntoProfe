@@ -1,6 +1,8 @@
 "use client";
-/** Gera no navegador a capa (1ª página, baixa resolução) e conta as páginas de um PDF. Nada sai do navegador além da imagem. */
-export async function pdfCoverAndPages(file: File, width = 720): Promise<{ cover: Blob | null; pages: number }> {
+import { stampPreview } from "@/lib/preview-stamp";
+
+/** Gera no navegador a prévia (1ª página, baixa resolução, com marca d'água) e conta as páginas de um PDF. Nada sai do navegador além da imagem. */
+export async function pdfCoverAndPages(file: File, width = 720): Promise<{ cover: Blob; pages: number }> {
   const pdfjs = await import("pdfjs-dist");
   pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
   const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
@@ -13,7 +15,7 @@ export async function pdfCoverAndPages(file: File, width = 720): Promise<{ cover
   const ctx = canvas.getContext("2d")!;
   ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
   await page.render({ canvasContext: ctx, viewport }).promise;
-  const cover = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/webp", 0.8));
+  const cover = await stampPreview(canvas);
   const pages = doc.numPages;
   await doc.destroy();
   return { cover, pages };

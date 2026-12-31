@@ -8,6 +8,7 @@ import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { stamp } from "./marca-previa.mjs";
 const require = createRequire(import.meta.url);
 const { createClient } = require("@supabase/supabase-js");
 const args = process.argv.slice(2);
@@ -63,8 +64,8 @@ async function upload(bucket, p, body, contentType) {
 async function undo(id) {
   const { data } = await db.storage.from("materials-private").list(id);
   if (data?.length) await db.storage.from("materials-private").remove(data.map((f) => `${id}/${f.name}`));
-  const { data: c } = await db.storage.from("material-covers").list(id);
-  if (c?.length) await db.storage.from("material-covers").remove(c.map((f) => `${id}/${f.name}`));
+  const { data: c } = await db.storage.from("material-previews").list(id);
+  if (c?.length) await db.storage.from("material-previews").remove(c.map((f) => `${id}/${f.name}`));
   await one(db.from("materials").delete().eq("id", id).eq("status", "draft"));
 }
 let created = 0, skipped = 0; const errors = [];
@@ -93,8 +94,8 @@ async function add(r) {
         size_bytes: buf.length, page_count: 1, uploaded_by: admin.id, content_sha256: createHash("sha256").update(buf).digest("hex") }));
     }
     const thumb = `${m.id}/capa-${r.code.toLowerCase()}.webp`;
-    await upload("material-covers", thumb, readFileSync(path.join(r.dir, `${r.code}__thumb.webp`)), "image/webp");
-    await one(db.from("materials").update({ cover_url: db.storage.from("material-covers").getPublicUrl(thumb).data.publicUrl, status: "awaiting_review", published_at: null }).eq("id", m.id));
+    await upload("material-previews", thumb, await stamp(path.join(r.dir, `${r.code}__thumb.webp`)), "image/webp");
+    await one(db.from("materials").update({ cover_url: db.storage.from("material-previews").getPublicUrl(thumb).data.publicUrl, status: "awaiting_review", published_at: null }).eq("id", m.id));
     await one(db.from("material_status_history").insert({ material_id: m.id, from_status: "draft", to_status: "awaiting_review", changed_by: admin.id,
       note: `${NOTE}: código e versões conferidos${r.guia ? "" : "; SEM guia do professor"} — aguarda revisão pedagógica` }));
     created++;

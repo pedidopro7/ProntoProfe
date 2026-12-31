@@ -17,6 +17,7 @@ import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync, existsSync, statSync } from "node:fs";
 import path from "node:path";
+import { stamp } from "./marca-previa.mjs";
 const require = createRequire(import.meta.url);
 const { PDFDocument } = require("pdf-lib");
 const sharp = require("sharp");
@@ -50,7 +51,7 @@ const pdftext = (file, page, bbox = false) =>
   execFileSync("pdftotext", ["-f", String(page), "-l", String(page), ...(bbox ? ["-bbox"] : ["-layout"]), file, "-"], { encoding: "utf8" });
 
 // datas do PDF de origem → arquivos gerados são reprodutíveis (mesma entrada, mesmos bytes)
-const stamp = (doc, src) => { const d = src.getCreationDate() ?? new Date("2027-01-01T00:00:00Z"); doc.setCreationDate(d); doc.setModificationDate(d); };
+const stampDates = (doc, src) => { const d = src.getCreationDate() ?? new Date("2027-01-01T00:00:00Z"); doc.setCreationDate(d); doc.setModificationDate(d); };
 
 // ---------- 1. Índice ----------
 const lines = readFileSync(path.join(dir, "Indice.csv"), "utf8").replace(/^﻿/, "").split(/\r?\n/).filter((l) => l.trim());
@@ -100,7 +101,7 @@ for (const [sigla, list] of Object.entries(bySigla)) {
       const [p] = await doc.copyPages(src, [i]);
       doc.addPage(p);
       doc.setTitle(`${r.title} — ${r.code}`); doc.setProducer("ProntoProfe"); doc.setCreator("ProntoProfe");
-      stamp(doc, src);
+      stampDates(doc, src);
       const dest = path.join(out, `${r.code}__${role}.pdf`);
       writeFileSync(dest, await doc.save());
       // verificação do arquivo gerado (abre, 1 página, código presente)
@@ -147,7 +148,7 @@ for (const [sigla, list] of Object.entries(bySigla)) {
     page.drawPage(card, { x: 0, y: hp - firstCardTop - (g.bottom - g.top) });
     page.drawPage(foot, { x: 0, y: 0 });
     doc.setTitle(`Guia do professor — ${r.title} — ${r.code}`); doc.setProducer("ProntoProfe");
-    stamp(doc, guide);
+    stampDates(doc, guide);
     writeFileSync(path.join(out, `${r.code}__answer_key.pdf`), await doc.save());
     void W; void H;
     // texto do guia: tarefa central + preparação, conferido com o índice
@@ -234,8 +235,8 @@ for (const r of rows) {
         content_sha256: createHash("sha256").update(buf).digest("hex") }));
     }
     const thumb = `${m.id}/capa-${r.code.toLowerCase()}.webp`;
-    await upload("material-covers", thumb, readFileSync(path.join(out, `${r.code}__thumb.webp`)), "image/webp");
-    const cover_url = db.storage.from("material-covers").getPublicUrl(thumb).data.publicUrl;
+    await upload("material-previews", thumb, await stamp(path.join(out, `${r.code}__thumb.webp`)), "image/webp");
+    const cover_url = db.storage.from("material-previews").getPublicUrl(thumb).data.publicUrl;
     // nunca aprovado/publicado automaticamente: entra na fila de revisão pedagógica (/admin/revisao)
     const status = "awaiting_review";
     await one(db.from("materials").update({ cover_url, status, published_at: null }).eq("id", m.id));
@@ -248,7 +249,7 @@ for (const r of rows) {
   } catch (e) {
     // não deixa cadastro nem arquivos pela metade
     await db.storage.from("materials-private").remove(["main", "main_bw", "coloring", "answer_key"].map((x) => `${m.id}/${x}-v1.pdf`));
-    await db.storage.from("material-covers").remove([`${m.id}/capa-${r.code.toLowerCase()}.webp`]);
+    await db.storage.from("material-previews").remove([`${m.id}/capa-${r.code.toLowerCase()}.webp`]);
     await db.from("materials").delete().eq("id", m.id);
     throw new Error(`${r.code}: ${e.message}`);
   }

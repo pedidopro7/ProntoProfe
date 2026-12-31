@@ -9,7 +9,7 @@ const db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_
 
 const { data: mats } = await db.from("materials").select("id").ilike("title", "E2E %");
 for (const m of mats ?? []) {
-  for (const bucket of ["materials-private", "material-covers"]) {
+  for (const bucket of ["materials-private", "material-covers", "material-previews"]) {
     const { data: files } = await db.storage.from(bucket).list(m.id);
     if (files?.length) await db.storage.from(bucket).remove(files.map((f) => `${m.id}/${f.name}`));
   }
