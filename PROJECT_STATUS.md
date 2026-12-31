@@ -1,5 +1,10 @@
 # Status do projeto — homologação técnica (05/12/2026)
 
+## 31/12/2026 — 0.21.2, um ano por professor
+- Migration 032 aplicada em 31/12/2026 com autorização do responsável.
+- `security.sql` em Postgres local: 170 de 171 (a falha "Cobertura" depende de dados curriculares que a cópia não tem). Com a regra antiga, o plano de um ano ganhava o segundo ano; com a nova, é recusado.
+- 30 fluxos de toque e 9 do Início com banco simulado. Erro #418 do React continua aparecendo de vez em quando na primeira abertura (pendência antiga).
+
 ## 31/12/2026 — 0.21.1, topo do Início
 - Testado com banco simulado: 30 fluxos de toque, mais troca de ano mantendo a matéria e o "voltar"; telas em 360, 390, 768, 1024 e 1440 px. Não testado: login real e celular físico.
 

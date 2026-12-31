@@ -26,7 +26,7 @@ const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 async function reviewGradeRequest(fd: FormData, approve: boolean) {
   const { supabase } = await ctx(CONTENT);
   const { error } = await supabase.rpc("review_grade_change", { p_request: s(fd, "id"), p_approve: approve, p_note: s(fd, "note") || null });
-  if (error) throw new Error(error.message);
+  if (error) redirect(`/admin/solicitacoes?erro=${encodeURIComponent(error.message.slice(0, 200))}`);
   revalidatePath("/admin/solicitacoes");
 }
 export async function approveGradeRequest(fd: FormData) { await reviewGradeRequest(fd, true); }

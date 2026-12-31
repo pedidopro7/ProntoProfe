@@ -28,7 +28,7 @@ Migration 030 (`20261231000030_texto_plano`): preparada, **não aplicada**. Troc
 ## Oferta fundadora (028)
 - `founders`: compras registradas pelo admin (leitura só admin; escrita só pelas funções). Regras em `app_settings.founders` (vagas, período, preços, `early_access`) e plano oculto `fundadora`.
 - `founder_register/founder_retry/founder_cancel` (admin), `claim_founder` (professora, fim do cadastro), `founder_try_activate` (interna; também na rotina diária). Assinatura `provider='manual'`, `billing_method` nulo: não gera cobrança.
-- `has_active_subscription` respeita `current_period_start`; `apply_grades` recusa dois anos para fundadora.
+- `has_active_subscription` respeita `current_period_start`; `apply_grades` recusa dois anos a quem tem plano de um ano (`plans.max_grades`, migration 032).
 
 ## Limite, temas, datas e painel (031)
 - `app_settings.downloads.activities_per_month` (nulo = sem limite) e `teacher_limits(user_id, activities_per_month)` para exceções. `my_download_quota()` → `{limit, used, resets_on}`; `activities_per_month()` é o único número público. `register_download` recusa com `LIMITE_MENSAL` (P0003).

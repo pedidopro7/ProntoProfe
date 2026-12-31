@@ -1,5 +1,6 @@
 import { ClipboardList, BookOpen, Gamepad2 } from "lucide-react";
 import Link from "next/link";
+import { StaffYears } from "@/components/staff-years";
 import { requireTeacher, pickGrade } from "@/lib/session";
 import { buttonClass, EmptyState, PageHeader } from "@/components/ui";
 import { MaterialGrid, MATERIAL_SELECT, type MaterialRow } from "@/components/material-card";
@@ -71,7 +72,7 @@ export async function Catalog({ kind, basePath, sp }: {
   return (
     <>
       <PageHeader icon={<Icon />} title={title} subtitle={`Prontas para imprimir${grade ? ` no ${grade.name}` : ""}.`.replace("Prontas", kind === "game" ? "Prontos" : "Prontas")}
-        actions={ctx.grades.length > 1 ? (
+        actions={!ctx.allYears && ctx.grades.length > 1 ? (
           <div className="inline-flex flex-wrap rounded-xl bg-white p-1 ring-1 ring-line" role="group" aria-label="Ano escolar">
             {ctx.grades.map((g) => (
               <Link key={g.id} href={qs({ ano: g.id, disciplina: undefined, tema: undefined, ...(typed ? { q: undefined } : {}) })} aria-current={g.id === grade?.id ? "true" : undefined}
@@ -79,6 +80,7 @@ export async function Catalog({ kind, basePath, sp }: {
             ))}
           </div>
         ) : undefined} />
+      {ctx.allYears && <div className="mb-5"><StaffYears current={grade?.id} items={ctx.grades.map((g) => ({ id: g.id, name: g.name, href: qs({ ano: g.id, disciplina: undefined, tema: undefined, ...(typed ? { q: undefined } : {}) }) }))} /></div>}
 
       {tabs.length > 1 && (
         <nav className="mb-4 flex gap-5 border-b border-line" aria-label="Tipo de material">

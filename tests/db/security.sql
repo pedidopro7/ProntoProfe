@@ -762,4 +762,40 @@ begin
   insert into results(test, ok) values ('Limite: teste não deixa registros', not exists (select 1 from public.materials where code like 'SEC-031%'));
 end $$;
 
+-- ===== Anos do plano (migration 032): dois anos só com plano de dois anos — tudo desfeito ao final =====
+do $$
+declare
+  u uuid := (select id from auth.users where email = 'e2e.gratuito@prontoprofe.test');
+  g uuid[]; r jsonb := '[]'::jsonb; b boolean; n int;
+begin
+  begin
+    select array_agg(id order by position) into g from public.grades where position <= 3 and network_id = (select network_id from public.profiles where id = u);
+    delete from public.subscriptions where user_id = u;
+    delete from public.grade_change_requests where user_id = u;
+    perform public.apply_grades(u, array[g[1]], false, 'teste');
+    update public.app_settings set value = value || jsonb_build_object('free_window_months', jsonb_build_array(extract(month from now())::int)) where key = 'grade_change';
+    insert into public.subscriptions (user_id, plan_id, status, price_cents, list_price_cents, current_period_start, current_period_end)
+      select u, id, 'active', price_cents, price_cents, now() - interval '1 day', now() + interval '20 days' from public.plans where slug = 'mensal-1-ano';
+
+    perform pg_temp.as_user(u);
+    begin perform public.request_grade_change(array[g[1], g[2]], true, 'teste'); b := false; exception when raise_exception then b := sqlerrm like 'Seu plano dá acesso a um ano%'; end;
+    r := r || jsonb_build_array(jsonb_build_array('Anos: plano de um ano não ganha o segundo pelo perfil', b));
+    select count(*) into n from public.materials where status = 'published' and not is_free_sample and grade_id <> g[1];
+    r := r || jsonb_build_array(jsonb_build_array('Anos: professor não lê atividades de outro ano', n = 0));
+
+    perform pg_temp.as_postgres();
+    select count(*) into n from public.teacher_grades where user_id = u and active;
+    r := r || jsonb_build_array(jsonb_build_array('Anos: a recusa mantém o ano atual', n = 1));
+    update public.subscriptions set plan_id = (select id from public.plans where slug = 'mensal-acumulo') where user_id = u;
+    perform pg_temp.as_user(u);
+    perform public.request_grade_change(array[g[1], g[2]], true, 'teste');
+    perform pg_temp.as_postgres();
+    select count(*) into n from public.teacher_grades where user_id = u and active;
+    r := r || jsonb_build_array(jsonb_build_array('Anos: plano de acúmulo libera dois', n = 2));
+    raise exception 'DESFAZER' using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null; end;
+  perform pg_temp.as_postgres();
+  insert into results(test, ok) select x->>0, (x->>1)::boolean from jsonb_array_elements(r) x;
+end $$;
+
 select n, ok, test, detail from results order by n;

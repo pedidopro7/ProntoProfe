@@ -1,4 +1,10 @@
 # Changelog
+## 0.21.2 — 2026-12-31 (um ano por professor)
+- Início: o professor vê só o ano dele; quem acumula cargo escolhe entre as duas turmas. A conta da equipe confere os outros anos em uma faixa própria, fora da folha.
+- Migration 032 (aplicada em 31/12/2026): plano de um ano não ganha o segundo ano pelo perfil. Antes, em janeiro e fevereiro, bastava marcar "acúmulo".
+- Mantido por decisão do responsável: em janeiro e fevereiro o professor troca de série sozinho, uma vez.
+- Pedido de troca recusado pelo banco mostra o motivo no painel.
+
 ## 0.21.1 — 2026-12-31 (topo do Início)
 - Topo em uma faixa curta: saudação com o primeiro nome, turma e folhinha com o dia. Quem tem mais de um ano circula o número (1º a 5º em uma linha só); o círculo responde na hora e a matéria já escolhida continua.
 - Disciplinas viram pastas com uma folha real da disciplina aparecendo.

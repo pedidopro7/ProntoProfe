@@ -5,6 +5,7 @@
 - Responsável: clicar uma vez em Configurações → "Aplicar a marca". Até lá as prévias antigas continuam sem marca.
 - **Conteúdo que falta criar:** nenhuma cruzadinha; nenhuma folha de Páscoa, Natal, Dia das Mães, Dia dos Pais e outras datas. Os botões aparecem sozinhos quando as folhas forem publicadas com o tipo ou a data.
 - Temas organizados por título e assunto: conferir e ajustar no cadastro de cada atividade.
+- Pagamento iniciado com um ano e segundo ano pedido antes de o Pix cair: hoje não é conferido na confirmação.
 - Página `/fundadoras` informa "10 atividades por mês" em texto fixo: atualizar junto se o limite geral mudar.
 - Busca por pedido: ligar quando houver serviço contratado (`docs/BUSCA-POR-PEDIDO.md`).
 

@@ -7,6 +7,7 @@ import { DayTile } from "@/components/home/day-tile";
 import { GradeSwitch } from "@/components/home/grade-switch";
 import { QuickSearch } from "@/components/live-search";
 import { QuotaMeter } from "@/components/quota-meter";
+import { StaffYears } from "@/components/staff-years";
 import { WelcomeTour } from "@/components/welcome-tour";
 import { dateBR, firstName, todaySP } from "@/lib/format";
 import { ACTIVITY_TYPES } from "@/lib/constants";
@@ -56,12 +57,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
   const holidays: HolidayOption[] = ((dates ?? []) as { slug: string; name: string; on_date: string; days_left: number }[]).filter((h) => has("holiday", h.slug)).map((h) => ({ slug: h.slug, name: h.name, date: h.on_date, days: h.days_left }));
 
   const today = todaySP();
-  /** Topo da folha: quem é, que turma e que dia, em uma linha só (duas no celular quando há mais de um ano). */
+  const mine = ctx.allYears ? (grade ? [grade] : []) : ctx.grades; // a equipe vê a folha igual à do professor daquele ano
+  /** Topo da folha: quem é, que turma e que dia, em uma linha só (duas no celular para quem acumula cargo). */
   const header = (
     <header className="flex items-center justify-between gap-x-6 border-b-2 border-orange pb-3.5">
       <div className="min-w-0 sm:flex sm:flex-wrap sm:items-center sm:gap-x-8">
         <p className="truncate pr-2 font-hand text-[2.15rem] leading-none text-navy-600 sm:text-[2.5rem]">Oi, {firstName(profile.full_name)}!</p>
-        <div className={ctx.grades.length > 1 ? "-ml-2 mt-1.5 sm:ml-0 sm:mt-0" : "mt-1.5 sm:mt-1"}><GradeSwitch grades={ctx.grades} current={grade?.id} /></div>
+        <div className={mine.length > 1 ? "-ml-2 mt-1.5 sm:ml-0 sm:mt-0" : "mt-1.5 sm:mt-1"}><GradeSwitch grades={mine} current={grade?.id} /></div>
       </div>
       <p className="self-start sm:self-auto"><span className="sr-only">Hoje é {dateBR(today, { weekday: "long", day: "numeric", month: "long" })}</span><DayTile date={today} tone="navy" /></p>
     </header>
@@ -77,6 +79,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
           <ButtonLink href="/app/assinatura" className="w-full sm:w-auto">Ver assinatura</ButtonLink>
         </Card>
       )}
+
+      {ctx.allYears && <StaffYears items={ctx.grades.map((g) => ({ id: g.id, name: g.name, href: `/app?ano=${g.id}` }))} current={grade?.id} />}
 
       {!grade ? (
         <Card className="flex flex-col items-start justify-between gap-4 border-orange-100 bg-orange-soft p-5 sm:flex-row sm:items-center">

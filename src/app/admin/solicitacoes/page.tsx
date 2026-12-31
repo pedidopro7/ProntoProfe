@@ -1,9 +1,10 @@
 import { requireStaff } from "@/lib/session";
-import { Badge, Button, Card, EmptyState, Input, PageHeader } from "@/components/ui";
+import { Alert, Badge, Button, Card, EmptyState, Input, PageHeader } from "@/components/ui";
 import { approveGradeRequest, rejectGradeRequest } from "../actions";
 import { dateBR } from "@/lib/format";
 
-export default async function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<{ erro?: string }> }) {
+  const { erro } = await searchParams;
   const ctx = await requireStaff();
   const { supabase } = ctx;
   const [{ data }, { data: grades }] = await Promise.all([
@@ -15,6 +16,7 @@ export default async function Page() {
   return (
     <>
       <PageHeader title="Alterações de série" subtitle="Aprovações manuais durante o ano letivo. Trocas no início do ano são automáticas (1x/ano)." />
+      {erro && <div className="mb-4"><Alert tone="error">Não foi possível concluir. {erro.slice(0, 200)}</Alert></div>}
       {(data ?? []).length ? (
         <Card className="divide-y divide-line">
           {data!.map((r) => (
