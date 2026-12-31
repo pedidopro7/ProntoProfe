@@ -83,11 +83,17 @@ export async function saveCoupon(fd: FormData) {
   const code = s(fd, "code").toUpperCase();
   if (!/^[A-Z0-9_-]{3,30}$/.test(code)) throw new Error("Código inválido");
   const pct = s(fd, "percent_off"); const amt = s(fd, "amount_off");
-  await supabase.from("coupons").upsert({
+  const planIds = fd.getAll("plan_ids").map(String).filter(Boolean);
+  const fail = (m: string): never => redirect(`/admin/planos?erro=${encodeURIComponent(m)}`);
+  if (Boolean(pct) === Boolean(amt)) fail("Informe o desconto em % ou em R$, apenas um dos dois.");
+  const { error } = await supabase.from("coupons").upsert({
     code, description: s(fd, "description") || null, percent_off: pct ? Number(pct) : null, amount_off_cents: amt ? Math.round(Number(amt.replace(",", ".")) * 100) : null,
     duration_cycles: s(fd, "duration_cycles") ? Number(s(fd, "duration_cycles")) : null, max_redemptions: s(fd, "max_redemptions") ? Number(s(fd, "max_redemptions")) : null,
-    valid_until: s(fd, "valid_until") || null, is_active: fd.get("is_active") === "on",
+    max_per_user: s(fd, "max_per_user") ? Number(s(fd, "max_per_user")) : null, plan_ids: planIds.length ? planIds : null,
+    // "válido até" inclui o dia inteiro, no horário de São Paulo
+    valid_until: s(fd, "valid_until") ? `${s(fd, "valid_until")}T23:59:59-03:00` : null, is_active: fd.get("is_active") === "on",
   }, { onConflict: "code" });
+  if (error) fail("Não foi possível salvar o cupom. Confira os valores.");
   await audit(supabase, uid, "coupon.saved", "coupon", code);
   revalidatePath("/admin/planos");
 }

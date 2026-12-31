@@ -27,7 +27,7 @@ export async function updateSession(request: NextRequest) {
   );
 
   // getClaims renova a sessão se preciso e valida o JWT localmente (chave ES256 publicada no JWKS, em cache),
-  // sem ida ao servidor de Auth a cada requisição. As páginas continuam usando getUser (validação no servidor).
+  // sem ida ao servidor de Auth a cada requisição. As páginas fazem o mesmo (session.ts); ações que gravam, download e cobrança usam getUser.
   const { data } = await supabase.auth.getClaims();
   const user = data?.claims?.sub ? data.claims : null;
   if (!user && isProtected) {

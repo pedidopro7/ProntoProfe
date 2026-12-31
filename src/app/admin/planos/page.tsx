@@ -1,9 +1,10 @@
 import { requireAdmin } from "@/lib/session";
-import { Badge, Button, Card, Field, Input, PageHeader, Select, Textarea } from "@/components/ui";
+import { Alert, Badge, Button, Card, Field, Input, PageHeader, Select, Textarea } from "@/components/ui";
 import { savePlan, saveCoupon } from "../actions";
 import { brl, dateBR } from "@/lib/format";
 
-export default async function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<{ erro?: string }> }) {
+  const { erro } = await searchParams;
   const { supabase } = await requireAdmin();
   const [{ data: plans }, { data: coupons }] = await Promise.all([supabase.from("plans").select("*").order("sort_order"), supabase.from("coupons").select("*").order("created_at", { ascending: false })]);
   const PlanForm = ({ p }: { p?: Record<string, unknown> }) => (
@@ -29,6 +30,7 @@ export default async function Page() {
   return (
     <>
       <PageHeader title="Planos e cupons" subtitle="Preços e condições são configuráveis — nada fixo no código. Alterações não afetam assinaturas já criadas no gateway." />
+      {erro && <div className="mb-4"><Alert tone="error">{erro.slice(0, 200)}</Alert></div>}
       <div className="space-y-4">
         {(plans ?? []).map((p) => <Card key={p.id} className="p-5"><p className="mb-3 font-extrabold text-navy">{p.name} · {brl(p.price_cents)} {!p.is_active && <Badge tone="gray">inativo</Badge>}</p><PlanForm p={p} /></Card>)}
         <Card className="p-5"><p className="mb-3 font-extrabold text-navy">Novo plano</p><PlanForm /></Card>
@@ -40,9 +42,12 @@ export default async function Page() {
           <Field label="% de desconto"><Input name="percent_off" type="number" step="0.01" /></Field>
           <Field label="ou valor (R$)"><Input name="amount_off" /></Field>
           <Field label="Válido até"><Input name="valid_until" type="date" /></Field>
-          <Field label="Ciclos (vazio = sempre)"><Input name="duration_cycles" type="number" /></Field>
-          <Field label="Limite de usos"><Input name="max_redemptions" type="number" /></Field>
+          <Field label="Pagamentos com desconto" hint="Vazio = sempre. Com número, o cupom vale só no Pix."><Input name="duration_cycles" type="number" min={1} /></Field>
+          <Field label="Limite de usos"><Input name="max_redemptions" type="number" min={1} /></Field>
+          <Field label="Usos por professor" hint="Vazio = sem limite"><Input name="max_per_user" type="number" min={1} defaultValue={1} /></Field>
           <Field label="Descrição" className="sm:col-span-2"><Input name="description" /></Field>
+          <fieldset className="sm:col-span-4"><legend className="text-sm font-semibold text-navy">Planos (nenhum marcado = todos)</legend>
+            <div className="mt-1 flex flex-wrap gap-4 text-sm">{(plans ?? []).filter((p) => p.is_active && p.is_public).map((p) => <label key={p.id} className="flex items-center gap-2"><input type="checkbox" name="plan_ids" value={p.id} />{p.name}</label>)}</div></fieldset>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="is_active" defaultChecked />Ativo</label>
           <Button size="sm">Salvar cupom</Button>
         </form>

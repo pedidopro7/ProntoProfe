@@ -20,12 +20,12 @@
 - Supabase **Pro** (backups restauráveis) antes de escalar a cobrança — hoje plano Free, sem backup.
 - Credenciais **sandbox** do Mercado Pago (Access Token de teste + segredo do webhook de teste) para homologar sem cobrança real: configurar como variáveis da Vercel em um ambiente Preview (nunca no chat).
 - Regra comercial: cancelar a assinatura do cartão no Mercado Pago quando o acesso expira por falta de pagamento? (AUDITORIA B7)
-- Antes de criar o primeiro cupom: aguardar a correção B6 (ciclos de desconto, limite atômico, uso por professor).
+- Cupons prontos para uso (029). Testar o primeiro cupom real com um pagamento Pix de valor baixo.
 
 ## Novas (10/12) — detalhes em CHECKPOINT.md
 - Autorizar deploy da branch `claude/intensivo-qualidade` (o banco já exige revisão pedagógica para aprovar).
 - Revisar as 180 atividades do 1º ano em `/admin/revisao?fila=sem-revisao`.
-- Conteúdo do 2º ao 5º ano; contato público em `app_settings.contact`; decidir se ferramentas são gratuitas.
+- Conteúdo do 2º ao 5º ano; decidir se ferramentas são gratuitas.
 
 ## Bloqueiam o lançamento da assinatura
 1. **Mercado Pago** — credenciais de produção e webhook (modo produção) configurados na Vercel em 06/12. Falta: **primeiro ciclo real** (Pix R$ 39,90 + assinatura no cartão, liberação, cancelamento) — exige ligar `billing.charge_real_payments` (Admin → Configurações) com autorização do responsável; estornar os pagamentos de teste pelo painel do MP depois. Recomendado: renovar Access Token/Client Secret de produção e a assinatura do webhook (foram compartilhados no chat) e atualizar a Vercel.
@@ -47,7 +47,7 @@
 6b. Próximos pacotes: mesmo formato (ZIP + Indice.csv) → `node scripts/import-pacote.mjs <pasta> --ano N --mes M --ano-letivo 2027 --preparar` (só gera e confere localmente), depois sem `--preparar` e com `--publicar`; validar com `scripts/validar-pacote.mjs`. Storage: ~240 MB por pacote de 180 (fontes embutidas em cada folha) — acompanhar a cota do plano Supabase.
 7. Domínio próprio (opcional, recomendado): adicionar em Vercel → Domains; DNS no registrador; depois atualizar `NEXT_PUBLIC_SITE_URL`, Supabase Auth e URL do webhook no Mercado Pago.
 8. Trocar a chave secreta do Supabase (foi compartilhada no chat): Supabase → Settings → API Keys → nova secret key; atualizar `SUPABASE_SERVICE_ROLE_KEY` na Vercel.
-9. Revisão jurídica de Termos/Privacidade/Assinatura; CNPJ e canal de atendimento público (e-mail/WhatsApp) no rodapé e em /contato.
+9. Revisão jurídica de Termos/Privacidade/Assinatura; CNPJ e canal de atendimento público (WhatsApp já em /contato; falta e-mail).
 10. Ativar cobrança real só após o ciclo completo no sandbox: credenciais de **produção** do Mercado Pago em `MP_ACCESS_TOKEN`/`MP_WEBHOOK_SECRET` (webhook de produção), `MP_ENV=production` e, no Admin → Configurações, `billing.charge_real_payments = true`.
 
 ## Aparelho físico

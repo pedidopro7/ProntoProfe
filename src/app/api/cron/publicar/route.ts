@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient, hasServiceRole } from "@/lib/supabase/admin";
-import { mpConfigured } from "@/lib/mercadopago";
+import { mpConfigured, cancelPreapproval } from "@/lib/mercadopago";
 import { ensurePixCharge } from "@/lib/billing";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +26,18 @@ export async function GET(req: NextRequest) {
   const { data: oldCharges, error: e4 } = await admin.from("charges").update({ status: "expired" }).eq("status", "pending").lt("expires_at", nowIso).select("id");
   if (e4) console.error("[cron] falha ao expirar cobranças", e4.message);
   if (e1 || e2 || e3) { console.error("[cron] falha ao atualizar assinaturas", e1?.message, e2?.message, e3?.message); return NextResponse.json({ error: "db" }, { status: 500 }); }
+
+  // checkout com cupom abandonado há mais de 11 dias (o link do Pix dura 10): encerra e devolve a vaga do cupom
+  const { data: stale, error: e6 } = await admin.from("subscriptions").select("id,provider_subscription_id").eq("status", "pending").not("coupon_id", "is", null)
+    .lt("created_at", new Date(Date.now() - 11 * 864e5).toISOString()).limit(50);
+  if (e6) console.error("[cron] cupons abandonados", e6.message);
+  for (const s of stale ?? []) {
+    try {
+      if (s.provider_subscription_id) await cancelPreapproval(s.provider_subscription_id);
+      const { data: done } = await admin.from("subscriptions").update({ status: "expired" }).eq("id", s.id).eq("status", "pending").select("id");
+      if (done?.length) await admin.from("charges").update({ status: "canceled" }).eq("subscription_id", s.id).in("status", ["creating", "pending"]);
+    } catch (e) { console.error("[cron] cupom abandonado", s.id, (e as Error).message); }
+  }
 
   // fundadoras aguardando a professora criar/confirmar a conta (até 50 vagas)
   let founders = 0;

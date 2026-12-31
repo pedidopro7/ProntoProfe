@@ -4,6 +4,7 @@ import { requireTeacher, pickGrade } from "@/lib/session";
 import { EmptyState, PageHeader, Select, Input, Button } from "@/components/ui";
 import { MaterialCard, MATERIAL_SELECT, type MaterialRow } from "@/components/material-card";
 import { MONTHS, ASSESSMENT_CATEGORIES, GAME_CATEGORIES, type MaterialKind } from "@/lib/constants";
+import { gradeSubjects } from "@/lib/public-data";
 import { cn } from "@/lib/cn";
 
 const TITLES: Record<MaterialKind, [string, string]> = {
@@ -20,9 +21,7 @@ export async function Catalog({ kind, basePath, sp }: {
   const ctx = await requireTeacher();
   const grade = pickGrade(ctx.grades, sp.ano);
   const page = Math.max(1, Number(sp.pagina) || 1);
-  const { data: subjects } = await ctx.supabase.from("grade_subjects").select("subject:subjects(id,slug,name,color)").eq("grade_id", grade?.id ?? "");
-  const subjectList = ((subjects ?? []) as unknown as { subject: { id: string; slug: string; name: string; color: string } }[]).map((s) => s.subject)
-    .sort((a, b) => a.name.localeCompare(b.name));
+  const subjectList = grade ? await gradeSubjects(grade.id) : [];
 
   let q = ctx.supabase.from("materials").select(MATERIAL_SELECT, { count: "exact" }).eq("kind", kind).eq("status", "published");
   if (grade) q = q.eq("grade_id", grade.id);

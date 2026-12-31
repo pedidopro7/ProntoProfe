@@ -1,4 +1,11 @@
 # Changelog
+## 0.18.0 — 2026-12-31 (cupons, desempenho e segurança)
+- Cupons (migration 029): número de pagamentos com desconto, limite de usos sem estouro, usos por professor e planos aceitos. Cupom por tempo limitado vale só no Pix.
+- Limites de login e cadastro folgados por IP (escola com internet compartilhada) e firmes por e-mail.
+- Área logada com menos idas ao servidor; `/amostras` passa a ser estática.
+- Next 15.5.31, sharp 0.35.6, vitest 4: `npm audit` sem avisos.
+- WhatsApp de atendimento em `/contato`.
+
 ## 0.17.0 — 2026-12-30 (liberação das fundadoras)
 - Admin → Fundadoras: registrar compra, limite de 50 vagas, convite no WhatsApp, liberação automática pelo e-mail confirmado, cancelamento e CSV (migration 028).
 - Acesso de 01/02/2027 a 01/02/2028, um ano escolar, sem cobrança automática. Assinatura com início futuro deixa de liberar acesso antes da data.

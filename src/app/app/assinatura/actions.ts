@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient, hasServiceRole } from "@/lib/supabase/admin";
 import { mpConfigured, mpChargingAllowed, createPreapproval, getPreapproval, cancelPreapproval, MpError } from "@/lib/mercadopago";
 import { ensurePixCharge, siteUrl } from "@/lib/billing";
-import { couponUsable, finalPrice } from "@/lib/pricing";
+import { finalPrice } from "@/lib/pricing";
 
 type Admin = ReturnType<typeof createAdminClient>;
 const today = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
@@ -57,8 +57,13 @@ export async function startCheckout(_: unknown, fd: FormData) {
   const code = String(fd.get("coupon") ?? "").trim().toUpperCase();
   const { data: coupon } = code ? await admin.from("coupons").select("*").eq("code", code).maybeSingle() : { data: null };
   if (code && !coupon) return { error: "Cupom inválido." };
-  if (coupon && !couponUsable(coupon)) return { error: "Este cupom expirou ou atingiu o limite de usos." };
-  const price = finalPrice(plan, gradesCount ?? 1, coupon);
+  if (coupon) {
+    // regra única no banco (validade, plano, uso por professor, limite); o gatilho repete a checagem na gravação
+    const { data: problem, error } = await admin.rpc("coupon_problem", { p_coupon: coupon.id, p_user: user.id, p_plan: plan.id, p_method: method });
+    if (error || problem) return { error: problem ?? "Não foi possível conferir o cupom. Tente novamente." };
+  }
+  const price = finalPrice(plan, gradesCount ?? 1, coupon), listPrice = finalPrice(plan, gradesCount ?? 1, null);
+  const couponId = coupon?.id ?? null;
   if (price <= 0) return { error: "Valor inválido para cobrança." };
 
   try {
@@ -66,7 +71,7 @@ export async function startCheckout(_: unknown, fd: FormData) {
     const { data: live } = await admin.from("subscriptions").select("*").eq("user_id", user.id).in("status", ["pending", "trialing", "active", "past_due"]).maybeSingle();
     if (live && live.status !== "pending") return { error: "Você já possui uma assinatura ativa." };
     let sub = live;
-    if (sub && (sub.plan_id !== plan.id || sub.billing_method !== method || sub.price_cents !== price)) {
+    if (sub && (sub.plan_id !== plan.id || sub.billing_method !== method || sub.price_cents !== price || sub.coupon_id !== couponId)) {
       // Só descarta se AINDA estiver pendente: um pagamento pode ter acabado de ativá-la (webhook concorrente).
       const disc = await admin.from("subscriptions").update({ status: "expired" }).eq("id", sub.id).eq("status", "pending").select("id");
       if (disc.error) throw new Error(disc.error.message);
@@ -76,11 +81,12 @@ export async function startCheckout(_: unknown, fd: FormData) {
       sub = null;
     }
     if (!sub) {
-      const ins = await admin.from("subscriptions").insert({ user_id: user.id, plan_id: plan.id, coupon_id: coupon?.id ?? null, status: "pending", price_cents: price, provider: "mercadopago", billing_method: method }).select("*").single();
+      const ins = await admin.from("subscriptions").insert({ user_id: user.id, plan_id: plan.id, coupon_id: couponId, status: "pending", price_cents: price, list_price_cents: listPrice, provider: "mercadopago", billing_method: method }).select("*").single();
       if (ins.error) {
+        if (ins.error.code === "PC001") return { error: ins.error.message }; // cupom esgotou entre a checagem e a gravação
         if (ins.error.code !== "23505") throw new Error(ins.error.message);
         sub = (await admin.from("subscriptions").select("*").eq("user_id", user.id).eq("status", "pending").maybeSingle()).data; // corrida entre cliques
-        if (sub && (sub.plan_id !== plan.id || sub.billing_method !== method || sub.price_cents !== price))
+        if (sub && (sub.plan_id !== plan.id || sub.billing_method !== method || sub.price_cents !== price || sub.coupon_id !== couponId))
           return { error: "Outro pagamento foi iniciado ao mesmo tempo. Recarregue a página e tente novamente." };
       } else {
         sub = ins.data; // o uso do cupom é contado no banco quando o pagamento ativa a assinatura (migration 017)

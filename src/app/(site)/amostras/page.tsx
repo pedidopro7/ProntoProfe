@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { publicClient } from "@/lib/public-data";
 import { Badge, ButtonLink, EmptyState } from "@/components/ui";
 import { KIND_LABEL, type MaterialKind } from "@/lib/constants";
 import { FileText } from "lucide-react";
@@ -7,9 +7,9 @@ export const metadata = { title: "Amostras grátis", description: "Baixe amostra
 export const revalidate = 300;
 
 export default async function Page() {
-  const supabase = await createClient();
-  const { data } = await supabase.from("materials").select("id,kind,title,description,page_count,subject:subjects(name,color),grade:grades(name)")
+  const { data, error } = await publicClient().from("materials").select("id,kind,title,description,page_count,subject:subjects(name,color),grade:grades(name)")
     .eq("status", "published").eq("is_free_sample", true).order("published_at", { ascending: false }).limit(30);
+  if (error) throw new Error(`amostras: ${error.message}`); // na revalidação, o cache mantém a última versão boa
   const rows = (data ?? []) as unknown as { id: string; kind: MaterialKind; title: string; description: string | null; page_count: number | null; subject: { name: string; color: string }; grade: { name: string } }[];
   return (
     <section className="mx-auto max-w-6xl px-4 py-12 md:py-16">

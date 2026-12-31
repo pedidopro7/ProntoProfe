@@ -1,5 +1,8 @@
 # Status do projeto — homologação técnica (05/12/2026)
 
+## 31/12/2026 — cupons, desempenho e segurança
+Migration 029 aplicada (16/16 regras ensaiadas no banco). Área logada conferida localmente com login simulado; E2E completo não rodou (sem as credenciais de teste neste ambiente). Compra real com cupom ainda não testada.
+
 ## 30/12/2026 — oferta fundadora
 Landing `/fundadoras` e Admin → Fundadoras (migration 028 aplicada em 31/12; 20 regras ensaiadas no banco). Tela do admin sem teste em navegador com login.
 

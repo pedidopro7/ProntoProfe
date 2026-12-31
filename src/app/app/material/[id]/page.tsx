@@ -1,5 +1,7 @@
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
 import { requireTeacher } from "@/lib/session";
 import { Alert, Badge, ButtonLink, Card, Select, Button } from "@/components/ui";
 import { FavoriteButton } from "@/components/favorite-button";
@@ -10,26 +12,25 @@ import { KIND_LABEL, KIND_ROUTE, MONTHS, DIFFICULTY, ASSESSMENT_CATEGORIES, GAME
 import { dateBR } from "@/lib/format";
 import { Download, FileCheck2, Printer, ArrowLeft } from "lucide-react";
 
+/** Uma consulta por requisição, compartilhada entre o título da aba e a página (RLS aplicada). */
+const getMaterial = cache(async (id: string) => (await (await createClient()).from("materials")
+  .select("*, subject:subjects(name,color,icon), grade:grades(id,name), objectives:material_objectives(objective:learning_objectives(code,description,verified))")
+  .eq("id", id).maybeSingle()).data);
+
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  const { createClient } = await import("@/lib/supabase/server");
-  const { data } = await (await createClient()).from("materials").select("title").eq("id", id).maybeSingle();
-  return { title: data?.title ?? "Material" };
+  return { title: (await getMaterial((await params).id))?.title ?? "Material" };
 }
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const ctx = await requireTeacher();
   const { supabase, user } = ctx;
-  const { data: m } = await supabase.from("materials")
-    .select("*, subject:subjects(name,color,icon), grade:grades(id,name), objectives:material_objectives(objective:learning_objectives(code,description,verified))")
-    .eq("id", id).maybeSingle();
-  if (!m) notFound();
-
-  const [{ data: fav }, { data: cols }] = await Promise.all([
+  const [m, { data: fav }, { data: cols }] = await Promise.all([
+    getMaterial(id),
     supabase.from("favorites").select("material_id").eq("user_id", user.id).eq("material_id", id).maybeSingle(),
     supabase.from("collections").select("id,name").order("name"),
   ]);
+  if (!m) notFound();
   const kind = m.kind as MaterialKind;
   const canDownload = m.is_free_sample || (ctx.hasAccess && ctx.grades.some((g) => g.id === m.grade.id)) || ctx.isStaff;
   const category = [...ASSESSMENT_CATEGORIES, ...GAME_CATEGORIES].find(([v]) => v === m.category)?.[1];

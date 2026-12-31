@@ -12,21 +12,26 @@ export type Profile = {
 
 export const getContext = cache(async () => {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
-  const [{ data: profile }, { data: tg }, { data: sub }, { data: active }] = await Promise.all([
-    supabase.from("profiles").select("*").eq("id", user.id).single<Profile>(),
+  // Leitura de páginas: valida a assinatura do JWT localmente (chave pública em cache), sem ida ao servidor de Auth.
+  // O banco usa o mesmo JWT na RLS. Ações que gravam, download e cobrança continuam usando getUser().
+  const { data: auth } = await supabase.auth.getClaims();
+  if (!auth?.claims?.sub) return null;
+  const user = { id: auth.claims.sub, email: auth.claims.email as string | undefined };
+  const [{ data: profile, error: profileError }, { data: tg }, { data: sub }, { data: active }] = await Promise.all([
+    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle<Profile>(),
     supabase.from("teacher_grades").select("slot, grade:grades(id,name,code,position)").eq("user_id", user.id).eq("active", true).order("slot"),
     supabase.from("subscriptions").select("*, plan:plans(name,slug,max_grades,interval)").eq("user_id", user.id)
       .order("created_at", { ascending: false }).limit(1).maybeSingle(),
     supabase.rpc("has_active_subscription"),
   ]);
+  if (!profile && !profileError) return null; // conta excluída com token ainda válido
+  if (!profile) throw new Error(`perfil: ${profileError?.message}`); // falha do banco: tela de erro, nunca "sem conta"
   const grades = ((tg ?? []) as unknown as { grade: Grade }[]).map((r) => r.grade);
   return {
-    supabase, user, profile: profile!, grades, subscription: sub,
+    supabase, user, profile, grades, subscription: sub,
     hasAccess: Boolean(active),
-    isStaff: profile ? profile.role !== "teacher" : false,
-    isAdmin: profile?.role === "admin",
+    isStaff: profile.role !== "teacher",
+    isAdmin: profile.role === "admin",
   };
 });
 

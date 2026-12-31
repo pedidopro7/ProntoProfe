@@ -13,6 +13,9 @@ async function contact() {
   return { email: v.email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.email) ? v.email : null, whatsapp: v.whatsapp && /^\d{10,15}$/.test(v.whatsapp) ? v.whatsapp : null };
 }
 
+/** 5511968531474 → (11) 96853-1474 */
+const formatWhatsapp = (n: string) => n.replace(/^55(\d{2})(\d{4,5})(\d{4})$/, "($1) $2-$3");
+
 export default async function Page() {
   const c = await contact();
   return (
@@ -24,7 +27,7 @@ export default async function Page() {
         <div className="mt-8 space-y-1 text-sm text-ink">
           <p className="font-bold text-navy">Ainda não tem conta?</p>
           {c.email && <p>E-mail: <a className="font-semibold text-navy underline" href={`mailto:${c.email}`}>{c.email}</a></p>}
-          {c.whatsapp && <p>WhatsApp: <a className="font-semibold text-navy underline" href={`https://wa.me/${c.whatsapp}`} target="_blank" rel="noopener">abrir conversa</a></p>}
+          {c.whatsapp && <p>WhatsApp: <a className="font-semibold text-navy underline" href={`https://wa.me/${c.whatsapp}`} target="_blank" rel="noopener">{formatWhatsapp(c.whatsapp)}</a></p>}
         </div>
       ) : (
         <p className="mt-6 text-sm text-muted">Ainda não tem conta? <Link href="/cadastrar" className="font-semibold text-navy underline">Crie a sua gratuitamente</Link> e fale com a gente pelo Atendimento.</p>

@@ -605,4 +605,62 @@ begin
   insert into results(test, ok) values ('Fundadoras: teste não deixa registros', not exists (select 1 from public.founders where email like 'e2e.%@prontoprofe.test'));
 end $$;
 
+-- ===== Cupons: limites, uso por professor, plano e fim do desconto (migration 029) — tudo desfeito ao final =====
+do $$
+declare
+  cob uuid := (select id from auth.users where email = 'e2e.cobranca@prontoprofe.test');
+  gra uuid := (select id from auth.users where email = 'e2e.gratuito@prontoprofe.test');
+  p1 uuid := (select id from public.plans where slug = 'mensal-1-ano');
+  p2 uuid := (select id from public.plans where slug = 'mensal-acumulo');
+  r jsonb := '[]'::jsonb; cid uuid; sid uuid; b boolean; v text; n int;
+begin
+  begin
+    delete from public.subscriptions where user_id in (cob, gra);
+    insert into public.coupons (code, percent_off, max_redemptions, duration_cycles, plan_ids) values ('SEC_TEST_C29', 50, 1, 2, array[p1]) returning id into cid;
+    r := r || jsonb_build_array(jsonb_build_array('Cupom: plano fora da lista é recusado', public.coupon_problem(cid, cob, p2, 'pix') like '%plano%'));
+    r := r || jsonb_build_array(jsonb_build_array('Cupom: desconto por tempo limitado só no Pix', public.coupon_problem(cid, cob, p1, 'card') like '%Pix%'));
+    insert into public.subscriptions (user_id, plan_id, coupon_id, status, price_cents, list_price_cents, billing_method)
+      values (cob, p1, cid, 'pending', 2495, 4990, 'pix') returning id into sid;
+    begin
+      insert into public.subscriptions (user_id, plan_id, coupon_id, status, price_cents, list_price_cents, billing_method) values (gra, p1, cid, 'pending', 2495, 4990, 'pix');
+      b := false;
+    exception when sqlstate 'PC001' then b := true; end;
+    r := r || jsonb_build_array(jsonb_build_array('Cupom: última vaga reservada não é vendida duas vezes', b));
+    r := r || jsonb_build_array(jsonb_build_array('Cupom: a própria reserva não bloqueia o professor', public.coupon_problem(cid, cob, p1, 'pix') is null));
+    update public.subscriptions set status = 'expired' where id = sid;
+    r := r || jsonb_build_array(jsonb_build_array('Cupom: checkout encerrado devolve a vaga', public.coupon_problem(cid, gra, p1, 'pix') is null));
+    update public.subscriptions set status = 'pending' where id = sid;
+
+    v := public.billing_apply_payment(sid, 'sec-c29-1', 'approved', 2495, 'pix');
+    select price_cents into n from public.subscriptions where id = sid;
+    r := r || jsonb_build_array(jsonb_build_array('Cupom: 1º pagamento mantém o desconto', v = 'applied' and n = 2495));
+    v := public.billing_apply_payment(sid, 'sec-c29-1', 'approved', 2495, 'pix');
+    select price_cents into n from public.subscriptions where id = sid;
+    r := r || jsonb_build_array(jsonb_build_array('Cupom: aviso repetido não consome ciclo', v = 'duplicate' and n = 2495));
+    perform public.billing_apply_payment(sid, 'sec-c29-2', 'approved', 2495, 'pix');
+    select price_cents into n from public.subscriptions where id = sid;
+    r := r || jsonb_build_array(jsonb_build_array('Cupom: após os ciclos, volta ao preço normal', n = 4990));
+    select count(*) into n from public.notifications where user_id = cob and title = 'Seu desconto terminou' and body like '%49,90%';
+    r := r || jsonb_build_array(jsonb_build_array('Cupom: professor é avisado do novo valor', n = 1));
+    select redemptions into n from public.coupons where id = cid;
+    r := r || jsonb_build_array(jsonb_build_array('Cupom: uma assinatura conta um uso', n = 1));
+
+    update public.coupons set max_redemptions = 10 where id = cid;
+    r := r || jsonb_build_array(jsonb_build_array('Cupom: professor não usa de novo', public.coupon_problem(cid, cob, p1, 'pix') like 'Você já usou%'));
+    r := r || jsonb_build_array(jsonb_build_array('Cupom: outro professor ainda pode usar', public.coupon_problem(cid, gra, p1, 'pix') is null));
+    update public.coupons set valid_until = now() - interval '1 minute' where id = cid;
+    r := r || jsonb_build_array(jsonb_build_array('Cupom: vencido é recusado', public.coupon_problem(cid, gra, p1, 'pix') is not null));
+    begin insert into public.coupons (code, percent_off, amount_off_cents) values ('SEC_TEST_C29B', 10, 100); b := false; exception when check_violation then b := true; end;
+    r := r || jsonb_build_array(jsonb_build_array('Cupom: % e R$ juntos são recusados', b));
+
+    perform pg_temp.as_user(gra);
+    begin perform public.coupon_problem(cid, gra, p1, 'pix'); b := false; exception when insufficient_privilege then b := true; end;
+    r := r || jsonb_build_array(jsonb_build_array('Cupom: função interna fechada ao cliente', b));
+    raise exception 'DESFAZER' using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null; end;
+  perform pg_temp.as_postgres();
+  insert into results(test, ok) select x->>0, (x->>1)::boolean from jsonb_array_elements(r) x;
+  insert into results(test, ok) values ('Cupom: teste não deixa registros', not exists (select 1 from public.coupons where code like 'SEC_TEST_C29%'));
+end $$;
+
 select n, ok, test, detail from results order by n;

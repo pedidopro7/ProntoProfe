@@ -36,7 +36,7 @@ Status: ✅ corrigido nesta rodada · ⏳ pendente · 👤 depende do responsáv
 | S12 | P3 | E-mail do chamado podia ser forjado. | ✅ trigger usa o e-mail da conta. |
 | S13 | P3 | `rls_auto_enable` (event trigger) executável via API. | ✅ revogado (012). |
 | S14 | P1 | Proteção contra senhas vazadas desligada no Supabase Auth. | 👤 Supabase → Authentication → Passwords. |
-| S15 | P2 | `sharp` (via Next) com CVEs de libvips. Imagens são geradas só por scripts locais/admin; risco baixo. | ⏳ atualizar Next quando houver versão com sharp ≥ 0.35. |
+| S15 | P2 | `sharp` (via Next) com CVEs de libvips. Imagens são geradas só por scripts locais/admin; risco baixo. | ✅ 31/12 (sharp 0.35.6) |
 | S16 | P3 | Sem Content-Security-Policy; `register_download` chamável direto (hash de IP forjável no registro). | CSP ✅ parcial: aplicada `object-src 'none'; base-uri 'self'; frame-ancestors 'none'`; política completa em **Report-Only** — 25 páginas (site, professor, admin, visualizador de PDF) sem violações; falta observar em produção (login Google, ida ao Mercado Pago) antes de aplicar. `register_download` ⏳. |
 | S17 | P3 | Cupom: resgate contado ao criar assinatura pendente (não no pagamento); trocar forma de pagamento contava de novo; cupom expirado era ignorado em silêncio (cobrava preço cheio). | ✅ migration 017: contado no banco quando o pagamento ativa a assinatura (uma vez, atômico); checkout recusa cupom expirado/esgotado com mensagem. |
 
@@ -71,7 +71,7 @@ logs do Postgres e da Vercel em produção. Premissa: testes aprovados **não** 
 | B3 | P1 | `startCheckout` podia marcar como `expired` uma assinatura pendente que o webhook acabara de ativar (corrida entre trocar a forma de pagamento e o pagamento). | ✅ descarte condicional (`status = 'pending'`) com contagem de linhas; preapproval/cobranças só são canceladas depois. |
 | B4 | P2 | Corrida entre dois cliques de checkout com planos/formas diferentes reaproveitava a pendente errada. | ✅ confere plano, forma e preço; senão pede para recarregar. |
 | B5 | P0/P2 | Cron Pix: `limit(200)` sem ordem (assinaturas podiam nunca receber cobrança), chamada ao Auth por assinatura mesmo com cobrança já criada, sem orçamento de tempo. | ✅ ordem por vencimento, pula quem já tem cobrança viva, orçamento de 40 s (restante na próxima execução), erro ao expirar cobranças registrado. |
-| B6 | P1 | `coupons.duration_cycles` não é aplicado (desconto vale para sempre); `max_redemptions` pode ser ultrapassado por checkouts simultâneos; sem limite de uso por professor nem restrição por plano. | ⏳ hoje há 0 cupons em produção. Fazer antes de criar o primeiro cupom: reserva atômica no checkout + regra por professor + ciclos. |
+| B6 | P1 | `coupons.duration_cycles` não é aplicado (desconto vale para sempre); `max_redemptions` pode ser ultrapassado por checkouts simultâneos; sem limite de uso por professor nem restrição por plano. | ✅ 31/12 (migration 029): ciclos, reserva de vaga, uso por professor e por plano. Desconto por tempo limitado vale só no Pix. |
 | B7 | P2 | Preapproval de cartão não é cancelada quando a assinatura expira por falta de pagamento; cobrança posterior agora reativa (B1), mas o professor pode não querer. | ⏳ decidir regra comercial (👤): cancelar a preapproval no lapso ou manter tentativa. |
 | B8 | P2 | Primeira cobrança Pix usa a data de hoje como vencimento: pendente aberta em dias diferentes gera cobranças diferentes. | ⏳ (a anterior expira; risco é pagamento duplo → agora vira chamado, não perda). |
 | B9 | P2 | Assinatura cancelada com dias restantes pode iniciar nova compra; a nova começa do zero (perde os dias). | ⏳ |
@@ -98,8 +98,8 @@ logs do Postgres e da Vercel em produção. Premissa: testes aprovados **não** 
 | P3 | P1 | Consultas sem paginação truncam em 1000 linhas (mapa do admin, revisão, exportação, contagens). | ✅ mapa do admin e fila de revisão via RPC agregada (022/024). ⏳ exportação CSV e painel de diversidade (hoje < 1000 linhas). |
 | P4 | P1 | Índices: `downloads(created_at)` para métricas; `materials(grade_id, kind, status, published_at desc)` para o acervo; `rate_limits(window_start)`. | ✅ migration 021. |
 | P5 | P1 | Sem retenção para `downloads`, `audit_logs`, `webhook_events`, `rate_limits`. | ⏳ |
-| P6 | P1 | Limites por IP (cadastro 8/h, login 30/5 min) baixos para escola com NAT. | ⏳ ajustar por e-mail + IP. |
-| P7 | P2 | ~7 idas ao banco por página logada; cascatas no acervo e na página do material; `/amostras` dinâmica por cookie. | ⏳ |
+| P6 | P1 | Limites por IP (cadastro 8/h, login 30/5 min) baixos para escola com NAT. | ✅ 31/12: login 150/5 min e cadastro 60/h por IP; por e-mail, 8/5 min (login) e 5/h (cadastro). |
+| P7 | P2 | ~7 idas ao banco por página logada; cascatas no acervo e na página do material; `/amostras` dinâmica por cookie. | ✅ 31/12: sessão validada localmente, disciplinas em cache, material buscado uma vez, `/amostras` estática. |
 | P8 | P3 | Erros de UUID vazio em início/perfil para conta sem série (6 nos logs). | ✅ consultas puladas sem série. |
 | P9 | P3 | Backups: plano Free do Supabase não tem backup restaurável. | 👤 Pro recomendado antes de escalar a cobrança. |
 
@@ -113,7 +113,7 @@ Ao rodar o simulador de cobrança (`tests/integration/billing-mp.mjs`) contra o 
 Teste de carga: **não** executado contra produção (proibido). Plano em `ROADMAP.md` → "Escala": projeto Supabase de staging + preview da Vercel + k6 com dados sintéticos.
 
 # Autoanálise — 31/12/2026
-Medido no banco e no site em produção. Itens B6–B10, A7, A9, P3, P5–P7 acima continuam abertos.
+Medido no banco e no site em produção. Continuam abertos: B7–B10, A7, A9, P3, P5.
 | P | Achado | Situação |
 |---|---|---|
 | P0 | Sem backup restaurável (Supabase Free), com vendas anuais abertas. | 👤 plano Pro |
@@ -126,5 +126,5 @@ Medido no banco e no site em produção. Itens B6–B10, A7, A9, P3, P5–P7 aci
 | P1 | Contato público vazio em `/contato`. | 👤 confirmar número |
 | P2 | 180 atividades de fevereiro do 1º ano sem revisão registrada; 5 materiais demonstrativos publicados. | 👤 |
 | P2 | Armazenamento: 707 MB de 1 GB. | 👤 |
-| P2 | `next` 15.5.29 e `sharp` com avisos de segurança; há correção menor (15.5.31). | ⏳ |
+| P2 | `next` 15.5.29 e `sharp` com avisos de segurança; há correção menor (15.5.31). | ✅ 31/12: next 15.5.31; `npm audit` sem avisos. |
 | P2 | Fundadora não conseguia excluir a conta (mensagem mandava usar botão inexistente). | ✅ 31/12 |

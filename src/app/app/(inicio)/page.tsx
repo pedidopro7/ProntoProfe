@@ -7,6 +7,7 @@ import { TimeBackIllustration } from "@/components/illustrations";
 import { WelcomeTour } from "@/components/welcome-tour";
 import { firstName, greeting, dateBR, todaySP } from "@/lib/format";
 import { MONTHS } from "@/lib/constants";
+import { gradeSubjects } from "@/lib/public-data";
 import { cn } from "@/lib/cn";
 import { NotebookPen, FileText, ClipboardList, Gamepad2, ArrowRight } from "lucide-react";
 
@@ -22,15 +23,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
   const none = { data: [] as never[] };
   // sem ano escolar (ex.: equipe), não há o que consultar — evita filtro com id vazio
-  const [news, subjects, counts] = !gid ? [none, none, none] : await Promise.all([
+  const [news, subjectList, counts] = !gid ? [none, [], none] : await Promise.all([
     supabase.from("materials").select(MATERIAL_SELECT).eq("status", "published").eq("grade_id", gid)
       .gte("published_at", new Date(Date.now() - 31 * 864e5).toISOString()).order("published_at", { ascending: false }).order("code", { ascending: true, nullsFirst: false }).limit(8),
-    supabase.from("grade_subjects").select("subject:subjects(id,slug,name,color,icon)").eq("grade_id", gid),
+    gradeSubjects(gid),
     supabase.from("materials").select("subject_id,reference_month").eq("status", "published").eq("grade_id", gid),
   ]);
 
-  const subjectList = ((subjects.data ?? []) as unknown as { subject: { id: string; slug: string; name: string; color: string; icon: string } }[])
-    .map((s) => s.subject).sort((a, b) => a.name.localeCompare(b.name));
   const countBy = new Map<string, number>();
   (counts.data ?? []).forEach((r) => countBy.set(r.subject_id, (countBy.get(r.subject_id) ?? 0) + 1));
   const newRows = (news.data ?? []) as unknown as MaterialRow[];
