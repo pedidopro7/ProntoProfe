@@ -1,7 +1,7 @@
 # Status do projeto — homologação técnica (05/12/2026)
 
 ## 30/12/2026 — oferta fundadora
-Landing `/fundadoras` e Admin → Fundadoras (migration 028 ensaiada com 20 regras e desfeita; AINDA NÃO aplicada, código não publicado). Tela do admin sem teste em navegador com login.
+Landing `/fundadoras` e Admin → Fundadoras (migration 028 aplicada em 31/12; 20 regras ensaiadas no banco). Tela do admin sem teste em navegador com login.
 
 ## 28/12/2026 — landing do Planner 2027
 `/planner2027` com pedidos salvos em `leads_planner` e lista em Admin → Planner 2027.
