@@ -8,7 +8,7 @@
 - Temas em todas as atividades; filtros de tema e tipo no catálogo; tipo, tema e data nos formulários do painel.
 - Menu: Início, Atividades, Buscar e Biblioteca; Planejador, Calendário e Relatórios em "Outras ferramentas".
 - Encaixe para busca por pedido, desligado (`src/lib/smart-search.ts`, `docs/BUSCA-POR-PEDIDO.md`).
-- Migration 031 (**preparada, não aplicada**; aplicar antes de publicar o código).
+- Migration 031 (aplicada em 31/12/2026).
 
 ## 0.20.0 — 2026-12-31 (auditoria: busca, prévias, painel e assinatura)
 - **Corrigido:** "frações" trazia "Senha forte, senha fraca". A busca agora separa -ção/-ções de palavras parecidas, entende "3º ano" como filtro de ano e trata o código (M-03-01) como uma palavra só. Título com a palavra vem antes.
@@ -17,7 +17,7 @@
 - Cartões com ano, páginas, duração e código; páginas numeradas; ordem A a Z; quantidade em letra maiúscula explicada na contagem.
 - Início: "Baixados por último" e aviso de fim do acesso (só para quem não renova sozinho).
 - Assinatura mostra o plano atual também para conta gratuita; dúvidas frequentes em Assinatura e em Ajuda (antes "Atendimento").
-- Página inicial deixa de prometer avaliações e jogos. Migration 030 troca o mesmo item no plano (**preparada, não aplicada**).
+- Página inicial deixa de prometer avaliações e jogos. Migration 030 troca o mesmo item no plano (aplicada em 31/12/2026).
 - "1 não lida" no singular; saudação da madrugada; licença mascarada na página da atividade.
 
 ## 0.19.1 — 2026-12-31 (busca enquanto digita)

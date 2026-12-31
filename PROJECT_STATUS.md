@@ -1,12 +1,12 @@
 # Status do projeto — homologação técnica (05/12/2026)
 
-## 31/12/2026 — 0.21.0, atividades no centro (aguardando publicação)
-- Ordem para publicar: migration 030, migration 031, código, e só então Painel → Configurações → "Aplicar a marca" (uma vez, com a página aberta até terminar).
+## 31/12/2026 — 0.21.0, atividades no centro
+- Migrations 030 e 031 aplicadas em 31/12/2026 com autorização do responsável. Falta: Painel → Configurações → "Aplicar a marca" (uma vez, com a página aberta até terminar).
 - Migration 031 ensaiada em Postgres local com os 630 códigos reais: 166 de 167 regras de `security.sql` passaram; a que falhou ("Cobertura") depende de dados curriculares que a cópia local não tem.
 - Telas com banco simulado: 30 fluxos no tamanho de celular e todas as telas em 360, 390, 768 e 1440 px. Botão da marca d'água testado com armazenamento simulado, incluindo falha e nova tentativa.
 - Não testado: login real, celular físico, e2e completo, aplicação da marca no armazenamento real.
 
-## 31/12/2026 — 0.20.0, auditoria (aguardando publicação)
+## 31/12/2026 — 0.20.0, auditoria
 - Prévias pretas: não reproduzidas. As 810 capas do armazenamento e as 5 demonstrativas foram medidas e estão claras; a página inicial publicada foi medida nos temas claro e escuro.
 - Nenhum professor cadastrado está sem ano: o painel vazio era da conta da equipe.
 - 813 x 633: 180 folhas são a mesma atividade em letra maiúscula, fora da lista padrão.
