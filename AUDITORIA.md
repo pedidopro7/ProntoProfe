@@ -111,3 +111,20 @@ Ao rodar o simulador de cobrança (`tests/integration/billing-mp.mjs`) contra o 
 - **Correção:** o script agora apaga só os eventos dos ids simulados que ele mesmo enviou. Causa de fundo: testes de integração rodam no banco de produção por falta de staging (ver ROADMAP → Teste de carga). Recuperação possível do histórico: painel do Mercado Pago → Webhooks → histórico de notificações.
 
 Teste de carga: **não** executado contra produção (proibido). Plano em `ROADMAP.md` → "Escala": projeto Supabase de staging + preview da Vercel + k6 com dados sintéticos.
+
+# Autoanálise — 31/12/2026
+Medido no banco e no site em produção. Itens B6–B10, A7, A9, P3, P5–P7 acima continuam abertos.
+| P | Achado | Situação |
+|---|---|---|
+| P0 | Sem backup restaurável (Supabase Free), com vendas anuais abertas. | 👤 plano Pro |
+| P0 | `/fundadoras` promete letra cursiva e de máquina e guia em todas as atividades; o acervo não tem as letras, e o 5º ano está sem guia (0 de 180) e com cinza em 90 de 180. | 👤 conteúdo até 01/02 |
+| P0 | 0 objetivos do Currículo cadastrados e 0 materiais vinculados; a página diz que as atividades são organizadas pelos objetivos. | 👤 fonte oficial/códigos |
+| P1 | Conta de teste com papel de administrador (e mais 4 contas e2e) em produção. | 👤 autorizar remoção |
+| P1 | Chaves compartilhadas no chat ainda sem registro de troca; proteção contra senha vazada desligada. | 👤 |
+| P1 | Cobrança real ligada, mas só houve 1 pagamento (Pix R$ 1); cartão nunca concluído. | 👤 ciclo real ou sandbox |
+| P1 | Termos, Privacidade e Assinatura exibem "Minuta"; a política de assinatura descreve renovação automática, diferente da oferta fundadora. | 👤 jurídico |
+| P1 | Contato público vazio em `/contato`. | 👤 confirmar número |
+| P2 | 180 atividades de fevereiro do 1º ano sem revisão registrada; 5 materiais demonstrativos publicados. | 👤 |
+| P2 | Armazenamento: 707 MB de 1 GB. | 👤 |
+| P2 | `next` 15.5.29 e `sharp` com avisos de segurança; há correção menor (15.5.31). | ⏳ |
+| P2 | Fundadora não conseguia excluir a conta (mensagem mandava usar botão inexistente). | ✅ 31/12 |

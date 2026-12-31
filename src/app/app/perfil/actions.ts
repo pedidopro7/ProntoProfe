@@ -55,7 +55,9 @@ export async function deleteAccount(_: unknown, fd: FormData) {
   if (!user) redirect("/entrar");
   if (!hasServiceRole()) return { error: "A exclusão automática ainda está sendo configurada. Envie um pedido pelo Atendimento e excluiremos sua conta." };
   const admin = createAdminClient();
-  const { data: subs } = await admin.from("subscriptions").select("provider_subscription_id,status").eq("user_id", user.id).in("status", ["active", "trialing", "past_due", "pending"]);
+  const { data: subs } = await admin.from("subscriptions").select("provider,status").eq("user_id", user.id).in("status", ["active", "trialing", "past_due", "pending"]);
+  // liberada pelo admin (fundadoras): não há botão de cancelar, o atendimento encerra a vaga e exclui
+  if (subs?.some((x) => x.provider === "manual")) return { error: "Sua vaga de fundadora está ativa. Peça a exclusão da conta pelo Atendimento e faremos o encerramento." };
   if (subs?.length) return { error: "Cancele sua assinatura antes de excluir a conta." };
   await admin.from("audit_logs").insert({ actor_id: null, action: "account.deleted", entity: "profile", entity_id: user.id });
   const { error } = await admin.auth.admin.deleteUser(user.id); // cascata remove perfil, planejamentos, relatórios etc.
