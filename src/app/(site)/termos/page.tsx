@@ -2,7 +2,7 @@ import { LegalPage } from "@/components/site/legal";
 export const metadata = { title: "Termos de uso" };
 export default function Page() {
   return (
-    <LegalPage title="Termos de Uso" version="2026-11-v1">
+    <LegalPage title="Termos de Uso" version="2027-01-v1">
       <h2>1. Sobre o ProntoProfe</h2>
       <p>O ProntoProfe é uma plataforma independente de apoio à rotina pedagógica de professores. Não é uma plataforma oficial nem conveniada à Prefeitura de São Paulo, à Secretaria Municipal de Educação ou a qualquer outra rede de ensino.</p>
       <h2>2. Conta e assinatura individual</h2>
@@ -10,6 +10,7 @@ export default function Page() {
       <h2>3. Licença de uso dos materiais</h2>
       <ul>
         <li>O assinante pode baixar, imprimir e reproduzir os materiais quantas vezes precisar para uso com seus próprios alunos e turmas.</li>
+        <li>Cada plano inclui uma quantidade de atividades diferentes por mês, informada na página de planos e na tela inicial. Baixar de novo uma atividade já escolhida, em qualquer versão, não conta.</li>
         <li>É proibido redistribuir os arquivos a outros profissionais, compartilhar a conta, revender, publicar os materiais em sites, redes sociais ou grupos, ou remover a identificação de licença.</li>
         <li>Os PDFs contêm identificação individual da licença e do download para fins de rastreabilidade.</li>
       </ul>

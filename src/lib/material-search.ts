@@ -2,10 +2,20 @@ import "server-only";
 import { MATERIAL_SELECT, type MaterialRow } from "@/components/material-card";
 import { gradeSubjects } from "@/lib/public-data";
 import { materialFilters, titleScore, yearInQuery } from "@/lib/search";
+import { matcher } from "@/lib/smart-search";
 import type { requireTeacher } from "@/lib/session";
 
 /** Busca de materiais usada na página Buscar e na busca do Início. A RLS decide o que cada professor vê. */
 export async function searchMaterials(ctx: Pick<Awaited<ReturnType<typeof requireTeacher>>, "supabase" | "grades">, q: string, limit: number) {
+  if (matcher) {
+    const found = await matcher.find({ text: q, gradeIds: ctx.grades.map((g) => g.id), limit }).catch(() => []); // fora do ar: segue a busca por palavras
+    if (found.length) {
+      const { data } = await ctx.supabase.from("materials").select(MATERIAL_SELECT).eq("status", "published").in("id", found.map((f) => f.materialId));
+      const rank = new Map(found.map((f, i) => [f.materialId, i]));
+      const rows = ((data ?? []) as unknown as MaterialRow[]).sort((a, b) => rank.get(a.id)! - rank.get(b.id)!);
+      if (rows.length) return { rows, count: rows.length };
+    }
+  }
   const subjects = (await Promise.all(ctx.grades.map((g) => gradeSubjects(g.id)))).flat();
   const filters = materialFilters(q, [...new Map(subjects.map((s) => [s.id, s])).values()]);
   const year = yearInQuery(q);

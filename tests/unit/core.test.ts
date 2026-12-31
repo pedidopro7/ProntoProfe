@@ -3,7 +3,7 @@ import { PDFDocument } from "pdf-lib";
 import { readFile } from "fs/promises";
 import { isValidCpf } from "@/lib/cpf";
 import { finalPrice, couponUsable } from "@/lib/pricing";
-import { abbreviateName, slugify, brl, firstName } from "@/lib/format";
+import { abbreviateName, slugify, brl } from "@/lib/format";
 import { personalizePdf, footerText } from "@/lib/watermark";
 import { subscriptionEffect, addCycle } from "@/lib/billing-events";
 import { composeReport, clinicalTermsFound } from "@/lib/report-composer";
@@ -45,7 +45,6 @@ describe("formatação", () => {
   });
   it("gera slugs sem acentos", () => expect(slugify("Leitura: A formiga e o vento!")).toBe("leitura-a-formiga-e-o-vento"));
   it("formata moeda em BRL", () => expect(brl(3990).replace(/\s/g, " ")).toBe("R$ 39,90"));
-  it("primeiro nome com fallback", () => { expect(firstName("Ana Paula")).toBe("Ana"); expect(firstName(null)).toBe("professor(a)"); });
 });
 
 describe("identificação dos PDFs", () => {

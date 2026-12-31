@@ -20,6 +20,7 @@
   --color-canvas: #f7f8fb;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-nunito), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-hand: var(--font-caveat), cursive;
   --radius-xl: 14px;
   --radius-2xl: 20px;
   --shadow-soft: 0 1px 2px rgb(11 45 91 / 0.04), 0 4px 16px rgb(11 45 91 / 0.06);
@@ -61,3 +62,14 @@ dialog.sheet::backdrop, dialog.zoom::backdrop { background: rgb(6 26 54 / .55); 
 
 /* campo de busca: o contorno de foco fica na caixa inteira, não também no texto */
 form[role="search"] label:focus-within > input:focus-visible { outline: none; box-shadow: none; }
+
+/* tela de início: a resposta é circulada à caneta, como numa folha de atividade */
+@property --traco { syntax: "<percentage>"; inherits: false; initial-value: 100%; }
+.pen { position: absolute; inset: -7px -9px; width: calc(100% + 18px); height: calc(100% + 14px); overflow: visible; pointer-events: none; }
+.pen path { fill: none; stroke: var(--color-orange); stroke-width: 3.5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+@media (prefers-reduced-motion: no-preference) {
+  .pen { margin: -6px; padding: 6px; box-sizing: content-box; -webkit-mask-image: conic-gradient(from -35deg, #000 var(--traco), transparent 0); mask-image: conic-gradient(from -35deg, #000 var(--traco), transparent 0); animation: traco .34s ease-out; }
+  @keyframes traco { from { --traco: 0%; } to { --traco: 100%; } }
+  .deal > li { animation: deal .32s cubic-bezier(.2, .8, .3, 1) both; animation-delay: calc(min(var(--i), 7) * 35ms); }
+  @keyframes deal { from { opacity: 0; transform: translateY(18px) rotate(1.2deg); } to { opacity: 1; transform: none; } }
+}

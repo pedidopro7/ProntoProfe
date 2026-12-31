@@ -1,4 +1,15 @@
 # Changelog
+## 0.21.0 — 2026-12-31 (atividades no centro)
+- **Início novo:** folha com nome, turma e data; "Qual atividade você precisa hoje?"; disciplina, tipo (cruzadinha, caça-palavras, bingo…) ou data comemorativa; depois tema ou "Ver todas". Responde na hora e o "voltar" do celular desfaz um passo.
+- **Limite mensal:** 10 atividades diferentes por professor, editável no painel, com exceção por professor. Repetir a mesma atividade, em qualquer versão, nunca conta de novo. Contador no Início e aviso na atividade. O limite aparece nos planos, nos Termos e nas dúvidas.
+- **Prévias com marca d'água** em imagem (não é camada da tela). Botão em Configurações aplica nas 810 já existentes e fecha as imagens limpas.
+- **Painel → Professores:** semana, mês, total, limite usado, disciplina preferida, último download, ranking por período, planilha; detalhe com 12 semanas, 12 meses, temas e versões.
+- **Datas comemorativas:** 15 datas com cálculo próprio (Páscoa, Carnaval, Dia das Mães…); aparecem no Início 25 dias antes, com o nome, se houver folha para o ano.
+- Temas em todas as atividades; filtros de tema e tipo no catálogo; tipo, tema e data nos formulários do painel.
+- Menu: Início, Atividades, Buscar e Biblioteca; Planejador, Calendário e Relatórios em "Outras ferramentas".
+- Encaixe para busca por pedido, desligado (`src/lib/smart-search.ts`, `docs/BUSCA-POR-PEDIDO.md`).
+- Migration 031 (**preparada, não aplicada**; aplicar antes de publicar o código).
+
 ## 0.20.0 — 2026-12-31 (auditoria: busca, prévias, painel e assinatura)
 - **Corrigido:** "frações" trazia "Senha forte, senha fraca". A busca agora separa -ção/-ções de palavras parecidas, entende "3º ano" como filtro de ano e trata o código (M-03-01) como uma palavra só. Título com a palavra vem antes.
 - **Corrigido:** conta da equipe, sem ano nem rede, via painel vazio, busca por disciplina sem resultado, perfil em branco e calendário sem Natal. Agora enxerga todos os anos e todas as datas.

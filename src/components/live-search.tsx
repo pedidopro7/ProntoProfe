@@ -80,9 +80,9 @@ export function QuickSearch() {
   const open = q.length >= 2;
   const busy = open && res?.q !== q;
   return (
-    <div className="mt-4 max-w-2xl">
+    <div className="mt-2.5 max-w-2xl">
       <form action="/app/busca" role="search" onSubmit={(e) => { e.preventDefault(); if (open) router.push(url(q)); }}>
-        <Box value={value} onChange={setValue} onClear={() => { setValue(""); input.current?.focus(); }} busy={busy} input={input} className="h-13 border-transparent bg-white focus-within:ring-4 focus-within:ring-orange/50" />
+        <Box value={value} onChange={setValue} onClear={() => { setValue(""); input.current?.focus(); }} busy={busy} input={input} className="h-13 border-navy-200 bg-white focus-within:border-navy focus-within:ring-4 focus-within:ring-navy-50" />
       </form>
       {open && res && (
         <div className={cn("mt-2 rounded-2xl bg-canvas p-2 text-ink transition-opacity", busy && "opacity-60")} aria-busy={busy}>
@@ -90,7 +90,7 @@ export function QuickSearch() {
             {res.error ? "Não foi possível buscar agora. Confira a internet." : res.count === 0 ? `Nenhuma atividade para “${res.q}”. Tente uma palavra só.` : `${res.count} ${res.count === 1 ? "atividade" : "atividades"}`}
           </p>
           {res.items.length > 0 && <ul className="space-y-2">{res.items.map((m) => <li key={m.id}><MaterialLine m={m} /></li>)}</ul>}
-          {!res.error && <Link href={url(q)} className="mt-1 flex min-h-11 items-center justify-center gap-2 text-sm font-bold text-navy hover:underline">{res.count > res.items.length ? `Ver todas as ${res.count}` : "Ver com planejamentos e relatórios"}<ArrowRight className="h-4 w-4" aria-hidden /></Link>}
+          {!res.error && <Link href={url(q)} className="mt-1 flex min-h-11 items-center justify-center gap-2 text-sm font-bold text-navy hover:underline">{res.count > res.items.length ? `Ver todas as ${res.count}` : "Abrir na busca"}<ArrowRight className="h-4 w-4" aria-hidden /></Link>}
         </div>
       )}
     </div>

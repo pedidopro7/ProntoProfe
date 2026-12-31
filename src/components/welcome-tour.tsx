@@ -1,13 +1,13 @@
 "use client";
 import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
-import { BookOpen, NotebookPen, FolderHeart, X } from "lucide-react";
+import { BookOpen, Printer, FolderHeart, X } from "lucide-react";
 import { markTourSeen } from "./welcome-tour-actions";
 
 const STEPS = [
-  { icon: BookOpen, title: "Seus materiais, prontos", text: "Em Atividades está tudo do seu ano, separado por disciplina. Toque em Baixar no próprio cartão e o PDF já sai pronto para imprimir." },
-  { icon: NotebookPen, title: "Planeje a semana em 1 clique", text: "No Planejador, escolha a semana: colocamos uma atividade em cada dia, prontas para baixar. Você só ajusta." },
-  { icon: FolderHeart, title: "Tudo guardado para você", text: "Toque no coração para guardar uma atividade. Ela fica na sua biblioteca, junto com as pastas e o que você já baixou." },
+  { icon: BookOpen, title: "Diga do que precisa hoje", text: "No Início, toque na disciplina ou no tipo de atividade. As folhas do seu ano aparecem na hora, separadas por tema." },
+  { icon: Printer, title: "Baixe e imprima", text: "O PDF sai pronto para imprimir. Depois de baixar uma atividade, todas as versões dela ficam liberadas: colorida, preto e branco, para colorir." },
+  { icon: FolderHeart, title: "Tudo guardado para você", text: "Toque no coração para guardar uma atividade. Ela fica na sua biblioteca, junto com o que você já baixou." },
 ];
 const KEY = "pp_tour_v1";
 

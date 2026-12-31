@@ -11,12 +11,14 @@ import { SaveToFolder } from "@/components/save-to-folder";
 import { MaterialGrid, MATERIAL_SELECT, type MaterialRow } from "@/components/material-card";
 import { SubjectIcon } from "@/components/subject-icon";
 import { parseInstructions } from "@/lib/instructions";
-import { KIND_LABEL, KIND_ROUTE, MONTHS, DIFFICULTY, ASSESSMENT_CATEGORIES, GAME_CATEGORIES, type MaterialKind } from "@/lib/constants";
+import { activityKey, downloadedKeys, getQuota } from "@/lib/quota";
+import { dateBR } from "@/lib/format";
+import { KIND_LABEL, KIND_ROUTE, MONTHS, DIFFICULTY, typeLabel, type MaterialKind } from "@/lib/constants";
 import { Download, FileCheck2, Printer, ArrowLeft, NotebookPen } from "lucide-react";
 
 /** Uma consulta por requisição, compartilhada entre o título da aba e a página (RLS aplicada). */
 const getMaterial = cache(async (id: string) => (await (await createClient()).from("materials")
-  .select("*, subject:subjects(name,color,icon), grade:grades(id,name), objectives:material_objectives(objective:learning_objectives(code,description,verified))")
+  .select("*, subject:subjects(name,color,icon), grade:grades(id,name), date:holidays(name), objectives:material_objectives(objective:learning_objectives(code,description,verified))")
   .eq("id", id).maybeSingle()).data);
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -27,15 +29,18 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const { id } = await params;
   const ctx = await requireTeacher();
   const { supabase, user } = ctx;
-  const [m, { data: fav }, { data: cols }] = await Promise.all([
+  const [m, { data: fav }, { data: cols }, quota, owned] = await Promise.all([
     getMaterial(id),
     supabase.from("favorites").select("material_id").eq("user_id", user.id).eq("material_id", id).maybeSingle(),
     supabase.from("collections").select("id,name").order("name"),
+    getQuota(supabase), downloadedKeys(supabase, user.id),
   ]);
   if (!m) notFound();
   const kind = m.kind as MaterialKind;
   const canDownload = m.is_free_sample || (ctx.hasAccess && ctx.grades.some((g) => g.id === m.grade.id)) || ctx.isStaff;
-  const category = [...ASSESSMENT_CATEGORIES, ...GAME_CATEGORIES].find(([v]) => v === m.category)?.[1];
+  const again = owned.has(activityKey(m));
+  const blocked = canDownload && !again && quota?.left === 0;
+  const category = typeLabel(m.category);
   const objectives = ((m.objectives ?? []) as { objective: { code: string | null; description: string; verified: boolean } }[]).map((o) => o.objective);
   const steps = m.instructions ? parseInstructions(m.instructions) : [];
   const isCaps = Boolean(m.code?.endsWith("-MAI"));
@@ -68,10 +73,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[15px] font-semibold" style={{ color }}><SubjectIcon name={m.subject?.icon} className="h-4 w-4" />{m.subject?.name} <span className="text-muted">· {m.grade?.name}</span></p>
             <h1 className="mt-1 text-2xl font-black leading-tight text-navy sm:text-3xl">{m.title}</h1>
             {m.description && <p className="mt-2 leading-relaxed text-ink">{m.description}</p>}
-            {(kind !== "activity" || category || m.is_free_sample || m.is_demo) && (
+            {(kind !== "activity" || category || m.date || m.is_free_sample || m.is_demo) && (
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {kind !== "activity" && <Badge>{KIND_LABEL[kind]}</Badge>}
                 {category && <Badge tone="gray">{category}</Badge>}
+                {m.date && <Badge tone="orange">{m.date.name}</Badge>}
                 {m.is_free_sample && <Badge tone="green">Amostra grátis</Badge>}
                 {m.is_demo && <Badge tone="orange">Material demonstrativo</Badge>}
               </div>
@@ -79,7 +85,13 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           </div>
 
           <div className="space-y-2">
-            {canDownload ? (
+            {blocked ? (
+              <div className="rounded-2xl bg-orange-soft p-4 text-[15px] leading-relaxed text-ink">
+                <p className="font-extrabold text-navy">Você já escolheu as {quota!.limit} atividades de {quota!.month}.</p>
+                <p className="mt-1">Em {dateBR(quota!.resets_on, { day: "2-digit", month: "2-digit" })} entram mais {quota!.limit}. O que você já baixou continua liberado, em todas as versões.</p>
+                <ButtonLink href="/app/biblioteca?aba=historico" variant="secondary" className="mt-3 w-full">Ver o que já baixei</ButtonLink>
+              </div>
+            ) : canDownload ? (
               <>
                 {versions.map(([role, label], i) => (
                   <div key={role} className={`flex items-stretch rounded-xl ${i === 0 ? "bg-orange text-navy-950" : "border border-line bg-white text-navy"}`}>
@@ -90,6 +102,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                   </div>
                 ))}
                 {m.has_answer_key && <DownloadLink href={`/api/download/${m.id}?arquivo=answer_key`} icon={<FileCheck2 className="h-5 w-5 shrink-0" aria-hidden />} className="flex h-13 w-full items-center gap-2.5 rounded-xl border border-line bg-white pl-4 font-bold text-navy hover:bg-navy-50">Guia do professor (respostas)</DownloadLink>}
+                {quota && quota.left !== null && <p className="px-1 text-sm leading-relaxed text-muted">{again ? "Você já baixou esta atividade: pode baixar de novo, em qualquer versão, sem contar no mês." : <>Conta como 1 das <b className="text-navy">{quota.left}</b> que faltam em {quota.month}. Depois, todas as versões dela ficam liberadas.</>}</p>}
               </>
             ) : (
               <>
@@ -102,7 +115,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
           <div className="grid grid-cols-2 gap-2">
             <FavoriteButton materialId={m.id} initial={!!fav} className="w-full px-3" />
-            <ButtonLink href={`/app/planejador/novo?material=${m.id}`} variant="secondary" className="px-3"><NotebookPen className="h-5 w-5" />Planejar aula</ButtonLink>
+            <ButtonLink href={`/app/planejador/novo?material=${m.id}`} variant="secondary" className="px-3"><NotebookPen className="h-5 w-5" />Pôr no plano</ButtonLink>
           </div>
           <Disclosure title="Guardar em uma pasta"><SaveToFolder materialId={m.id} folders={cols ?? []} /></Disclosure>
         </aside>

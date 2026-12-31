@@ -6,9 +6,6 @@ export function dateBR(d: string | Date | null | undefined, opts: Intl.DateTimeF
   const date = typeof d === "string" ? new Date(d.length === 10 ? d + "T12:00:00" : d) : d;
   return date.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", ...opts });
 }
-export function firstName(name?: string | null) {
-  return (name ?? "").trim().split(/\s+/)[0] || "professor(a)";
-}
 /** "Maria Aparecida Souza" -> "Maria A. S." */
 export function abbreviateName(name?: string | null) {
   const parts = (name ?? "").trim().split(/\s+/).filter(Boolean);
@@ -18,12 +15,6 @@ export function abbreviateName(name?: string | null) {
 export function slugify(s: string) {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
 }
-export function greeting(date = new Date()) {
-  const h = Number(date.toLocaleString("en-US", { hour: "numeric", hour12: false, timeZone: "America/Sao_Paulo" }));
-  if (h < 5 || h === 24) return "Boa noite";
-  return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
-}
-
 /** Data de hoje (AAAA-MM-DD) no fuso de São Paulo — o servidor roda em UTC. */
 export function todaySP(d: Date = new Date()) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);

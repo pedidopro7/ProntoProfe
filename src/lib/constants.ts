@@ -17,8 +17,16 @@ export const ASSESSMENT_CATEGORIES = [
   ["sondagem","Sondagem"],["recuperacao","Recuperação"],["reforco","Reforço escolar"],
 ] as const;
 
+/** Tipo da atividade (materials.category): é como a professora procura quando ainda não pensou na disciplina.
+ *  A ordem é a da tela de início; tipo sem nenhuma folha no ano não aparece. */
+export const ACTIVITY_TYPES = [
+  ["cruzadinha","Cruzadinha"],["caca-palavras","Caça-palavras"],["bingo","Bingo"],["recorte-cole","Recortar e colar"],["ligar","Ligar"],
+  ["quadrinhos","Quadrinhos"],["experimento","Experimento"],["ordenar","Colocar em ordem"],["memoria","Jogo da memória"],["quebra-cabeca","Quebra-cabeça"],
+] as const;
+export const typeLabel = (v?: string | null) => [...ACTIVITY_TYPES, ...ASSESSMENT_CATEGORIES, ...GAME_CATEGORIES].find(([k]) => k === v)?.[1];
+
 export const GAME_CATEGORIES = [
-  ["caca-palavras","Caça-palavras"],["cruzadinha","Cruzadinha"],["bingo","Bingo matemático"],["memoria","Jogo da memória"],
+  ["caca-palavras","Caça-palavras"],["cruzadinha","Cruzadinha"],["bingo","Bingo"],["memoria","Jogo da memória"],
   ["alfabetizacao","Alfabetização"],["quebra-cabeca","Quebra-cabeça"],["desafio","Desafio matemático"],
   ["raciocinio","Raciocínio lógico"],["dinamica","Dinâmica"],["tematica","Atividade temática"],
 ] as const;

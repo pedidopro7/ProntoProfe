@@ -2,6 +2,7 @@ import { requireTeacher } from "@/lib/session";
 import { createAdminClient, hasServiceRole } from "@/lib/supabase/admin";
 import { Alert, Badge, Card, Disclosure, PageHeader } from "@/components/ui";
 import { SubmitButton } from "@/components/ui/client";
+import { withLimit } from "@/lib/public-plans";
 import { CheckoutForm } from "@/components/checkout-form";
 import { CancelSubscription } from "@/components/cancel-subscription";
 import { payPixNow } from "./actions";
@@ -18,10 +19,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   const sp = await searchParams;
   const ctx = await requireTeacher();
   const { supabase, user, subscription: sub } = ctx;
-  const [{ data: plans }, { data: payments }, { data: charges }] = await Promise.all([
+  const [{ data: plans }, { data: payments }, { data: charges }, { data: limit }] = await Promise.all([
     supabase.from("plans").select("id,name,description,price_cents,interval,max_grades,features").eq("is_active", true).eq("is_public", true).order("sort_order"),
     supabase.from("payments").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(24),
     supabase.from("charges").select("*").eq("user_id", user.id).order("due_date", { ascending: false }).limit(12),
+    supabase.rpc("activities_per_month"),
   ]);
   const CHARGE: Record<string, [string, "orange" | "green" | "gray" | "red"]> = { creating: ["Gerando", "gray"], pending: ["Pendente", "orange"], paid: ["Paga", "green"], expired: ["Vencida", "red"], canceled: ["Cancelada", "gray"], failed: ["Falhou", "red"] };
   // ?plano=<slug>: plano oculto de teste interno (somente slugs listados em billing.test_plans)
@@ -54,7 +56,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
         <Card className="p-4 sm:p-6">
           <p className="text-sm text-muted">Seu plano hoje</p>
           <p className="text-xl font-extrabold text-navy">{ctx.isStaff ? "Conta da equipe" : "Conta gratuita"}</p>
-          <p className="mt-1 text-sm text-muted">{ctx.isStaff ? "Acesso liberado a todo o acervo, sem cobrança." : "Você vê o acervo e baixa as amostras grátis. Para baixar tudo, escolha um plano abaixo."}</p>
+          <p className="mt-1 text-sm text-muted">{ctx.isStaff ? "Acesso liberado a todo o acervo, sem cobrança." : "Você vê o acervo e baixa as amostras grátis. Para baixar as outras atividades, escolha um plano abaixo."}</p>
         </Card>
       )}
       {sub && (
@@ -91,7 +93,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
       {!live && !canceledWithAccess && (
         <Card className="p-4 sm:p-6">
           <h2 className="mb-4 text-lg font-extrabold text-navy">{sub ? "Assinar novamente" : "Escolha seu plano"}</h2>
-          <CheckoutForm plans={allPlans as never} gradesCount={ctx.allYears ? 1 : ctx.grades.length || 1} />
+          <CheckoutForm plans={withLimit(allPlans, limit) as never} gradesCount={ctx.allYears ? 1 : ctx.grades.length || 1} />
         </Card>
       )}
       {(charges ?? []).length > 0 && (

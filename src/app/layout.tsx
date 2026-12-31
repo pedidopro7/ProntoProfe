@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Nunito } from "next/font/google";
+import { Caveat, Inter, Nunito } from "next/font/google";
 import "./globals.css";
 import { SwRegister } from "@/components/sw-register";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const nunito = Nunito({ subsets: ["latin"], variable: "--font-nunito", weight: ["700", "800", "900"], display: "swap" });
+/** Letra de quem preenche a folha: só no cabeçalho da tela de início. */
+const caveat = Caveat({ subsets: ["latin"], variable: "--font-caveat", weight: "700", display: "swap", preload: false });
 
 const site = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
@@ -29,7 +31,7 @@ export const viewport: Viewport = { themeColor: "#0B2D5B", width: "device-width"
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={`${inter.variable} ${nunito.variable}`}>
+    <html lang="pt-BR" className={`${inter.variable} ${nunito.variable} ${caveat.variable}`}>
       <body className="min-h-dvh antialiased">
         {children}
         <SwRegister />

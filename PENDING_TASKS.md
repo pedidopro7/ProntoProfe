@@ -1,5 +1,13 @@
 # Pendências reais (05/12/2026)
 
+## Atividades no centro (0.21.0)
+- Autorização do responsável: aplicar 030 e 031 e publicar. O limite de 10 vale também para quem já assina e para as fundadoras.
+- Depois de publicar: clicar uma vez em Configurações → "Aplicar a marca". Até lá as prévias antigas continuam sem marca.
+- **Conteúdo que falta criar:** nenhuma cruzadinha; nenhuma folha de Páscoa, Natal, Dia das Mães, Dia dos Pais e outras datas. Os botões aparecem sozinhos quando as folhas forem publicadas com o tipo ou a data.
+- Temas organizados por título e assunto: conferir e ajustar no cadastro de cada atividade.
+- Página `/fundadoras` não menciona o limite: decidir se entra.
+- Busca por pedido: ligar quando houver serviço contratado (`docs/BUSCA-POR-PEDIDO.md`).
+
 ## Auditoria de 31/12/2026 — o que ficou para depois
 - Migration 030 (texto do plano) aplicar junto com a publicação da 0.20.0.
 - Ordenar por "mais baixadas": só 4 downloads registrados até agora; fazer quando houver uso real.

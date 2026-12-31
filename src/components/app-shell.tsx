@@ -12,13 +12,17 @@ import {
 import { InstallApp } from "@/components/install-app";
 
 type Item = { href: string; label: string; short?: string; icon: typeof Home; also?: string[] };
+/** As atividades são o centro do sistema; as outras ferramentas ficam à parte, sem disputar atenção. */
 const NAV: Item[] = [
   { href: "/app", label: "Início", icon: Home },
-  { href: "/app/atividades", label: "Atividades", icon: BookOpen, also: ["/app/avaliacoes", "/app/jogos", "/app/material", "/app/busca"] },
-  { href: "/app/planejador", label: "Planejador", icon: NotebookPen },
-  { href: "/app/relatorios", label: "Relatórios", icon: FileText },
-  { href: "/app/calendario", label: "Calendário", icon: CalendarDays },
+  { href: "/app/atividades", label: "Todas as atividades", short: "Atividades", icon: BookOpen, also: ["/app/avaliacoes", "/app/jogos", "/app/material"] },
+  { href: "/app/busca", label: "Buscar", icon: Search },
   { href: "/app/biblioteca", label: "Minha biblioteca", short: "Biblioteca", icon: FolderHeart },
+];
+const TOOLS: Item[] = [
+  { href: "/app/planejador", label: "Planejador", icon: NotebookPen },
+  { href: "/app/calendario", label: "Calendário", icon: CalendarDays },
+  { href: "/app/relatorios", label: "Relatórios", icon: FileText },
 ];
 const ACCOUNT: Item[] = [
   { href: "/app/notificacoes", label: "Notificações", icon: Bell },
@@ -26,9 +30,8 @@ const ACCOUNT: Item[] = [
   { href: "/app/perfil", label: "Meu perfil", icon: User },
   { href: "/app/suporte", label: "Ajuda", icon: LifeBuoy },
 ];
-/** Barra de baixo no celular: o que se usa todo dia. O resto fica em "Mais", a um toque. */
-const MOBILE = [NAV[0], NAV[1], NAV[2], NAV[5]];
-const MORE = [NAV[3], NAV[4], ...ACCOUNT];
+/** Celular: a barra de baixo leva às atividades. O resto fica em "Mais", a um toque. */
+const MORE = [...TOOLS, ...ACCOUNT];
 
 const isActive = (path: string, i: Item) => (i.href === "/app" ? path === "/app" : [i.href, ...(i.also ?? [])].some((h) => path.startsWith(h)));
 
@@ -39,11 +42,11 @@ export function AppShell({ children, name, grades, unread, isStaff }: {
   const more = useRef<HTMLDialogElement>(null);
   useEffect(() => { more.current?.close(); }, [path]);
 
-  const link = (i: Item) => (
+  const link = (i: Item, small = false) => (
     <Link key={i.href} href={i.href} aria-current={isActive(path, i) ? "page" : undefined}
-      className={cn("flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-semibold transition",
+      className={cn("flex items-center gap-3 rounded-xl px-3 transition", small ? "min-h-10 text-sm font-medium" : "min-h-11 text-[15px] font-semibold",
         isActive(path, i) ? "bg-orange-soft text-navy" : "text-muted hover:bg-canvas hover:text-navy")}>
-      <i.icon className={cn("h-5 w-5", isActive(path, i) ? "text-orange-700" : "")} aria-hidden />{i.label}
+      <i.icon className={cn(small ? "h-4 w-4" : "h-5 w-5", isActive(path, i) ? "text-orange-700" : "")} aria-hidden />{i.label}
       {i.href === "/app/notificacoes" && unread > 0 && <span className="ml-auto rounded-full bg-orange px-2 text-xs font-bold text-navy-950">{unread}</span>}
     </Link>
   );
@@ -58,11 +61,12 @@ export function AppShell({ children, name, grades, unread, isStaff }: {
         <div className="flex h-full flex-col">
           <div className="px-4 pb-5"><Logo href="/app" /></div>
           <div className="mx-3 mb-4"><LiveSearch variant="sidebar" /></div>
-          <nav className="space-y-0.5 px-2" aria-label="Principal">{NAV.map(link)}</nav>
+          <nav className="space-y-0.5 px-2" aria-label="Principal">{NAV.map((i) => link(i))}</nav>
+          <nav className="mt-6 px-2" aria-labelledby="ferramentas"><p id="ferramentas" className="mb-1 px-3 text-sm text-muted">Outras ferramentas</p>{TOOLS.map((i) => link(i, true))}</nav>
           <div className="mt-auto px-2 pt-6">
             <InstallApp />
             <p className="mb-1 mt-3 truncate px-3 text-sm font-bold text-navy">{name} <span className="font-normal text-muted">{grades && `· ${grades}`}</span></p>
-            <nav aria-label="Conta">{ACCOUNT.map(link)}
+            <nav aria-label="Conta">{ACCOUNT.map((i) => link(i, true))}
               {isStaff && <Link href="/admin" className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-semibold text-muted hover:bg-canvas hover:text-navy"><Shield className="h-5 w-5" />Painel administrativo</Link>}
             </nav>
             <form action="/auth/sair" method="post">
@@ -89,7 +93,7 @@ export function AppShell({ children, name, grades, unread, isStaff }: {
       </div>
 
       <nav className="no-print safe-bottom fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-white lg:hidden" aria-label="Atalhos">
-        {MOBILE.map((i) => {
+        {NAV.map((i) => {
           const on = isActive(path, i);
           return (
             <Link key={i.href} href={i.href} aria-current={on ? "page" : undefined} className={cn("relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold", on ? "text-orange-700" : "text-muted")}>

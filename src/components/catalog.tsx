@@ -5,7 +5,7 @@ import { buttonClass, EmptyState, PageHeader } from "@/components/ui";
 import { MaterialGrid, MATERIAL_SELECT, type MaterialRow } from "@/components/material-card";
 import { Pager } from "@/components/pager";
 import { CatalogFilters } from "@/components/catalog-filters";
-import { MONTHS, ASSESSMENT_CATEGORIES, GAME_CATEGORIES, type MaterialKind } from "@/lib/constants";
+import { MONTHS, ACTIVITY_TYPES, ASSESSMENT_CATEGORIES, GAME_CATEGORIES, type MaterialKind } from "@/lib/constants";
 import { gradeSubjects } from "@/lib/public-data";
 import { materialFilters, yearInQuery } from "@/lib/search";
 import { cn } from "@/lib/cn";
@@ -20,7 +20,7 @@ const chip = (on: boolean) => cn("inline-flex h-11 shrink-0 items-center gap-2 r
 
 export async function Catalog({ kind, basePath, sp }: {
   kind: MaterialKind; basePath: string;
-  sp: { ano?: string; disciplina?: string; mes?: string; q?: string; categoria?: string; ordem?: string; pagina?: string; letra?: string };
+  sp: { ano?: string; disciplina?: string; mes?: string; q?: string; categoria?: string; tema?: string; ordem?: string; pagina?: string; letra?: string };
 }) {
   const ctx = await requireTeacher();
   // "3º ano" digitado na busca troca de ano, quando é um dos anos da conta
@@ -38,6 +38,7 @@ export async function Catalog({ kind, basePath, sp }: {
   const mes = Number(sp.mes);
   if (Number.isInteger(mes) && mes >= 1 && mes <= 12) q = q.or(`reference_month.eq.${mes},reference_month.is.null`);
   if (sp.categoria) q = q.eq("category", sp.categoria);
+  if (subj && sp.tema) q = q.eq("theme", sp.tema);
   // a mesma folha existe em letra comum e em maiúscula: mostra uma de cada vez, para a lista não vir repetida
   q = caps ? q.like("code", "%-MAI") : q.or("code.is.null,code.not.like.*-MAI");
   for (const f of materialFilters(sp.q ?? "", subjects)) q = q.or(f);
@@ -45,7 +46,7 @@ export async function Catalog({ kind, basePath, sp }: {
   q = sp.ordem === "titulo" ? q.order("title") : q.order("published_at", { ascending: false }).order("code", { ascending: true, nullsFirst: false });
 
   // o que existe no ano: só oferecemos filtros que levam a algum material
-  let m = ctx.supabase.from("materials").select("kind,subject_id,reference_month,category,code").eq("status", "published");
+  let m = ctx.supabase.from("materials").select("kind,subject_id,reference_month,category,theme,code").eq("status", "published");
   if (grade) m = m.eq("grade_id", grade.id);
   const [{ data, count }, { data: meta }] = await Promise.all([q.range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1), m]);
   const rows = (data ?? []) as unknown as MaterialRow[];
@@ -53,7 +54,8 @@ export async function Catalog({ kind, basePath, sp }: {
   const tabs = TABS.filter(([k]) => k === kind || all.some((r) => r.kind === k));
   const chips = subjects.filter((s) => s.id === subj?.id || here.some((r) => r.subject_id === s.id));
   const months = MONTHS.map((l, i) => [String(i + 1), l] as const).filter(([v]) => v === sp.mes || here.some((r) => r.reference_month === Number(v)));
-  const cats = (kind === "assessment" ? ASSESSMENT_CATEGORIES : kind === "game" ? GAME_CATEGORIES : []).filter(([v]) => v === sp.categoria || here.some((r) => r.category === v));
+  const cats = (kind === "assessment" ? ASSESSMENT_CATEGORIES : kind === "game" ? GAME_CATEGORIES : ACTIVITY_TYPES).filter(([v]) => v === sp.categoria || here.some((r) => r.category === v));
+  const themes = subj ? [...new Set(here.flatMap((r) => (r.subject_id === subj.id && r.theme ? [r.theme as string] : [])))].sort((a, b) => a.localeCompare(b, "pt-BR")) : [];
   const capsCount = here.filter((r) => r.code?.endsWith("-MAI")).length;
   const hasCaps = caps || capsCount > 0;
   const [, title, , Icon] = TABS.find(([k]) => k === kind)!;
@@ -72,7 +74,7 @@ export async function Catalog({ kind, basePath, sp }: {
         actions={ctx.grades.length > 1 ? (
           <div className="inline-flex flex-wrap rounded-xl bg-white p-1 ring-1 ring-line" role="group" aria-label="Ano escolar">
             {ctx.grades.map((g) => (
-              <Link key={g.id} href={qs({ ano: g.id, disciplina: undefined, ...(typed ? { q: undefined } : {}) })} aria-current={g.id === grade?.id ? "true" : undefined}
+              <Link key={g.id} href={qs({ ano: g.id, disciplina: undefined, tema: undefined, ...(typed ? { q: undefined } : {}) })} aria-current={g.id === grade?.id ? "true" : undefined}
                 className={cn("inline-flex h-11 items-center rounded-lg px-4 text-sm font-bold", g.id === grade?.id ? "bg-navy text-white" : "text-navy")}>{g.name}</Link>
             ))}
           </div>
@@ -80,23 +82,24 @@ export async function Catalog({ kind, basePath, sp }: {
 
       {tabs.length > 1 && (
         <nav className="mb-4 flex gap-5 border-b border-line" aria-label="Tipo de material">
-          {tabs.map(([k, l, href]) => <Link key={k} href={url(href, { categoria: undefined, letra: undefined, mes: undefined })} aria-current={k === kind ? "page" : undefined}
+          {tabs.map(([k, l, href]) => <Link key={k} href={url(href, { categoria: undefined, tema: undefined, letra: undefined, mes: undefined })} aria-current={k === kind ? "page" : undefined}
             className={cn("-mb-px flex h-11 items-center border-b-[3px] text-[15px] font-bold", k === kind ? "border-orange text-navy" : "border-transparent text-muted hover:text-navy")}>{l}</Link>)}
         </nav>
       )}
 
       <CatalogFilters basePath={basePath} params={sp} selects={[
         ...(months.length ? [{ name: "mes", label: "Mês", all: "Qualquer mês", options: months }] : []),
-        ...(cats.length > 1 ? [{ name: "categoria", label: "Categoria", all: "Todas as categorias", options: cats }] : []),
+        ...(cats.length > 1 ? [{ name: "categoria", label: "Tipo", all: "Todos os tipos", options: cats }] : []),
+        ...(themes.length > 1 ? [{ name: "tema", label: "Tema", all: "Todos os temas", options: themes.map((t) => [t, t] as [string, string]) }] : []),
         ...(rows.length > 1 || sp.ordem ? [{ name: "ordem", label: "Ordem", all: "Mais novas", options: [["titulo", "De A a Z"]] as [string, string][] }] : []),
         ...(hasCaps ? [{ name: "letra", label: "Tipo de letra", all: "Letra comum", options: [["maiuscula", "LETRA MAIÚSCULA"]] as [string, string][] }] : []),
       ]} />
 
       {chips.length > 1 && (
         <nav className="no-scrollbar -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0" aria-label="Disciplina">
-          <Link href={qs({ disciplina: undefined })} aria-current={!subj ? "true" : undefined} className={chip(!subj)}>Todas</Link>
+          <Link href={qs({ disciplina: undefined, tema: undefined })} aria-current={!subj ? "true" : undefined} className={chip(!subj)}>Todas</Link>
           {chips.map((s) => (
-            <Link key={s.id} href={qs({ disciplina: subj?.id === s.id ? undefined : s.slug })} aria-current={subj?.id === s.id ? "true" : undefined} className={chip(subj?.id === s.id)}>
+            <Link key={s.id} href={qs({ disciplina: subj?.id === s.id ? undefined : s.slug, tema: undefined })} aria-current={subj?.id === s.id ? "true" : undefined} className={chip(subj?.id === s.id)}>
               <span className="h-2 w-2 rounded-full ring-1 ring-white/40" style={{ background: s.color }} aria-hidden />{s.name}
             </Link>
           ))}

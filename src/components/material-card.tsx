@@ -6,33 +6,39 @@ import { SubjectIcon } from "@/components/subject-icon";
 import { FavoriteButton } from "@/components/favorite-button";
 import { DownloadLink } from "@/components/download-link";
 import { KIND_LABEL, MONTHS, type MaterialKind } from "@/lib/constants";
+import { activityKey } from "@/lib/quota";
 import type { getContext } from "@/lib/session";
 import { cn } from "@/lib/cn";
 
 export type MaterialRow = {
-  id: string; kind: MaterialKind; title: string; description: string | null; reference_month: number | null; cover_url: string | null;
+  id: string; kind: MaterialKind; title: string; theme: string | null; description: string | null; reference_month: number | null; cover_url: string | null;
   page_count: number | null; estimated_minutes: number | null; code: string | null; is_free_sample: boolean; is_demo: boolean; published_at: string | null;
   subject: { name: string; color: string; icon?: string } | null; grade: { name: string } | null;
 };
 type Ctx = NonNullable<Awaited<ReturnType<typeof getContext>>>;
 
-export const MATERIAL_SELECT = "id,kind,title,description,reference_month,cover_url,page_count,estimated_minutes,code,is_free_sample,is_demo,published_at,subject:subjects(name,color,icon),grade:grades(name)";
+export const MATERIAL_SELECT = "id,kind,title,theme,description,reference_month,cover_url,page_count,estimated_minutes,code,is_free_sample,is_demo,published_at,subject:subjects(name,color,icon),grade:grades(name)";
 
 /** Só decide qual botão mostrar; quem autoriza o download é o banco (register_download). */
 const canDownload = (ctx: Ctx, m: MaterialRow) => m.is_free_sample || ctx.hasAccess || ctx.isStaff;
 
 /** Grade de materiais com baixar e favoritar direto no cartão (sem precisar abrir a página). */
 export async function MaterialGrid({ rows, ctx, className, itemClass, slot }: { rows: MaterialRow[]; ctx: Ctx; className?: string; itemClass?: (i: number) => string; slot?: (m: MaterialRow) => React.ReactNode }) {
-  const { data } = rows.length ? await ctx.supabase.from("favorites").select("material_id").eq("user_id", ctx.user.id).in("material_id", rows.map((r) => r.id)) : { data: [] };
+  const ids = rows.map((r) => r.id);
+  const [{ data }, { data: dl }] = rows.length ? await Promise.all([
+    ctx.supabase.from("favorites").select("material_id").eq("user_id", ctx.user.id).in("material_id", ids),
+    ctx.supabase.from("downloads").select("material:materials!inner(id,code)").eq("user_id", ctx.user.id).in("material.code", rows.flatMap((r) => (r.code ? [activityKey(r), `${activityKey(r)}-MAI`] : []))).limit(500),
+  ]) : [{ data: [] }, { data: [] }];
   const favs = new Set((data ?? []).map((f) => f.material_id));
+  const owned = new Set(((dl ?? []) as unknown as { material: { id: string; code: string } }[]).map((d) => activityKey(d.material)));
   return (
     <ul className={cn("grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4", className)}>
-      {rows.map((m, i) => <li key={m.id} className={cn("min-w-0", itemClass?.(i))}><MaterialCard m={m} fav={favs.has(m.id)} download={canDownload(ctx, m)} slot={slot?.(m)} /></li>)}
+      {rows.map((m, i) => <li key={m.id} className={cn("min-w-0", itemClass?.(i))}><MaterialCard m={m} fav={favs.has(m.id)} owned={owned.has(activityKey(m))} download={canDownload(ctx, m)} slot={slot?.(m)} /></li>)}
     </ul>
   );
 }
 
-function MaterialCard({ m, fav, download, slot }: { m: MaterialRow; fav: boolean; download: boolean; slot?: React.ReactNode }) {
+function MaterialCard({ m, fav, owned, download, slot }: { m: MaterialRow; fav: boolean; owned: boolean; download: boolean; slot?: React.ReactNode }) {
   const color = m.subject?.color ?? "#0B2D5B";
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white transition duration-200 hover:border-orange-100 hover:shadow-[0_18px_40px_-18px_rgb(11_45_91/.35)]">
@@ -40,7 +46,7 @@ function MaterialCard({ m, fav, download, slot }: { m: MaterialRow; fav: boolean
         <PaperPreview cover={m.cover_url} title="" color={color} className="w-full rounded-b-none" sizes="(max-width: 768px) 45vw, 260px" />
         <div className="absolute left-2 top-2 flex flex-wrap gap-1.5">
           {m.kind !== "activity" && <Badge className="shadow-sm">{KIND_LABEL[m.kind]}</Badge>}
-          {m.is_free_sample && <Badge tone="green" className="shadow-sm">Grátis</Badge>}
+          {owned ? <Badge tone="green" className="shadow-sm">Já baixada</Badge> : m.is_free_sample && <Badge tone="green" className="shadow-sm">Grátis</Badge>}
           {m.is_demo && <Badge tone="gray" className="shadow-sm">Demonstrativo</Badge>}
         </div>
       </div>
@@ -50,6 +56,7 @@ function MaterialCard({ m, fav, download, slot }: { m: MaterialRow; fav: boolean
           {/* o título cobre o cartão: tocar em qualquer lugar abre o material */}
           <Link href={`/app/material/${m.id}`} className="after:absolute after:inset-0 after:content-[''] group-hover:text-orange-700">{m.title}</Link>
         </h3>
+        {m.theme && <p className="mt-1 text-sm font-semibold leading-snug text-muted">{m.theme}</p>}
         {m.description && <p className="mt-1 hidden text-sm text-muted sm:line-clamp-2">{m.description}</p>}
         <p className="mt-1.5 text-xs leading-relaxed text-muted">{[m.grade?.name, m.reference_month && MONTHS[m.reference_month - 1], m.page_count && `${m.page_count} ${m.page_count === 1 ? "página" : "páginas"}`, m.estimated_minutes && `${m.estimated_minutes} min`].filter(Boolean).join(" · ")}{m.code && <span className="block">Código {m.code}</span>}</p>
         <div className="relative z-10 mt-auto flex gap-2 pt-3">

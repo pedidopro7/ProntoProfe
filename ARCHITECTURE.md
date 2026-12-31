@@ -22,5 +22,9 @@ Mercado Pago: preapproval (cartão recorrente) e Checkout Pro (Pix avulso por ve
 - **PWA**: manifest + service worker que cacheia apenas estáticos públicos; nunca PDFs, API ou páginas autenticadas; página offline.
 - **Custos**: Supabase Free/Pro, Vercel Hobby/Pro, Mercado Pago (taxa por transação), sem serviços pagos adicionais.
 
+- **Prévia x arquivo:** a imagem pública já nasce com a marca d'água (`preview-stamp.ts` no painel, `scripts/marca-previa.mjs` nas importações). O PDF limpo só sai por `/api/download`, com login, limite e licença.
+- **Início:** as folhas do ano vão de uma vez (até 270 registros leves) e a escolha acontece no navegador, guardada no endereço.
+- **Busca por pedido:** `matcher` em `smart-search.ts` é nulo; enquanto for, vale a busca por palavras.
+
 ## Pastas
 `src/app/(site)` público · `(auth)` login/cadastro · `app/` área do professor · `admin/` painel · `api/` rotas · `src/lib` regras compartilhadas · `src/components` design system · `supabase/migrations` · `tests/`.

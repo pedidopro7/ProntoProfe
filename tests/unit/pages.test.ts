@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { pageList } from "@/lib/pages";
-import { greeting } from "@/lib/format";
+import { getQuota, activityKey } from "@/lib/quota";
+import { typeLabel } from "@/lib/constants";
 
 describe("paginação numerada", () => {
   it("poucas páginas aparecem todas", () => expect(pageList(2, 4)).toEqual([1, 2, 3, 4]));
@@ -11,6 +12,19 @@ describe("paginação numerada", () => {
     }
   });
 });
-describe("saudação no horário de São Paulo", () => {
-  it.each([["2027-02-01T03:30:00Z", "Boa noite"], ["2027-02-01T06:00:00Z", "Boa noite"], ["2027-02-01T10:00:00Z", "Bom dia"], ["2027-02-01T15:00:00Z", "Boa tarde"], ["2027-02-01T21:00:00Z", "Boa noite"]])("%s → %s", (d, g) => expect(greeting(new Date(d))).toBe(g));
+describe("limite de atividades do mês", () => {
+  const db = (data: unknown, error: unknown = null) => ({ rpc: async () => ({ data, error }) }) as never;
+  it("mostra quanto falta e o mês certo, inclusive na virada do ano", async () => {
+    expect(await getQuota(db({ limit: 10, used: 3, resets_on: "2027-01-01" }))).toMatchObject({ left: 7, month: "dezembro" });
+    expect(await getQuota(db({ limit: 10, used: 12, resets_on: "2027-02-01" }))).toMatchObject({ left: 0, month: "janeiro" });
+  });
+  it("sem limite não tem saldo; falha na consulta não inventa número", async () => {
+    expect((await getQuota(db({ limit: null, used: 3, resets_on: "2027-02-01" })))?.left).toBeNull();
+    expect(await getQuota(db(null, { message: "x" }))).toBeNull();
+  });
+  it("letra comum e MAIÚSCULA são a mesma atividade", () => {
+    expect(activityKey({ code: "PP-M-01-02-B-01-V1-MAI", id: "a" })).toBe("PP-M-01-02-B-01-V1");
+    expect(activityKey({ code: null, id: "a" })).toBe("a");
+  });
+  it("os tipos da tela de início têm nome", () => expect([typeLabel("caca-palavras"), typeLabel("cruzadinha"), typeLabel("diagnostica"), typeLabel(null)]).toEqual(["Caça-palavras", "Cruzadinha", "Diagnóstica", undefined]));
 });

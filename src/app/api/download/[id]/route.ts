@@ -48,6 +48,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   });
   if (error) {
     if (error.message.includes("ASSINATURA_NECESSARIA")) return NextResponse.redirect(new URL("/app/assinatura?motivo=download", req.url), 303);
+    if (error.message.includes("LIMITE_MENSAL")) return NextResponse.redirect(new URL(`/app/material/${id}`, req.url), 303);
     const status = error.code === "42501" ? 403 : error.code === "P0003" ? 429 : 400;
     return new NextResponse(errorPage(error.message), { status, headers: { "Content-Type": "text/html; charset=utf-8" } });
   }

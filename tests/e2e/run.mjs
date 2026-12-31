@@ -223,7 +223,7 @@ await test("Tour de boas-vindas: concluído uma vez, não reaparece nem em outro
   const ctx = await browser.newContext({ baseURL: BASE, storageState: state, viewport: { width: 1280, height: 860 } });
   const page = await ctx.newPage();
   await page.goto("/app?bemvindo=1");
-  await page.getByText("Seus materiais, prontos").waitFor();
+  await page.getByText("Diga do que precisa hoje").waitFor();
   await page.click('button:has-text("Próximo")'); await page.click('button:has-text("Próximo")'); await page.click('button:has-text("Começar")');
   await page.waitForTimeout(1500); // grava na conta
   await ctx.close();
@@ -232,7 +232,7 @@ await test("Tour de boas-vindas: concluído uma vez, não reaparece nem em outro
   const p2 = await fresh.newPage();
   await p2.goto("/app");
   await p2.getByRole("link", { name: "4º ano" }).waitFor(); await p2.waitForTimeout(800);
-  assert(await p2.getByText("Seus materiais, prontos").count() === 0, "tour reapareceu em navegador novo");
+  assert(await p2.getByText("Diga do que precisa hoje").count() === 0, "tour reapareceu em navegador novo");
   await fresh.close();
 });
 
@@ -330,7 +330,7 @@ await test("Mobile: navegação inferior e sem scroll horizontal", async () => {
     assert(!overflow, "scroll horizontal em " + p);
   }
   await page.goto("/app");
-  await page.getByRole("navigation", { name: "Atalhos" }).waitFor();
+  await page.getByText("Qual atividade você precisa hoje?").waitFor();
   await page.waitForTimeout(600); await page.screenshot({ path: `${SHOTS}/dashboard-mobile.png` });
   await page.goto(m2Url); await page.waitForTimeout(600); await page.screenshot({ path: `${SHOTS}/material-mobile.png` });
   await ctx.close();
