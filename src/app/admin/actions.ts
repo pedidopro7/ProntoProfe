@@ -180,3 +180,40 @@ export async function saveAccess(fd: FormData) {
   revalidatePath("/admin/configuracoes");
   redirect("/admin/configuracoes?ok=acesso#acesso");
 }
+
+/** Quantas atividades diferentes cada professor baixa por mês, e com quantos dias de antecedência as datas aparecem. Vazio = sem limite. */
+export async function saveActivityRules(fd: FormData) {
+  const { supabase, uid } = await ctx();
+  const back = (q: string): never => redirect(`/admin/configuracoes?${q}`);
+  const int = (k: string, min: number, max: number, empty: null | undefined) => {
+    const v = s(fd, k), n = Number(v);
+    if (v === "" && empty === null) return null;
+    if (v === "" || !Number.isInteger(n) || n < min || n > max) back(`erro=${encodeURIComponent(`Use um número inteiro de ${min} a ${max}.`)}`);
+    return n;
+  };
+  const limit = int("activities_per_month", 0, 1000, null), days = int("days_before", 1, 120, undefined);
+  const { data } = await supabase.from("app_settings").select("value").eq("key", "downloads").single();
+  if (!data) back("erro=" + encodeURIComponent("Não foi possível ler as regras atuais."));
+  const now = new Date().toISOString();
+  const r = await Promise.all([
+    supabase.from("app_settings").update({ value: { ...(data!.value as object), activities_per_month: limit }, updated_at: now }).eq("key", "downloads"),
+    supabase.from("app_settings").update({ value: { days_before: days }, updated_at: now }).eq("key", "holidays"),
+  ]);
+  if (r.some((x) => x.error)) back("erro=" + encodeURIComponent("Não foi possível salvar."));
+  await audit(supabase, uid, "setting.updated", "app_settings", "downloads", { activities_per_month: limit, days_before: days });
+  revalidatePath("/admin/configuracoes");
+  back("ok=atividades#atividades");
+}
+
+/** Exceção de um professor: segue a regra geral, tem um número próprio ou fica sem limite. */
+export async function setTeacherLimit(fd: FormData) {
+  const { supabase, uid } = await ctx();
+  const id = s(fd, "id"), mode = s(fd, "mode"), n = Number(s(fd, "limit"));
+  if (mode === "own" && (!Number.isInteger(n) || n < 0 || n > 1000 || s(fd, "limit") === "")) redirect(`/admin/professores/${id}?erro=limite`);
+  const { error } = mode === "default"
+    ? await supabase.from("teacher_limits").delete().eq("user_id", id)
+    : await supabase.from("teacher_limits").upsert({ user_id: id, activities_per_month: mode === "own" ? n : null, updated_by: uid, updated_at: new Date().toISOString() });
+  if (error) redirect(`/admin/professores/${id}?erro=limite`);
+  await audit(supabase, uid, "teacher.limit", "profiles", id, { mode, limit: mode === "own" ? n : null });
+  revalidatePath(`/admin/professores/${id}`);
+}

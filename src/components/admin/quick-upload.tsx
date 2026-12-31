@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { createQuickMaterials, publishNow, registerFile } from "@/app/admin/materiais/actions";
 import { autoCover } from "@/components/admin/auto-cover";
 import { Alert, Button, Field, Input, Select, Textarea } from "@/components/ui";
-import { KIND_LABEL, MONTHS, ASSESSMENT_CATEGORIES, GAME_CATEGORIES, REVIEW_CRITERIA, ACTIVITY_FORMATS } from "@/lib/constants";
+import { KIND_LABEL, MONTHS, ACTIVITY_TYPES, ASSESSMENT_CATEGORIES, GAME_CATEGORIES, REVIEW_CRITERIA, ACTIVITY_FORMATS } from "@/lib/constants";
 import { cn } from "@/lib/cn";
 import { CheckCircle2, FileUp, Loader2, XCircle } from "lucide-react";
 
@@ -15,8 +15,8 @@ type Step = { label: string; state: "run" | "ok" | "err"; href?: string };
 
 const titleFromFile = (f: File) => f.name.replace(/\.pdf$/i, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
 
-export function QuickUpload({ networks, grades, subjects, gradeSubjects, canPublish }: {
-  networks: O[]; grades: Grade[]; subjects: O[]; gradeSubjects: { grade_id: string; subject_id: string }[]; canPublish: boolean;
+export function QuickUpload({ networks, grades, subjects, gradeSubjects, holidays, themes, canPublish }: {
+  networks: O[]; grades: Grade[]; subjects: O[]; gradeSubjects: { grade_id: string; subject_id: string }[]; holidays: { slug: string; name: string }[]; themes: string[]; canPublish: boolean;
 }) {
   const network = networks[0]?.id ?? "";
   const [kind, setKind] = useState<keyof typeof KIND_LABEL>("activity");
@@ -36,7 +36,7 @@ export function QuickUpload({ networks, grades, subjects, gradeSubjects, canPubl
     // só disciplinas oferecidas em todos os anos marcados
     return subjects.filter((s) => picked.every((g) => gradeSubjects.some((x) => x.grade_id === g && x.subject_id === s.id)));
   }, [picked, subjects, gradeSubjects]);
-  const cats = kind === "assessment" ? ASSESSMENT_CATEGORIES : kind === "game" ? GAME_CATEGORIES : [];
+  const cats = kind === "assessment" ? ASSESSMENT_CATEGORIES : kind === "game" ? GAME_CATEGORIES : ACTIVITY_TYPES;
   const push = (s: Step) => setSteps((l) => [...l.filter((x) => x.label !== s.label), s]);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -59,7 +59,7 @@ export function QuickUpload({ networks, grades, subjects, gradeSubjects, canPubl
     setBusy(true); setSteps([]);
     const r = await createQuickMaterials({
       kind, network_id: network, subject_id: subject, title: title || titleFromFile(main), grade_ids: picked,
-      reference_month: month, category: String(fd.get("category") ?? ""), description: String(fd.get("description") ?? ""),
+      reference_month: month, category: String(fd.get("category") ?? ""), holiday: String(fd.get("holiday") ?? ""), description: String(fd.get("description") ?? ""),
       theme: String(fd.get("theme") ?? ""), instructions: String(fd.get("instructions") ?? ""),
       difficulty: String(fd.get("difficulty") ?? ""), estimated_minutes: String(fd.get("estimated_minutes") ?? ""),
       school_year: "", page_count: "", is_free_sample: fd.get("is_free_sample") === "on",
@@ -146,7 +146,9 @@ export function QuickUpload({ networks, grades, subjects, gradeSubjects, canPubl
               <option value="">Escolha…</option>{subjectList.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>
             <Field label="Mês de referência"><Select value={month} onChange={(e) => setMonth(e.target.value)}>
               <option value="">Sem mês</option>{MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}</Select></Field>
-            {cats.length > 0 && <Field label="Categoria"><Select name="category"><option value="">—</option>{cats.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>}
+            <Field label={kind === "activity" ? "Tipo de atividade" : "Categoria"}><Select key={kind} name="category"><option value="">—</option>{cats.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
+            <Field label="Tema"><Input name="theme" list="temas" placeholder="Ex.: Contas e problemas" /><datalist id="temas">{themes.map((t) => <option key={t} value={t} />)}</datalist></Field>
+            <Field label="Data comemorativa"><Select name="holiday"><option value="">Nenhuma</option>{holidays.map((h) => <option key={h.slug} value={h.slug}>{h.name}</option>)}</Select></Field>
           </div>
         </div>
       </section>
@@ -159,7 +161,6 @@ export function QuickUpload({ networks, grades, subjects, gradeSubjects, canPubl
           <Field label="Versão preto e branco (PDF)"><input type="file" name="main_bw" accept="application/pdf" className="text-sm" /></Field>
           <Field label="Versão para colorir (PDF)"><input type="file" name="coloring" accept="application/pdf" className="text-sm" /></Field>
           <Field label="Descrição" className="sm:col-span-2"><Textarea name="description" /></Field>
-          <Field label="Tema"><Input name="theme" /></Field>
           <Field label="Nível"><Select name="difficulty"><option value="">—</option><option value="1">Fácil</option><option value="2">Médio</option><option value="3">Desafiador</option></Select></Field>
           <Field label="Tempo estimado (min)"><Input name="estimated_minutes" type="number" min={1} /></Field>
           <Field label="Instruções de aplicação" className="sm:col-span-2"><Textarea name="instructions" /></Field>

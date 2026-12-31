@@ -12,7 +12,7 @@ const schema = z.object({
   kind: z.enum(["activity", "assessment", "game"]),
   network_id: z.string().uuid(), grade_id: z.string().uuid(), subject_id: z.string().uuid(),
   title: z.string().trim().min(3).max(200),
-  description: z.string().trim().max(3000).optional(), theme: z.string().trim().max(200).optional(), category: z.string().trim().max(60).optional(),
+  description: z.string().trim().max(3000).optional(), theme: z.string().trim().max(200).optional(), category: z.string().trim().max(60).optional(), holiday: z.string().trim().max(40).optional(),
   instructions: z.string().trim().max(5000).optional(),
   reference_month: n(1, 12), school_year: n(2020, 2100), difficulty: n(1, 3), page_count: n(1, 500), estimated_minutes: n(1, 600),
 });
@@ -32,7 +32,7 @@ export async function saveMaterial(_: unknown, fd: FormData) {
   const { supabase, userId } = await staff();
   const id = String(fd.get("id") ?? "");
   const flags = { has_answer_key: fd.get("has_answer_key") === "on", has_bw_version: fd.get("has_bw_version") === "on", has_coloring_version: fd.get("has_coloring_version") === "on", is_free_sample: fd.get("is_free_sample") === "on", is_demo: fd.get("is_demo") === "on" };
-  const values = { ...parsed.data, ...flags, description: parsed.data.description || null, theme: parsed.data.theme || null, category: parsed.data.category || null, instructions: parsed.data.instructions || null, updated_by: userId };
+  const values = { ...parsed.data, ...flags, description: parsed.data.description || null, theme: parsed.data.theme || null, category: parsed.data.category || null, holiday: parsed.data.holiday || null, instructions: parsed.data.instructions || null, updated_by: userId };
   if (id) {
     const { error } = await supabase.from("materials").update(values).eq("id", id);
     if (error) return { error: error.message };
@@ -116,7 +116,7 @@ export async function unlinkObjective(fd: FormData) {
 
 export async function setCover(materialId: string, url: string | null, pages?: number) {
   const { supabase } = await staff();
-  const base = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/material-covers/`;
+  const base = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/material-previews/`;
   if (url && !url.startsWith(base)) return { error: "URL de capa inválida." };
   const patch: Record<string, unknown> = {};
   if (url) patch.cover_url = url;
@@ -141,7 +141,7 @@ export async function createQuickMaterials(input: z.input<typeof quickSchema>) {
   const { supabase, userId } = await staff();
   const { grade_ids, is_free_sample, ...d } = parsed.data;
   const rows = grade_ids.map((grade_id) => ({
-    ...d, grade_id, is_free_sample, description: d.description || null, theme: d.theme || null, category: d.category || null,
+    ...d, grade_id, is_free_sample, description: d.description || null, theme: d.theme || null, category: d.category || null, holiday: d.holiday || null,
     instructions: d.instructions || null, slug: `${slugify(d.title)}-${Math.random().toString(36).slice(2, 6)}`,
     status: "draft" as const, created_by: userId, updated_by: userId,
   }));
