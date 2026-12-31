@@ -6,6 +6,11 @@ export function dateBR(d: string | Date | null | undefined, opts: Intl.DateTimeF
   const date = typeof d === "string" ? new Date(d.length === 10 ? d + "T12:00:00" : d) : d;
   return date.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", ...opts });
 }
+/** Primeiro nome com inicial maiúscula; sem nome, "professor(a)". */
+export function firstName(name?: string | null) {
+  const n = (name ?? "").trim().split(/\s+/)[0];
+  return n ? n[0].toUpperCase() + n.slice(1) : "professor(a)";
+}
 /** "Maria Aparecida Souza" -> "Maria A. S." */
 export function abbreviateName(name?: string | null) {
   const parts = (name ?? "").trim().split(/\s+/).filter(Boolean);

@@ -1,4 +1,9 @@
 # Changelog
+## 0.21.1 — 2026-12-31 (topo do Início)
+- Topo em uma faixa curta: saudação com o primeiro nome, turma e folhinha com o dia. Quem tem mais de um ano circula o número (1º a 5º em uma linha só); o círculo responde na hora e a matéria já escolhida continua.
+- Disciplinas viram pastas com uma folha real da disciplina aparecendo.
+- Com 9 disciplinas, tablet e computador mostram duas fileiras de cinco.
+
 ## 0.21.0 — 2026-12-31 (atividades no centro)
 - **Início novo:** folha com nome, turma e data; "Qual atividade você precisa hoje?"; disciplina, tipo (cruzadinha, caça-palavras, bingo…) ou data comemorativa; depois tema ou "Ver todas". Responde na hora e o "voltar" do celular desfaz um passo.
 - **Limite mensal:** 10 atividades diferentes por professor, editável no painel, com exceção por professor. Repetir a mesma atividade, em qualquer versão, nunca conta de novo. Contador no Início e aviso na atividade. O limite aparece nos planos, nos Termos e nas dúvidas.

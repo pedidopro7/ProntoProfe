@@ -1,5 +1,8 @@
 # Status do projeto — homologação técnica (05/12/2026)
 
+## 31/12/2026 — 0.21.1, topo do Início
+- Testado com banco simulado: 30 fluxos de toque, mais troca de ano mantendo a matéria e o "voltar"; telas em 360, 390, 768, 1024 e 1440 px. Não testado: login real e celular físico.
+
 ## 31/12/2026 — 0.21.0, atividades no centro
 - Migrations 030 e 031 aplicadas em 31/12/2026 com autorização do responsável. Falta: Painel → Configurações → "Aplicar a marca" (uma vez, com a página aberta até terminar).
 - Migration 031 ensaiada em Postgres local com os 630 códigos reais: 166 de 167 regras de `security.sql` passaram; a que falhou ("Cobertura") depende de dados curriculares que a cópia local não tem.

@@ -6,6 +6,8 @@ import { Check, Download, Pencil, SquareStack } from "lucide-react";
 import { DownloadLink } from "@/components/download-link";
 import { PaperPreview } from "@/components/paper-preview";
 import { SubjectIcon } from "@/components/subject-icon";
+import { DayTile } from "@/components/home/day-tile";
+import { Pen } from "@/components/home/pen";
 import { TypeIcon } from "@/components/home/type-icon";
 import { cn } from "@/lib/cn";
 
@@ -21,13 +23,6 @@ type By = "materia" | "tipo" | "data";
 const FIRST = 12;
 const plural = (n: number) => `${n} ${n === 1 ? "atividade" : "atividades"}`;
 const until = (d: number) => (d === 0 ? "É hoje" : d === 1 ? "É amanhã" : `Faltam ${d} dias`);
-
-/** Traço de caneta em volta da resposta escolhida. */
-const Pen = () => (
-  <svg className="pen" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-    <path d="M22 9 C 46 -3, 88 2, 97 34 C 105 68, 74 99, 42 97 C 14 95, -4 72, 3 42 C 9 17, 40 4, 70 8" />
-  </svg>
-);
 
 /** "Qual atividade você precisa hoje?": tudo do ano já está na tela, então cada escolha responde na hora. */
 export function Finder({ sheets, subjects, types, holidays, canDownload, limitReached, header, footer, search }: {
@@ -84,6 +79,7 @@ export function Finder({ sheets, subjects, types, holidays, canDownload, limitRe
     if (pool.length) return pool.slice(0, 3);
     return subjects.slice(0, 3).flatMap((s) => sheets.find((m) => m.subject === s.slug && m.cover) ?? []);
   }, [peek, sheets, subjects]);
+  const five = (subjects.length + 1) % 5 === 0; // 9 disciplinas + "Ver tudo" fecham duas fileiras de cinco
   const peekOn = (k: By, v: string) => ({ onMouseEnter: () => setPeek(`${k}:${v}`), onFocus: () => setPeek(`${k}:${v}`) });
 
   return (
@@ -92,35 +88,27 @@ export function Finder({ sheets, subjects, types, holidays, canDownload, limitRe
         {header}
 
         {!chosen ? (
-          <div className="mt-5 grid gap-x-10 sm:mt-7 lg:grid-cols-[1fr_290px]">
+          <div className="mt-5 grid gap-x-10 sm:mt-7 xl:grid-cols-[1fr_290px]">
             <div className="min-w-0">
               <h1 className="text-[1.7rem] font-black leading-[1.15] text-navy sm:text-4xl">Qual atividade você precisa hoje?</h1>
 
               {holidays.map((h) => (
                 <button key={h.slug} type="button" onClick={() => choose("data", h.slug)} {...peekOn("data", h.slug)}
                   className="relative mt-5 flex w-full items-center gap-3.5 rounded-2xl bg-orange-soft p-3 text-left transition hover:bg-orange-100">
-                  <span className="w-13 shrink-0 overflow-hidden rounded-lg bg-white text-center shadow-sm ring-1 ring-orange-100" aria-hidden>
-                    <span className="block bg-orange py-0.5 text-xs font-bold leading-tight text-navy-950">{["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number(h.date.slice(5, 7)) - 1]}</span>
-                    <span className="block py-0.5 font-display text-xl font-black leading-tight text-navy">{Number(h.date.slice(8, 10))}</span>
-                  </span>
+                  <DayTile date={h.date} />
                   <span className="min-w-0"><span className="block font-display text-lg font-extrabold leading-tight text-navy">{h.name}</span><span className="text-sm text-ink">{until(h.days)}. {plural(sheets.filter(match("data", h.slug)).length)} para a data.</span></span>
                   {is("data", h.slug) && <Pen />}
                 </button>
               ))}
 
-              <ul className="mt-5 grid grid-cols-3 gap-2 sm:gap-3 md:grid-cols-4" aria-label="Disciplinas">
+              <ul className={cn("mt-6 grid grid-cols-3 gap-x-2.5 gap-y-4 sm:gap-x-4", five ? "md:grid-cols-5" : "md:grid-cols-4")} aria-label="Disciplinas">
                 {subjects.map((s) => (
                   <li key={s.slug}>
-                    <button type="button" onClick={() => choose("materia", s.slug)} {...peekOn("materia", s.slug)}
-                      className="relative flex h-full min-h-24 w-full flex-col items-center justify-center gap-2 rounded-2xl px-1.5 py-3 text-center transition hover:brightness-95 active:scale-[.97]" style={{ background: `color-mix(in srgb, ${s.color} 11%, white)` }}>
-                      <span style={{ color: s.color }}><SubjectIcon name={s.icon} className="h-7 w-7" /></span>
-                      <span className="text-[13px] font-bold leading-tight text-navy sm:text-sm">{s.name}</span>
-                      {is("materia", s.slug) && <Pen />}
-                    </button>
+                    <Folder s={s} cover={sheets.find((m) => m.subject === s.slug && m.cover)?.cover ?? null} picked={is("materia", s.slug)} onClick={() => choose("materia", s.slug)} {...peekOn("materia", s.slug)} />
                   </li>
                 ))}
-                <li className={["max-md:col-span-3", "max-md:col-span-2", ""][subjects.length % 3]}>
-                  <Link href="/app/atividades" className="flex h-full min-h-24 flex-col items-center justify-center gap-2 rounded-2xl border-[1.5px] border-navy-200 px-1.5 py-3 text-center text-[13px] font-bold leading-tight text-navy transition hover:bg-navy-50 sm:text-sm"><SquareStack className="h-7 w-7" aria-hidden />Ver tudo</Link>
+                <li className={cn("flex items-end", ["max-md:col-span-3", "max-md:col-span-2", ""][subjects.length % 3], !five && ["md:col-span-4", "md:col-span-3", "md:col-span-2", ""][subjects.length % 4])}>
+                  <Link href="/app/atividades" className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl border-[1.5px] md:h-[62%] border-navy-200 px-2 py-3 text-center text-sm font-bold leading-tight text-navy transition hover:bg-navy-50"><SquareStack className="h-5 w-5 shrink-0" aria-hidden />Ver tudo</Link>
                 </li>
               </ul>
 
@@ -144,7 +132,7 @@ export function Finder({ sheets, subjects, types, holidays, canDownload, limitRe
               {search}
             </div>
 
-            <div className="relative hidden min-h-96 lg:block" aria-hidden>
+            <div className="relative hidden min-h-96 xl:block" aria-hidden>
               {fan.map((m, i) => (
                 <div key={m.id} className="absolute left-1/2 top-10 w-56 origin-bottom transition-transform duration-300" style={{ transform: `translateX(-50%) translate(${(i - 1) * 24}px, ${i * 56}px) rotate(${(i - 1) * 5}deg)`, zIndex: i }}>
                   <PaperPreview cover={m.cover} title="" color={subjectOf.get(m.subject)?.color} sizes="208px" />
@@ -193,6 +181,25 @@ export function Finder({ sheets, subjects, types, holidays, canDownload, limitRe
         </section>
       )}
     </>
+  );
+}
+
+/** Pasta da disciplina com uma folha de verdade aparecendo: a folha sobe quando a professora aponta ou toca. */
+function Folder({ s, cover, picked, ...button }: { s: SubjectOption; cover: string | null; picked: boolean } & React.ComponentProps<"button">) {
+  const tint = (n: number) => `color-mix(in srgb, ${s.color} ${n}%, white)`;
+  return (
+    <button type="button" {...button} className="group relative block h-34 w-full text-center active:scale-[.98] sm:h-36">
+      <span className="absolute inset-x-0 bottom-0 top-5 rounded-xl" style={{ background: tint(34) }} aria-hidden />
+      <span className="absolute left-0 top-2.5 h-6 w-[44%] rounded-t-lg" style={{ background: tint(34) }} aria-hidden />
+      <span className={cn("absolute inset-x-[15%] bottom-3 top-0 overflow-hidden transition-transform duration-200 sm:inset-x-[20%]", picked ? "-translate-y-2.5" : "group-hover:-translate-y-2.5")} aria-hidden>
+        <PaperPreview cover={cover} title="" color={s.color} sizes="110px" className="rounded-[4px]" />
+      </span>
+      <span className="absolute inset-x-0 bottom-0 flex h-[64%] flex-col items-center justify-center gap-1 rounded-xl px-1 sm:h-[62%] sm:gap-1.5 shadow-[0_-3px_8px_-3px_rgb(11_45_91/.22)]" style={{ background: tint(15) }}>
+        <span style={{ color: s.color }}><SubjectIcon name={s.icon} className="h-6 w-6" /></span>
+        <span className={cn("font-bold leading-tight text-navy sm:text-sm", s.name.length > 20 ? "text-xs" : "text-[13px]")}>{s.name}</span>
+      </span>
+      {picked && <Pen />}
+    </button>
   );
 }
 

@@ -3,14 +3,15 @@ import { requireTeacher, pickGrade } from "@/lib/session";
 import { Alert, ButtonLink, Card } from "@/components/ui";
 import { MaterialLine, MATERIAL_SELECT, type MaterialRow } from "@/components/material-card";
 import { Finder, type HolidayOption, type Sheet } from "@/components/home/finder";
+import { DayTile } from "@/components/home/day-tile";
+import { GradeSwitch } from "@/components/home/grade-switch";
 import { QuickSearch } from "@/components/live-search";
 import { QuotaMeter } from "@/components/quota-meter";
 import { WelcomeTour } from "@/components/welcome-tour";
-import { dateBR, todaySP } from "@/lib/format";
+import { dateBR, firstName, todaySP } from "@/lib/format";
 import { ACTIVITY_TYPES } from "@/lib/constants";
 import { gradeSubjects } from "@/lib/public-data";
 import { activityKey, downloadedKeys, getQuota } from "@/lib/quota";
-import { cn } from "@/lib/cn";
 
 export const metadata = { title: "Início" };
 
@@ -54,18 +55,16 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
   const types = ACTIVITY_TYPES.filter(([k]) => has("type", k)).map(([slug, name]) => ({ slug, name }));
   const holidays: HolidayOption[] = ((dates ?? []) as { slug: string; name: string; on_date: string; days_left: number }[]).filter((h) => has("holiday", h.slug)).map((h) => ({ slug: h.slug, name: h.name, date: h.on_date, days: h.days_left }));
 
-  /** Cabeçalho de folha de atividade, já preenchido com os dados de quem entrou. */
+  const today = todaySP();
+  /** Topo da folha: quem é, que turma e que dia, em uma linha só (duas no celular quando há mais de um ano). */
   const header = (
-    <dl className="flex flex-wrap items-end gap-x-3 gap-y-2 border-b-2 border-orange pb-3 text-sm text-muted sm:gap-x-6">
-      <div className="flex min-w-0 flex-[1_1_14rem] items-end gap-2"><dt className="pb-0.5">Nome:</dt><dd className="min-w-0 flex-1 truncate border-b border-navy-200 px-1 font-hand text-2xl leading-tight text-navy-600">{profile.full_name ?? ""}</dd></div>
-      <div className="flex items-end gap-2"><dt className="pb-0.5">Turma:</dt>
-        <dd className="flex flex-wrap gap-1 border-b border-navy-200 px-1 font-hand text-2xl leading-tight text-navy-600">
-          {ctx.grades.length > 1
-            ? ctx.grades.map((g) => <Link key={g.id} href={`/app?ano=${g.id}`} aria-current={g.id === grade?.id ? "true" : undefined} className={cn("-my-2 inline-flex min-h-11 items-center rounded-lg px-2", g.id === grade?.id ? "bg-orange-100 text-navy" : "text-muted hover:text-navy")}>{g.name}</Link>)
-            : <span className="px-1">{grade?.name ?? "a definir"}</span>}
-        </dd></div>
-      <div className="flex items-end gap-2"><dt className="pb-0.5">Data:</dt><dd className="border-b border-navy-200 px-1 font-hand text-2xl leading-tight text-navy-600">{dateBR(todaySP())}</dd></div>
-    </dl>
+    <header className="flex items-center justify-between gap-x-6 border-b-2 border-orange pb-3.5">
+      <div className="min-w-0 sm:flex sm:flex-wrap sm:items-center sm:gap-x-8">
+        <p className="truncate pr-2 font-hand text-[2.15rem] leading-none text-navy-600 sm:text-[2.5rem]">Oi, {firstName(profile.full_name)}!</p>
+        <div className={ctx.grades.length > 1 ? "-ml-2 mt-1.5 sm:ml-0 sm:mt-0" : "mt-1.5 sm:mt-1"}><GradeSwitch grades={ctx.grades} current={grade?.id} /></div>
+      </div>
+      <p className="self-start sm:self-auto"><span className="sr-only">Hoje é {dateBR(today, { weekday: "long", day: "numeric", month: "long" })}</span><DayTile date={today} tone="navy" /></p>
+    </header>
   );
 
   return (
