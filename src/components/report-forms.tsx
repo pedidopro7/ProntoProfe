@@ -1,11 +1,12 @@
 "use client";
-import { useActionState, useRef, useState } from "react";
-import { Alert, Button, Field, Input, Select, Textarea } from "@/components/ui";
+import { useRef, useState } from "react";
+import { Alert, Button, ButtonLink, Disclosure, Field, Input, Select, Textarea } from "@/components/ui";
+import { useKeepForm } from "@/components/ui/client";
 import { createReport, saveReportBody, updateReportInputs, createClassBatch } from "@/app/app/relatorios/actions";
 import { REPORT_TYPES } from "@/lib/constants";
 import { phrasesFor, type PhraseField } from "@/lib/report-phrases";
 import { cn } from "@/lib/cn";
-import { MessageSquarePlus, Check, ArrowRight } from "lucide-react";
+import { MessageSquarePlus, Check, ArrowRight, Printer } from "lucide-react";
 
 const FIELDS: [string, string, string][] = [
   ["context", "Contexto (opcional)", "Como foi o período, projetos trabalhados..."],
@@ -17,6 +18,9 @@ const FIELDS: [string, string, string][] = [
   ["nextSteps", "Encaminhamentos e próximos passos", ""],
   ["familyNotes", "Orientações à família (opcional)", ""],
 ];
+
+/** O essencial de um relatório; os demais campos ficam recolhidos e continuam indo para o documento. */
+const MAIN = ["advances", "difficulties", "participation", "nextSteps"];
 
 /** Campo de observação com banco de frases: um toque adiciona a frase; o texto continua 100% editável. */
 function ObservationField({ name, label, placeholder, initial }: { name: string; label: string; placeholder: string; initial?: string }) {
@@ -30,13 +34,13 @@ function ObservationField({ name, label, placeholder, initial }: { name: string;
         <label htmlFor={`f-${name}`} className="text-sm font-semibold text-navy">{label}</label>
         {groups.length > 0 && (
           <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
-            className={cn("inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold transition", open ? "bg-navy text-white" : "bg-orange-soft text-orange-700 hover:bg-orange-100")}>
-            <MessageSquarePlus className="h-3.5 w-3.5" />{open ? "Fechar frases" : "Sugestões de frases"}
+            className={cn("inline-flex shrink-0 items-center gap-1.5 min-h-11 rounded-xl px-3 text-sm font-bold transition lg:min-h-9", open ? "bg-navy text-white" : "bg-orange-soft text-orange-700 hover:bg-orange-100")}>
+            <MessageSquarePlus className="h-3.5 w-3.5" />{open ? "Fechar frases" : "Frases prontas"}
           </button>
         )}
       </div>
       {open && (
-        <div className="max-h-64 space-y-3 overflow-y-auto rounded-xl border border-orange-100 bg-orange-soft/40 p-3 fade-in">
+        <div className="max-h-80 space-y-3 overflow-y-auto rounded-xl border border-orange-100 bg-orange-soft/40 p-3 fade-in">
           <p className="text-xs text-muted">Toque nas frases que correspondem ao que você observou. Depois ajuste o texto como quiser.</p>
           {groups.map((g) => (
             <div key={g.axis}>
@@ -46,7 +50,7 @@ function ObservationField({ name, label, placeholder, initial }: { name: string;
                   const used = value.includes(p);
                   return (
                     <button key={p} type="button" disabled={used} onClick={() => add(p)}
-                      className={cn("rounded-full border px-3 py-1 text-left text-sm transition", used ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-line bg-white text-ink hover:border-orange hover:text-navy")}>
+                      className={cn("min-h-11 rounded-2xl border px-3 py-2 text-left text-sm transition", used ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-line bg-white text-ink hover:border-orange hover:text-navy")}>
                       {used && <Check className="mr-1 inline h-3.5 w-3.5" />}{p}
                     </button>
                   );
@@ -62,15 +66,24 @@ function ObservationField({ name, label, placeholder, initial }: { name: string;
 }
 
 function ObservationFields({ initial = {} }: { initial?: Record<string, string | undefined> }) {
-  return <div className="space-y-5">{FIELDS.map(([n, l, p]) => <ObservationField key={n} name={n} label={l} placeholder={p} initial={initial[n]} />)}</div>;
+  const show = (main: boolean) => FIELDS.filter(([n]) => MAIN.includes(n) === main).map(([n, l, p]) => <ObservationField key={n} name={n} label={l} placeholder={p} initial={initial[n]} />);
+  const filled = FIELDS.filter(([n]) => !MAIN.includes(n) && initial[n]).length;
+  return (
+    <div className="space-y-5">
+      {show(true)}
+      <Disclosure title="Mais campos (opcional)" hint={filled ? `Contexto, convivência, intervenções, família · ${filled} já ${filled === 1 ? "preenchido" : "preenchidos"}` : "Contexto, convivência, intervenções, orientações à família"}>
+        <div className="space-y-5">{show(false)}</div>
+      </Disclosure>
+    </div>
+  );
 }
 
 const PRIVACY = <Alert tone="info">Proteja a privacidade das crianças: identifique o(a) estudante apenas por <b>iniciais ou um código</b>. O ProntoProfe organiza somente o que você escrever — nada é inventado.</Alert>;
 
 export function NewReportForm({ model }: { model?: { report_type: string; period: string; context: string } }) {
-  const [state, action, pending] = useActionState(createReport, undefined);
+  const { state, pending, form } = useKeepForm(createReport);
   return (
-    <form action={action} className="space-y-5">
+    <form {...form} className="space-y-5">
       {PRIVACY}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Tipo de documento" className="sm:col-span-2"><Select name="report_type" defaultValue={model?.report_type} required>{REPORT_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
@@ -80,7 +93,7 @@ export function NewReportForm({ model }: { model?: { report_type: string; period
       </div>
       <ObservationFields initial={{ context: model?.context }} />
       {state?.error && <Alert tone="error">{state.error}</Alert>}
-      <Button disabled={pending}>{pending ? "Organizando..." : "Organizar documento"}</Button>
+      <Button size="lg" className="w-full sm:w-auto" disabled={pending}>{pending ? "Organizando..." : "Organizar documento"}</Button>
     </form>
   );
 }
@@ -89,10 +102,10 @@ export function NewReportForm({ model }: { model?: { report_type: string; period
 export function ObservationsEditor({ id, inputs, nextId, position }: {
   id: string; inputs: Record<string, string | undefined>; nextId?: string | null; position?: { n: number; total: number } | null;
 }) {
-  const [state, action, pending] = useActionState(updateReportInputs, undefined);
+  const { state, pending, form } = useKeepForm(updateReportInputs);
   const goNext = useRef<HTMLInputElement>(null);
   return (
-    <form action={action} className="space-y-5">
+    <form {...form} className="space-y-5">
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="go_next" ref={goNext} defaultValue="" />
       <div className="grid gap-4 sm:grid-cols-3">
@@ -102,19 +115,19 @@ export function ObservationsEditor({ id, inputs, nextId, position }: {
       </div>
       <ObservationFields key={id} initial={inputs} />
       {state?.error && <Alert tone="error">{state.error}</Alert>}
-      <div className="sticky bottom-20 z-10 flex flex-wrap gap-2 rounded-2xl border border-line bg-white/95 p-3 shadow-[var(--shadow-soft)] backdrop-blur lg:bottom-4">
+      <div className="sticky bottom-20 z-10 flex flex-wrap gap-2 rounded-2xl border border-line bg-white/95 p-3 shadow-[var(--shadow-soft)] backdrop-blur lg:bottom-4 [&>button]:flex-1 sm:[&>button]:flex-none">
         <Button variant={nextId ? "secondary" : "primary"} disabled={pending} onClick={() => { if (goNext.current) goNext.current.value = ""; }}>{pending ? "Salvando..." : "Salvar e ver documento"}</Button>
         {nextId && <Button disabled={pending} onClick={() => { if (goNext.current) goNext.current.value = nextId; }}>Salvar e ir para o próximo <ArrowRight className="h-4 w-4" /></Button>}
-        {position && <span className="ml-auto self-center text-sm font-semibold text-muted">Estudante {position.n} de {position.total}</span>}
+        {position && <span className="w-full text-center text-sm font-semibold text-muted sm:ml-auto sm:w-auto sm:self-center">Estudante {position.n} de {position.total}</span>}
       </div>
     </form>
   );
 }
 
 export function ClassBatchForm({ model }: { model?: { report_type: string; period: string; context: string } }) {
-  const [state, action, pending] = useActionState(createClassBatch, undefined);
+  const { state, pending, form } = useKeepForm(createClassBatch);
   return (
-    <form action={action} className="space-y-5">
+    <form {...form} className="space-y-5">
       {PRIVACY}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Tipo de documento"><Select name="report_type" defaultValue={model?.report_type ?? "bimestral"}>{REPORT_TYPES.filter(([k]) => k !== "coletivo").map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
@@ -126,25 +139,26 @@ export function ClassBatchForm({ model }: { model?: { report_type: string; perio
         </Field>
       </div>
       {state?.error && <Alert tone="error">{state.error}</Alert>}
-      <Button disabled={pending}>{pending ? "Preparando..." : "Começar pelo primeiro estudante"}</Button>
+      <Button size="lg" className="w-full sm:w-auto" disabled={pending}>{pending ? "Preparando..." : "Começar pelo primeiro estudante"}</Button>
     </form>
   );
 }
 
 export function ReportEditor({ id, title, body, reviewed }: { id: string; title: string; body: string; reviewed: boolean }) {
-  const [state, action, pending] = useActionState(saveReportBody, undefined);
+  const { state, pending, form } = useKeepForm(saveReportBody);
   return (
-    <form action={action} className="space-y-4">
+    <form {...form} className="space-y-4">
       <input type="hidden" name="id" value={id} />
       <Field label="Título"><Input name="title" defaultValue={title} /></Field>
       <Field label="Documento" hint="Edite livremente. Toda alteração exige nova revisão antes de exportar."><Textarea name="body" defaultValue={body} className="min-h-96 font-[inherit]" /></Field>
       <label className="flex items-start gap-3 rounded-xl bg-orange-soft p-4 text-sm">
-        <input type="checkbox" name="reviewed" defaultChecked={reviewed} className="mt-0.5 h-5 w-5 accent-[#FF7A00]" />
+        <input type="checkbox" name="reviewed" defaultChecked={reviewed} className="mt-0.5 h-5 w-5 shrink-0 accent-[#FF7A00]" />
         <span><b className="text-navy">Revisei este documento.</b> Confirmo que as informações refletem minhas observações e não contêm diagnósticos clínicos ou dados desnecessários sobre a criança.</span>
       </label>
       {state?.error && <Alert tone="error">{state.error}</Alert>}
       {state?.ok && <Alert tone="success">{state.ok}</Alert>}
-      <Button disabled={pending}>{pending ? "Salvando..." : "Salvar"}</Button>
+      {state?.ok && state.reviewed && <ButtonLink href={`/app/relatorios/${id}/imprimir`} className="w-full sm:w-auto"><Printer className="h-4 w-4" />Imprimir / PDF</ButtonLink>}
+      <Button size="lg" className="w-full sm:w-auto" disabled={pending}>{pending ? "Salvando..." : "Salvar"}</Button>
     </form>
   );
 }

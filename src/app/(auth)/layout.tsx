@@ -14,8 +14,8 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         </div>
         <p className="relative text-xs text-white/50">Empresa independente — não é plataforma oficial da Prefeitura de São Paulo.</p>
       </aside>
-      <main className="flex flex-col items-center justify-center bg-white px-5 py-10">
-        <div className="mb-8 md:hidden"><Logo /></div>
+      <main className="flex flex-col items-center bg-white px-5 py-8 md:justify-center">
+        <div className="mb-8 self-start md:hidden"><Logo /></div>
         <div className="w-full max-w-sm fade-in">{children}</div>
       </main>
     </div>

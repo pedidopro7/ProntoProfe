@@ -112,9 +112,7 @@ await test("Primeiro login leva ao onboarding; escolhe 2º ano", async () => {
   pa = await login(A.email, A.password);
   assert(pa.page.url().includes("/onboarding"), "não foi ao onboarding: " + pa.page.url());
   const p = pa.page;
-  await p.click('button:has-text("Continuar")');                    // nome
-  await p.click('button:has-text("Continuar")');                    // rede
-  await p.click('button:has-text("2º ano")'); await p.click('button:has-text("Continuar")');
+  await p.click('button:has-text("2º ano")');                       // tudo em uma tela
   await p.locator('label:has-text("Aceito os") input').check();
   await Promise.all([p.waitForURL(/\/app\?bemvindo=1/), p.click('button:has-text("Começar a usar")')]);
   return "onboarding concluído";
@@ -201,7 +199,7 @@ await test("Planejamento: criar, editar, persistir e excluir", async () => {
   const url = p.url().split("?")[0];
   await p.fill('input[name="title"]', "Homolog plano editado"); await p.click('button:has-text("Salvar planejamento")'); await p.waitForURL(/salvo=1/);
   await p.reload(); assert((await p.inputValue('input[name="title"]')) === "Homolog plano editado", "edição não persistiu");
-  await p.click('button:has-text("Excluir")'); await p.waitForURL(/\/app\/planejador$/);
+  await p.click('button:has-text("Excluir")'); await p.click('button:has-text("Sim, excluir")'); await p.waitForURL(/\/app\/planejador$/);
   assert((await p.goto(url)).status() === 404, "não excluiu");
   return "criado, editado, recarregado, excluído (404 depois)";
 });
@@ -228,7 +226,7 @@ await test("Favorito e pasta", async () => {
   const p = pa.page;
   await p.goto("/app/biblioteca?aba=pastas"); await p.fill('input[name="name"]', "Homolog pasta"); await p.click('button:has-text("Criar")');
   await p.goto(`/app/material/${m2.id}`); await p.getByRole("button", { name: "Favoritar" }).click(); await p.getByRole("button", { name: "Favorito" }).waitFor();
-  await p.getByRole("button", { name: "Salvar" }).click(); await p.waitForTimeout(800);
+  await p.getByText("Guardar em uma pasta").click(); await p.getByRole("button", { name: "Guardar na pasta" }).click(); await p.getByText("Guardado na pasta.").waitFor();
   await p.goto("/app/biblioteca?aba=favoritos"); await p.getByText(m2.title).first().waitFor();
   return "favorito e pasta criados";
 });
@@ -294,12 +292,11 @@ await test("Conta B do zero: acúmulo com 2º e 4º ano", async () => {
   B = await signupAndConfirm(`Professor Beta Homologação ${RUN}`);
   const pb = await login(B.email, B.password);
   const p = pb.page;
-  await p.click('button:has-text("Continuar")'); await p.click('button:has-text("Continuar")');
   await p.locator('label:has-text("Tenho acúmulo de cargo") input').check();
   await p.click('button:has-text("2º ano")'); await p.click('button:has-text("4º ano")'); await p.click('button:has-text("5º ano")'); // 3º clique substitui (máx. 2)
   const pressed = await p.locator('button[aria-pressed="true"]').allTextContents();
   assert(pressed.length === 2, "UI permitiu 3 anos: " + pressed);
-  await p.click('button:has-text("Continuar")'); await p.locator('label:has-text("Aceito os") input').check();
+  await p.locator('label:has-text("Aceito os") input').check();
   await Promise.all([p.waitForURL(/\/app\?bemvindo=1/), p.click('button:has-text("Começar a usar")')]);
   B.id = await uidOf(B.email); B.pb = pb;
   const { data } = await db.from("teacher_grades").select("grade_id").eq("user_id", B.id).eq("active", true);

@@ -39,13 +39,23 @@ export async function deleteCollection(fd: FormData) {
   revalidatePath("/app/biblioteca");
 }
 
-export async function addToCollection(fd: FormData) {
-  const { supabase } = await uid();
+/** Guarda o material em uma pasta existente ou cria a pasta na hora. */
+export async function saveToFolder(_: unknown, fd: FormData): Promise<{ ok?: string; error?: string }> {
+  const { supabase, userId } = await uid();
   const materialId = String(fd.get("material_id"));
-  const { error } = await supabase.from("collection_items").upsert({ collection_id: String(fd.get("collection_id")), material_id: materialId });
-  if (error) throw new Error("Não foi possível adicionar.");
+  let folder = String(fd.get("collection_id") ?? "");
+  const name = String(fd.get("new_name") ?? "").trim().slice(0, 80);
+  if (!/^[0-9a-f-]{36}$/.test(folder)) {
+    if (!name) return { error: "Dê um nome à pasta." };
+    const { data, error } = await supabase.from("collections").insert({ user_id: userId, name }).select("id").single();
+    if (error) return { error: "Não foi possível criar a pasta. Tente de novo." };
+    folder = data.id;
+  }
+  const { error } = await supabase.from("collection_items").upsert({ collection_id: folder, material_id: materialId });
+  if (error) return { error: "Não foi possível guardar. Tente de novo." };
   revalidatePath(`/app/material/${materialId}`);
   revalidatePath("/app/biblioteca");
+  return { ok: "Guardado na pasta." };
 }
 
 export async function removeFromCollection(fd: FormData) {

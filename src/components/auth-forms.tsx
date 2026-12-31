@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useActionState } from "react";
 import { Alert, Button, Field, Input } from "@/components/ui";
+import { PasswordInput, useKeepForm } from "@/components/ui/client";
 import { signIn, signUp, requestReset, updatePassword, signInWithGoogle, type FormState } from "@/app/(auth)/actions";
 
 function GoogleButton() {
@@ -26,15 +26,15 @@ function Msg({ s }: { s: FormState }) {
 }
 
 export function LoginForm({ next, showGoogle }: { next?: string; showGoogle: boolean }) {
-  const [state, action, pending] = useActionState(signIn, undefined);
+  const { state, pending, form } = useKeepForm(signIn);
   return (
     <>
       {showGoogle && <><GoogleButton /><Divider /></>}
-      <form action={action} className="space-y-4">
+      <form {...form} className="space-y-4">
         <input type="hidden" name="next" value={next ?? "/app"} />
-        <Field label="E-mail"><Input name="email" type="email" autoComplete="email" required /></Field>
-        <Field label="Senha"><Input name="password" type="password" autoComplete="current-password" required /></Field>
-        <div className="text-right text-sm"><Link href="/recuperar-senha" className="font-semibold text-navy hover:text-orange">Esqueci minha senha</Link></div>
+        <Field label="E-mail"><Input name="email" type="email" inputMode="email" autoCapitalize="none" autoComplete="email" required /></Field>
+        <Field label="Senha"><PasswordInput name="password" autoComplete="current-password" required /></Field>
+        <div className="-my-2 text-right text-sm"><Link href="/recuperar-senha" className="inline-flex h-11 items-center font-semibold text-navy hover:text-orange-700">Esqueci minha senha</Link></div>
         <Msg s={state} />
         <Button className="w-full" disabled={pending}>{pending ? "Entrando..." : "Entrar"}</Button>
       </form>
@@ -43,16 +43,16 @@ export function LoginForm({ next, showGoogle }: { next?: string; showGoogle: boo
 }
 
 export function SignUpForm({ showGoogle }: { showGoogle: boolean }) {
-  const [state, action, pending] = useActionState(signUp, undefined);
+  const { state, pending, form } = useKeepForm(signUp);
   if (state?.ok) return <Alert tone="success">{state.ok}</Alert>;
   return (
     <>
       {showGoogle && <><GoogleButton /><Divider /></>}
-      <form action={action} className="space-y-4">
+      <form {...form} className="space-y-4">
         <Field label="Seu nome"><Input name="name" autoComplete="name" required /></Field>
-        <Field label="E-mail"><Input name="email" type="email" autoComplete="email" required /></Field>
-        <Field label="Senha" hint="Mínimo de 8 caracteres, com letras e números."><Input name="password" type="password" autoComplete="new-password" required minLength={8} /></Field>
-        <label className="flex gap-3 text-sm text-muted">
+        <Field label="E-mail"><Input name="email" type="email" inputMode="email" autoCapitalize="none" autoComplete="email" required /></Field>
+        <Field label="Senha" hint="Mínimo de 8 caracteres, com letras e números."><PasswordInput name="password" autoComplete="new-password" required minLength={8} /></Field>
+        <label className="flex min-h-11 gap-3 text-sm text-muted">
           <input type="checkbox" name="accept" required className="mt-0.5 h-5 w-5 accent-[#FF7A00]" />
           <span>Li e aceito os <Link href="/termos" target="_blank" className="font-semibold text-navy underline">Termos de Uso</Link> e a <Link href="/privacidade" target="_blank" className="font-semibold text-navy underline">Política de Privacidade</Link>.</span>
         </label>
@@ -64,25 +64,25 @@ export function SignUpForm({ showGoogle }: { showGoogle: boolean }) {
 }
 
 export function ResetRequestForm() {
-  const [state, action, pending] = useActionState(requestReset, undefined);
+  const { state, pending, form } = useKeepForm(requestReset);
   return (
-    <form action={action} className="space-y-4">
-      <Field label="E-mail da sua conta"><Input name="email" type="email" required /></Field>
+    <form {...form} className="space-y-4">
+      <Field label="E-mail da sua conta"><Input name="email" type="email" inputMode="email" autoCapitalize="none" autoComplete="email" required /></Field>
       <Msg s={state} />
-      <Button className="w-full" disabled={pending}>Enviar link</Button>
+      <Button className="w-full" disabled={pending}>{pending ? "Enviando..." : "Enviar link"}</Button>
     </form>
   );
 }
 
 export function NewPasswordForm() {
-  const [state, action, pending] = useActionState(updatePassword, undefined);
+  const { state, pending, form } = useKeepForm(updatePassword);
   return (
-    <form action={action} className="space-y-4">
-      <Field label="Nova senha"><Input name="password" type="password" autoComplete="new-password" required minLength={8} /></Field>
-      <Field label="Confirme a nova senha"><Input name="confirm" type="password" autoComplete="new-password" required /></Field>
+    <form {...form} className="space-y-4">
+      <Field label="Nova senha"><PasswordInput name="password" autoComplete="new-password" required minLength={8} /></Field>
+      <Field label="Confirme a nova senha"><PasswordInput name="confirm" autoComplete="new-password" required /></Field>
       <Msg s={state} />
       {state?.ok ? <Link href="/app" className="block text-center font-semibold text-navy">Ir para o ProntoProfe →</Link>
-        : <Button className="w-full" disabled={pending}>Salvar senha</Button>}
+        : <Button className="w-full" disabled={pending}>{pending ? "Salvando..." : "Salvar senha"}</Button>}
     </form>
   );
 }

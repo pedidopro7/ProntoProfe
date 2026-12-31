@@ -7,16 +7,16 @@ export function SiteHeader() {
     <header className="sticky top-0 z-30 border-b border-line/70 bg-white/90 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
         <Logo />
-        <nav className="hidden items-center gap-7 text-sm font-semibold text-navy md:flex">
-          <Link href="/#como-funciona" className="hover:text-orange">Como funciona</Link>
-          <Link href="/#materiais" className="hover:text-orange">Materiais</Link>
-          <Link href="/amostras" className="hover:text-orange">Amostras grátis</Link>
-          <Link href="/#planos" className="hover:text-orange">Planos</Link>
-          <Link href="/#duvidas" className="hover:text-orange">Dúvidas</Link>
+        <nav className="hidden items-center gap-7 text-sm font-semibold text-navy lg:flex">
+          <Link href="/#como-funciona" className="inline-flex min-h-11 items-center whitespace-nowrap hover:text-orange-700">Como funciona</Link>
+          <Link href="/#materiais" className="inline-flex min-h-11 items-center whitespace-nowrap hover:text-orange-700">Materiais</Link>
+          <Link href="/amostras" className="inline-flex min-h-11 items-center whitespace-nowrap hover:text-orange-700">Amostras grátis</Link>
+          <Link href="/#planos" className="inline-flex min-h-11 items-center whitespace-nowrap hover:text-orange-700">Planos</Link>
+          <Link href="/#duvidas" className="inline-flex min-h-11 items-center whitespace-nowrap hover:text-orange-700">Dúvidas</Link>
         </nav>
         <div className="flex items-center gap-2">
           <ButtonLink href="/entrar" variant="ghost" size="sm">Entrar</ButtonLink>
-          <ButtonLink href="/cadastrar" size="sm">Criar conta</ButtonLink>
+          <ButtonLink href="/cadastrar" size="sm" className="whitespace-nowrap">Criar conta</ButtonLink>
         </div>
       </div>
     </header>
@@ -34,20 +34,20 @@ export function SiteFooter() {
         </div>
         <div>
           <p className="text-sm font-bold text-navy">Produto</p>
-          <ul className="mt-3 space-y-2 text-sm text-muted">
-            <li><Link href="/#materiais" className="hover:text-navy">Materiais</Link></li>
-            <li><Link href="/amostras" className="hover:text-navy">Amostras grátis</Link></li>
-            <li><Link href="/#planos" className="hover:text-navy">Planos</Link></li>
-            <li><Link href="/entrar" className="hover:text-navy">Entrar</Link></li>
+          <ul className="mt-2 text-sm text-muted">
+            <li><Link href="/#materiais" className="inline-flex min-h-11 items-center hover:text-navy lg:min-h-8">Materiais</Link></li>
+            <li><Link href="/amostras" className="inline-flex min-h-11 items-center hover:text-navy lg:min-h-8">Amostras grátis</Link></li>
+            <li><Link href="/#planos" className="inline-flex min-h-11 items-center hover:text-navy lg:min-h-8">Planos</Link></li>
+            <li><Link href="/entrar" className="inline-flex min-h-11 items-center hover:text-navy lg:min-h-8">Entrar</Link></li>
           </ul>
         </div>
         <div>
           <p className="text-sm font-bold text-navy">Institucional</p>
-          <ul className="mt-3 space-y-2 text-sm text-muted">
-            <li><Link href="/termos" className="hover:text-navy">Termos de uso</Link></li>
-            <li><Link href="/privacidade" className="hover:text-navy">Política de privacidade</Link></li>
-            <li><Link href="/politica-de-assinatura" className="hover:text-navy">Assinatura e cancelamento</Link></li>
-            <li><Link href="/contato" className="hover:text-navy">Atendimento</Link></li>
+          <ul className="mt-2 text-sm text-muted">
+            <li><Link href="/termos" className="inline-flex min-h-11 items-center hover:text-navy lg:min-h-8">Termos de uso</Link></li>
+            <li><Link href="/privacidade" className="inline-flex min-h-11 items-center hover:text-navy lg:min-h-8">Política de privacidade</Link></li>
+            <li><Link href="/politica-de-assinatura" className="inline-flex min-h-11 items-center hover:text-navy lg:min-h-8">Assinatura e cancelamento</Link></li>
+            <li><Link href="/contato" className="inline-flex min-h-11 items-center hover:text-navy lg:min-h-8">Atendimento</Link></li>
           </ul>
         </div>
       </div>

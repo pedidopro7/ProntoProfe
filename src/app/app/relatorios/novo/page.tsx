@@ -19,7 +19,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   const href = (p: Record<string, string | undefined>) => `/app/relatorios/novo?${new URLSearchParams(Object.entries({ modelo: sp.modelo, modo: sp.modo, ...p }).filter(([, v]) => v) as [string, string][])}`;
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <PageHeader icon={<FileText />} title="Novo relatório" subtitle="Escolha um modelo, toque nas frases que combinam com o que você observou e ajuste. Você revisa tudo antes de imprimir." />
+      <PageHeader icon={<FileText />} title="Novo relatório" subtitle="Toque nas frases que combinam com o que você observou. O documento sai organizado para você revisar." />
       <FreeLimitNotice g={access["reports.create"]} noun="relatórios" />
 
       <div className="grid grid-cols-2 gap-3">
@@ -32,15 +32,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
       </div>
 
       <section>
-        <p className="mb-2 text-sm font-bold text-navy">Modelo (opcional)</p>
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+        <p className="mb-2 text-sm font-bold text-navy">Começar de um modelo (opcional)</p>
+        <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0">
           {REPORT_MODELS.map((m) => (
-            <Link key={m.id} href={href({ modelo: model?.id === m.id ? undefined : m.id })} className={cn("shrink-0 rounded-full px-4 py-2 text-sm font-semibold ring-1 transition", model?.id === m.id ? "bg-navy text-white ring-navy" : "bg-white text-navy ring-line hover:ring-orange-100")}>{m.name}</Link>
+            <Link key={m.id} href={href({ modelo: model?.id === m.id ? undefined : m.id })} className={cn("inline-flex h-11 shrink-0 items-center rounded-full px-4 text-sm font-semibold ring-1 transition", model?.id === m.id ? "bg-navy text-white ring-navy" : "bg-white text-navy ring-line hover:ring-orange-100")}>{m.name}</Link>
           ))}
         </div>
       </section>
 
-      <Card className="p-5 sm:p-7">
+      <Card className="p-4 sm:p-7">
         {turma
           ? (access["reports.class_batch"].allowed ? <ClassBatchForm key={model?.id} model={model} /> : <LockedFeature title="Relatórios da turma em lote" text="Com a assinatura, você prepara os relatórios da turma inteira em sequência. Na conta gratuita, crie um por vez." />)
           : <NewReportForm key={model?.id} model={model} />}

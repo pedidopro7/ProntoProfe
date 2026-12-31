@@ -1,6 +1,7 @@
 import { requireTeacher } from "@/lib/session";
 import { createAdminClient, hasServiceRole } from "@/lib/supabase/admin";
-import { Alert, Badge, Button, Card, PageHeader } from "@/components/ui";
+import { Alert, Badge, Card, PageHeader } from "@/components/ui";
+import { SubmitButton } from "@/components/ui/client";
 import { CheckoutForm } from "@/components/checkout-form";
 import { CancelSubscription } from "@/components/cancel-subscription";
 import { payPixNow } from "./actions";
@@ -49,12 +50,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
       {sp.erro && <Alert tone="error">Não foi possível abrir a cobrança agora. Tente novamente em instantes.</Alert>}
 
       {sub && (
-        <Card className="p-6">
+        <Card className="p-4 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div><p className="text-sm text-muted">Plano</p><p className="text-xl font-extrabold text-navy">{sub.plan?.name}</p></div>
             <Badge tone={ctx.hasAccess ? "green" : sub.status === "past_due" ? "red" : "orange"}>{notStarted ? "Vaga garantida" : SUB_STATUS[sub.status as keyof typeof SUB_STATUS]}</Badge>
           </div>
-          <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-4">
+          <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
             <div><dt className="text-muted">Valor</dt><dd className="font-semibold text-navy">{brl(sub.price_cents)}{sub.plan?.interval === "yearly" ? "/ano" : "/mês"}</dd></div>
             <div><dt className="text-muted">Forma</dt><dd className="flex items-center gap-1 font-semibold text-navy">{manual ? "Paga" : pix ? <><QrCode className="h-4 w-4" />Pix</> : <><CreditCard className="h-4 w-4" />Cartão</>}</dd></div>
             <div><dt className="text-muted">{sub.status === "canceled" || manual ? "Acesso até" : pix ? "Próximo vencimento" : "Próxima renovação"}</dt><dd className="font-semibold text-navy">{dateBR(sub.current_period_end)}</dd></div>
@@ -68,7 +69,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
                 <p className="font-bold text-navy">{openCharge ? `Cobrança Pix — vencimento ${dateBR(openCharge.due_date)}` : "Pagamento por Pix"}</p>
                 <p className="text-sm text-muted">{openCharge ? `${brl(openCharge.amount_cents)} · pague pelo Mercado Pago; a liberação é automática.` : "A cobrança do próximo mês aparece aqui alguns dias antes do vencimento."}</p>
               </div>
-              {(openCharge || sub.status !== "active") && <form action={payPixNow}><Button><QrCode className="h-4 w-4" />Pagar com Pix</Button></form>}
+              {(openCharge || sub.status !== "active") && <form action={payPixNow}><SubmitButton className="w-full sm:w-auto" pendingText="Abrindo..."><QrCode className="h-4 w-4" />Pagar com Pix</SubmitButton></form>}
             </div>
           )}
           {sub.status === "pending" && !pix && sub.checkout_url && (
@@ -80,13 +81,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
         </Card>
       )}
       {!live && !canceledWithAccess && (
-        <Card className="p-6">
+        <Card className="p-4 sm:p-6">
           <h2 className="mb-4 text-lg font-extrabold text-navy">{sub ? "Assinar novamente" : "Escolha seu plano"}</h2>
           <CheckoutForm plans={allPlans as never} gradesCount={ctx.grades.length || 1} />
         </Card>
       )}
       {(charges ?? []).length > 0 && (
-        <Card className="p-6">
+        <Card className="p-4 sm:p-6">
           <h2 className="text-lg font-extrabold text-navy">Cobranças Pix</h2>
           <ul className="mt-3 divide-y divide-line text-sm">
             {charges!.map((c) => (
@@ -98,7 +99,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
           </ul>
         </Card>
       )}
-      <Card className="p-6">
+      <Card className="p-4 sm:p-6">
         <h2 className="text-lg font-extrabold text-navy">Histórico de pagamentos</h2>
         <ul className="mt-3 divide-y divide-line text-sm">
           {(payments ?? []).map((p) => (

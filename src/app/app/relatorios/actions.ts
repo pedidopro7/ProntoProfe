@@ -30,7 +30,7 @@ export async function createReport(_: unknown, fd: FormData) {
   redirect(`/app/relatorios/${data.id}${clinicalTermsFound(inputs) ? "?aviso=clinico" : ""}`);
 }
 
-export async function saveReportBody(_: unknown, fd: FormData) {
+export async function saveReportBody(_: unknown, fd: FormData): Promise<{ error?: string; ok?: string; reviewed?: boolean }> {
   const supabase = await createClient();
   const id = String(fd.get("id"));
   const body = String(fd.get("body") ?? "").slice(0, 30000);
@@ -38,7 +38,7 @@ export async function saveReportBody(_: unknown, fd: FormData) {
   const { error } = await supabase.from("reports").update({ body, title: String(fd.get("title") ?? "").slice(0, 160) || "Relatório", reviewed_at: reviewed ? new Date().toISOString() : null }).eq("id", id);
   if (error) return { error: "Não foi possível salvar." };
   revalidatePath(`/app/relatorios/${id}`);
-  return { ok: reviewed ? "Salvo e marcado como revisado. Você já pode imprimir ou exportar." : "Rascunho salvo. Revise o texto e marque como revisado para exportar." };
+  return { reviewed, ok: reviewed ? "Salvo e marcado como revisado. Você já pode imprimir ou exportar." : "Rascunho salvo. Revise o texto e marque como revisado para exportar." };
 }
 
 export async function duplicateReport(fd: FormData) {

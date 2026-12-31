@@ -22,3 +22,12 @@ export async function recommend(supabase: SupabaseClient, p: { grade_id?: string
   const { data } = await q.order("published_at", { ascending: false }).limit(8);
   return (data ?? []).map((m) => ({ id: m.id, title: m.title, kind: KIND_LABEL[m.kind as MaterialKind] }));
 }
+
+/** Materiais já ligados ao planejamento, na ordem em que foram escolhidos (a RLS descarta os não autorizados). */
+export async function linkedOptions(supabase: SupabaseClient, ids: string[]) {
+  const valid = ids.filter((x) => /^[0-9a-f-]{36}$/i.test(x)).slice(0, 50);
+  if (!valid.length) return [];
+  const { data } = await supabase.from("materials").select("id,title,kind,cover_url,is_free_sample,subject:subjects(name,color,icon)").in("id", valid);
+  const rows = (data ?? []) as unknown as { id: string; title: string; kind: MaterialKind; cover_url: string | null; is_free_sample: boolean; subject: { name: string; color: string; icon?: string } | null }[];
+  return rows.sort((a, b) => valid.indexOf(a.id) - valid.indexOf(b.id)).map((m) => ({ ...m, kind: KIND_LABEL[m.kind] as string }));
+}

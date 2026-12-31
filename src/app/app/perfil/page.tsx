@@ -1,6 +1,6 @@
 import { UserRound as UserRound } from "lucide-react";
 import { requireTeacher } from "@/lib/session";
-import { Badge, Button, Card, PageHeader } from "@/components/ui";
+import { Badge, Button, buttonClass, Card, Disclosure, PageHeader } from "@/components/ui";
 import { ProfileForm, GradeChangeForm, DeleteAccountForm } from "@/components/profile-forms";
 import { NewPasswordForm } from "@/components/auth-forms";
 import { cancelGradeRequest, removeDevice, contestAlert } from "./actions";
@@ -25,9 +25,9 @@ export default async function Page() {
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <PageHeader icon={<UserRound />} title="Meu perfil" subtitle={user.email} />
-      <Card className="p-6"><h2 className="mb-4 text-lg font-extrabold text-navy">Dados pessoais</h2><ProfileForm name={profile.full_name ?? ""} marketing={profile.marketing_opt_in} /></Card>
+      <Card className="p-5 sm:p-6"><h2 className="mb-4 text-lg font-extrabold text-navy">Dados pessoais</h2><ProfileForm name={profile.full_name ?? ""} marketing={profile.marketing_opt_in} /></Card>
 
-      <Card className="p-6">
+      <Card className="p-5 sm:p-6">
         <h2 className="text-lg font-extrabold text-navy">Ano(s) escolar(es)</h2>
         <p className="mt-1 text-sm text-muted">Atual: <b className="text-navy">{ctx.grades.map((g) => g.name).join(" e ")}</b>{profile.has_dual_position && " · acúmulo de cargo"} · Licença individual <b className="text-navy">{profile.license_code}</b></p>
         <div className="mt-5">
@@ -58,16 +58,15 @@ export default async function Page() {
         )}
       </Card>
 
-      <Card className="p-6"><h2 className="mb-4 text-lg font-extrabold text-navy">Alterar senha</h2><NewPasswordForm /></Card>
+      <Disclosure title="Alterar senha"><NewPasswordForm /></Disclosure>
 
-      <Card className="p-6">
-        <h2 className="text-lg font-extrabold text-navy">Dispositivos e sessões</h2>
+      <Disclosure title="Aparelhos conectados" hint={(alerts ?? []).length ? "Há um alerta de uso na sua conta" : "Onde você já usou o ProntoProfe"} open={(alerts ?? []).length > 0}>
         <p className="mt-1 text-sm text-muted">Usar celular, computador pessoal e o da escola é normal. Se não reconhecer algum acesso, encerre todas as sessões e troque sua senha.</p>
         <ul className="mt-3 divide-y divide-line text-sm">
           {/* agrupa registros do mesmo navegador/sistema; mantém o acesso mais recente */}
           {[...new Map((devices ?? []).map((d) => [deviceName(d.label), d] as const).reverse()).entries()].reverse().map(([name, d]) => (
             <li key={d.id} className="flex items-center justify-between gap-3 py-2"><span className="truncate">{name}<span className="block text-xs text-muted">Último download: {dateBR(d.last_seen_at)}</span></span>
-              <form action={removeDevice}><input type="hidden" name="id" value={d.id} /><button className="text-xs font-semibold text-muted hover:text-red-700">Remover</button></form></li>
+              <form action={removeDevice}><input type="hidden" name="id" value={d.id} /><button className="h-11 px-3 text-sm font-semibold text-muted hover:text-red-700">Remover</button></form></li>
           ))}
           {!(devices ?? []).length && <li className="py-2 text-muted">Nenhum dispositivo registrado ainda.</li>}
         </ul>
@@ -79,14 +78,13 @@ export default async function Page() {
             <form action={contestAlert} className="mt-2 space-y-2"><textarea name="message" aria-label="Explique o que aconteceu" required minLength={10} className="w-full rounded-lg border border-line p-2" rows={3} placeholder="Explique o que aconteceu" /><Button size="sm" variant="navy">Enviar contestação</Button></form>
           </div>
         )}
-      </Card>
+      </Disclosure>
 
-      <Card className="p-6">
-        <h2 className="text-lg font-extrabold text-navy">Seus dados (LGPD)</h2>
+      <Disclosure title="Seus dados e exclusão da conta" hint="Baixar uma cópia (LGPD) ou encerrar a conta">
         <p className="mt-1 text-sm text-muted">Baixe uma cópia dos seus dados pessoais e conteúdos.</p>
-        <a href="/api/conta/exportar" className="mt-3 inline-block rounded-xl border border-line px-4 py-2 text-sm font-semibold text-navy hover:bg-navy-50">Exportar meus dados (JSON)</a>
+        <a href="/api/conta/exportar" className={buttonClass("secondary", "md", "mt-3")}>Exportar meus dados (JSON)</a>
         <div className="mt-6 border-t border-line pt-5"><h3 className="font-bold text-red-700">Excluir conta</h3><div className="mt-2"><DeleteAccountForm /></div></div>
-      </Card>
+      </Disclosure>
     </div>
   );
 }

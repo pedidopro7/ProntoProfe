@@ -1,9 +1,11 @@
 import { LifeBuoy as LifeBuoy } from "lucide-react";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { SubmitButton } from "@/components/ui/client";
 import { requireTeacher } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { allow } from "@/lib/rate-limit";
-import { Alert, Badge, Button, Card, Field, Input, PageHeader, Textarea } from "@/components/ui";
+import { Alert, Badge, Card, Field, Input, PageHeader, Textarea } from "@/components/ui";
 import { dateBR } from "@/lib/format";
 
 export const metadata = { title: "Atendimento" };
@@ -18,6 +20,7 @@ async function openTicket(fd: FormData) {
   if (!(await allow("ticket", user.id, 5, 3600))) return;
   await supabase.from("support_tickets").insert({ user_id: user.id, email: user.email, subject, message });
   revalidatePath("/app/suporte");
+  redirect("/app/suporte?enviado=1");
 }
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ enviado?: string }> }) {
@@ -28,11 +31,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
     <div className="mx-auto max-w-3xl space-y-5">
       <PageHeader icon={<LifeBuoy />} title="Atendimento" subtitle="Fale com a equipe do ProntoProfe. Respondemos em dias úteis." />
       {sp.enviado && <Alert tone="success">Mensagem enviada. Responderemos em breve.</Alert>}
-      <Card className="p-6">
+      <Card className="p-4 sm:p-6">
         <form action={openTicket} className="space-y-4">
           <Field label="Assunto"><Input name="subject" required maxLength={140} /></Field>
           <Field label="Mensagem"><Textarea name="message" required /></Field>
-          <Button>Enviar</Button>
+          <SubmitButton className="w-full sm:w-auto" pendingText="Enviando...">Enviar</SubmitButton>
         </form>
       </Card>
       <Card className="divide-y divide-line">

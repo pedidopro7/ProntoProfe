@@ -39,8 +39,8 @@ export function Landing02({ plans }: { plans: PublicPlan[] }) {
               <p className="mt-5 max-w-lg text-lg leading-relaxed text-muted">
                 Atividades, avaliações e jogos do seu ano escolar, prontos para imprimir. Novidades todo mês.
               </p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <ButtonLink href="/cadastrar" size="lg">Criar minha conta</ButtonLink>
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                <ButtonLink href="/cadastrar" size="lg" className="whitespace-nowrap">Criar minha conta</ButtonLink>
                 <ButtonLink href="/amostras" size="lg" variant="secondary">Ver amostras grátis</ButtonLink>
               </div>
               <p className="mt-4 text-sm text-muted">Cancele quando quiser. Sem fidelidade.</p>
@@ -110,8 +110,8 @@ export function Landing02({ plans }: { plans: PublicPlan[] }) {
             <h2 className="text-center text-2xl font-black text-navy md:text-3xl">Dúvidas</h2>
             <div className="mt-8 divide-y divide-line rounded-2xl border border-line">
               {SHORT_FAQ.map(([q, a]) => (
-                <details key={q} className="group p-5 [&_summary::-webkit-details-marker]:hidden">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-bold text-navy">
+                <details key={q} className="group px-5 py-3 [&_summary::-webkit-details-marker]:hidden">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 font-bold text-navy">
                     {q}<ChevronDown className="h-5 w-5 shrink-0 transition group-open:rotate-180" />
                   </summary>
                   <p className="mt-3 leading-relaxed text-muted">{a}</p>

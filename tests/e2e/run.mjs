@@ -156,9 +156,10 @@ await test("Favoritar e criar pasta na biblioteca", async () => {
   const fav = page.getByRole("button", { name: /Favoritar|Favorito/ });
   if ((await fav.textContent()).includes("Favoritar")) await fav.click();
   await page.getByRole("button", { name: "Favorito" }).waitFor();
-  await page.locator('select[name="collection_id"]').selectOption({ index: 1 });
-  await page.getByRole("button", { name: "Salvar" }).click();
-  await page.waitForTimeout(800);
+  await page.getByText("Guardar em uma pasta").click();
+  await page.locator('select[name="collection_id"]').selectOption({ label: "Projeto E2E" });
+  await page.getByRole("button", { name: "Guardar na pasta" }).click();
+  await page.getByText("Guardado na pasta.").waitFor();
   await page.goto("/app/biblioteca?aba=favoritos");
   await page.getByText("Dezenas e unidades").waitFor();
   await page.goto("/app/biblioteca?aba=historico");
@@ -259,7 +260,7 @@ await test("Relatório: modelo de bimestre + banco de frases", async () => {
   await page.goto("/app/relatorios/novo?modelo=bim1");
   assert((await page.locator('input[name="period"]').inputValue()) === "1º bimestre", "período do modelo");
   await page.fill('input[name="studentIdentifier"]', "G.H.I.");
-  await page.locator('label[for="f-advances"]').locator("..").getByRole("button", { name: "Sugestões de frases" }).click();
+  await page.locator('label[for="f-advances"]').locator("..").getByRole("button", { name: "Frases prontas" }).click();
   await page.getByRole("button", { name: "lê palavras simples com autonomia" }).click();
   assert((await page.locator("#f-advances").inputValue()).includes("lê palavras simples com autonomia"), "frase não adicionada");
   await page.click('button:has-text("Organizar documento")');

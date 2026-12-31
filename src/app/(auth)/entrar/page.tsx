@@ -16,7 +16,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ n
         : sp.erro === "recuperacao" ? "Link de recuperação inválido ou expirado. Peça um novo em “Esqueci minha senha”."
         : "Link inválido ou expirado. Tente novamente."}</Alert></div>}
       <LoginForm next={sp.next} showGoogle={process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED === "true"} />
-      <p className="mt-6 text-center text-sm text-muted">Ainda não tem conta? <Link href="/cadastrar" className="font-semibold text-navy hover:text-orange">Criar conta</Link></p>
+      <p className="mt-4 text-center text-sm text-muted">Ainda não tem conta? <Link href="/cadastrar" className="inline-flex h-11 items-center font-semibold text-navy underline underline-offset-4 hover:text-orange-700">Criar conta</Link></p>
     </>
   );
 }

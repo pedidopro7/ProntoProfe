@@ -3,14 +3,16 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { requireTeacher } from "@/lib/session";
-import { Alert, Badge, ButtonLink, Card, Select, Button } from "@/components/ui";
+import { Alert, Badge, ButtonLink, Card, Disclosure } from "@/components/ui";
 import { FavoriteButton } from "@/components/favorite-button";
-import { PaperPreview } from "@/components/paper-preview";
+import { PreviewZoom } from "@/components/preview-zoom";
+import { DownloadLink } from "@/components/download-link";
+import { SaveToFolder } from "@/components/save-to-folder";
+import { MaterialGrid, MATERIAL_SELECT, type MaterialRow } from "@/components/material-card";
 import { SubjectIcon } from "@/components/subject-icon";
-import { addToCollection } from "@/app/app/actions";
+import { parseInstructions } from "@/lib/instructions";
 import { KIND_LABEL, KIND_ROUTE, MONTHS, DIFFICULTY, ASSESSMENT_CATEGORIES, GAME_CATEGORIES, type MaterialKind } from "@/lib/constants";
-import { dateBR } from "@/lib/format";
-import { Download, FileCheck2, Printer, ArrowLeft } from "lucide-react";
+import { Download, FileCheck2, Printer, ArrowLeft, NotebookPen } from "lucide-react";
 
 /** Uma consulta por requisição, compartilhada entre o título da aba e a página (RLS aplicada). */
 const getMaterial = cache(async (id: string) => (await (await createClient()).from("materials")
@@ -35,42 +37,91 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const canDownload = m.is_free_sample || (ctx.hasAccess && ctx.grades.some((g) => g.id === m.grade.id)) || ctx.isStaff;
   const category = [...ASSESSMENT_CATEGORIES, ...GAME_CATEGORIES].find(([v]) => v === m.category)?.[1];
   const objectives = ((m.objectives ?? []) as { objective: { code: string | null; description: string; verified: boolean } }[]).map((o) => o.objective);
+  const steps = m.instructions ? parseInstructions(m.instructions) : [];
+  const isCaps = Boolean(m.code?.endsWith("-MAI"));
+
+  // a mesma folha no outro tipo de letra e as próximas da disciplina (sequência do código)
+  const same = supabase.from("materials").select(MATERIAL_SELECT).eq("status", "published").eq("grade_id", m.grade.id);
+  const [{ data: twin }, { data: next }] = await Promise.all([
+    m.code ? supabase.from("materials").select("id").eq("status", "published").eq("code", isCaps ? m.code.slice(0, -4) : `${m.code}-MAI`).maybeSingle() : Promise.resolve({ data: null }),
+    m.code ? (isCaps ? same.like("code", "%-MAI") : same.not("code", "like", "%-MAI")).eq("kind", kind).eq("subject_id", m.subject_id).gt("code", m.code).order("code").limit(4) : Promise.resolve({ data: [] }),
+  ]);
+  const color = m.subject?.color ?? "#0B2D5B";
+  const facts = [
+    m.page_count && ["Páginas", m.page_count], m.estimated_minutes && ["Tempo estimado", `${m.estimated_minutes} min`],
+    m.difficulty && ["Nível", DIFFICULTY[m.difficulty as 1 | 2 | 3]], m.theme && ["Tema", m.theme],
+    m.reference_month && ["Mês", MONTHS[m.reference_month - 1]], m.code && ["Código", m.code],
+  ].filter(Boolean) as [string, string | number][];
+  const versions = ([["main", "colorida", true], ["main_bw", "preto e branco", m.has_bw_version], ["coloring", "para colorir", m.has_coloring_version]] as const).filter(([, , ok]) => ok);
 
   return (
-    <div className="mx-auto max-w-4xl">
-      <Link href={`/app/${KIND_ROUTE[kind]}`} className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-muted hover:text-navy"><ArrowLeft className="h-4 w-4" />{({ activity: "Atividades", assessment: "Avaliações", game: "Jogos" } as Record<string, string>)[kind] ?? "Acervo"}</Link>
-      <div className="grid gap-6 md:grid-cols-[1fr_320px]">
-        <div>
-          <div className="mb-6 rounded-3xl p-6 sm:p-10" style={{ background: `linear-gradient(160deg, ${m.subject?.color ?? "#0B2D5B"}1f, ${m.subject?.color ?? "#0B2D5B"}08)` }}>
-            <div className="flex items-end justify-center gap-4">
-              <PaperPreview cover={m.cover_url} title={m.title} color={m.subject?.color} size="lg" priority className="w-[min(70%,300px)] shadow-[0_30px_60px_-24px_rgb(11_45_91/.45)]" />
-              {m.page_count && m.page_count > 1 && <div className="hidden w-24 -translate-y-3 rotate-3 sm:block"><PaperPreview title="" color={m.subject?.color} /></div>}
-            </div>
-            <p className="mt-4 text-center text-xs text-muted">Pré-visualização da primeira página · o PDF baixado é identificado com a sua licença</p>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            <Badge>{KIND_LABEL[kind]}</Badge>
-            {category && <Badge tone="gray">{category}</Badge>}
-            {m.is_free_sample && <Badge tone="green">Amostra grátis</Badge>}
-            {m.is_demo && <Badge tone="orange">Material demonstrativo</Badge>}
-          </div>
-          <h1 className="mt-3 text-2xl font-black text-navy sm:text-3xl">{m.title}</h1>
-          <p className="mt-1 flex items-center gap-1.5 font-semibold" style={{ color: m.subject?.color }}><SubjectIcon name={m.subject?.icon} className="h-4 w-4" />{m.subject?.name} <span className="text-muted">· {m.grade?.name}</span><span className="text-muted">{m.reference_month ? ` · ${MONTHS[m.reference_month - 1]}` : ""}</span></p>
-          {m.description && <p className="mt-5 leading-relaxed text-ink">{m.description}</p>}
+    <div className="mx-auto max-w-5xl">
+      <Link href={`/app/${KIND_ROUTE[kind]}`} className="-mt-2 mb-1 inline-flex h-11 items-center gap-1 text-sm font-semibold text-muted hover:text-navy"><ArrowLeft className="h-4 w-4" />{({ activity: "Atividades", assessment: "Avaliações", game: "Jogos" } as Record<string, string>)[kind] ?? "Acervo"}</Link>
+      <div className="grid gap-5 md:grid-cols-[1fr_340px] md:gap-8">
+        <div className="rounded-3xl p-5 sm:p-8 md:self-start" style={{ background: `linear-gradient(160deg, ${color}26, ${color}0d)` }}>
+          <PreviewZoom cover={m.cover_url} title={m.title} color={color} />
+        </div>
 
+        {/* No celular vem logo depois da folha: título e baixar sem precisar rolar a página toda */}
+        <aside className="space-y-4 md:sticky md:top-6 md:row-span-2 md:self-start">
+          <div>
+            <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[15px] font-semibold" style={{ color }}><SubjectIcon name={m.subject?.icon} className="h-4 w-4" />{m.subject?.name} <span className="text-muted">· {m.grade?.name}</span></p>
+            <h1 className="mt-1 text-2xl font-black leading-tight text-navy sm:text-3xl">{m.title}</h1>
+            {m.description && <p className="mt-2 leading-relaxed text-ink">{m.description}</p>}
+            {(kind !== "activity" || category || m.is_free_sample || m.is_demo) && (
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {kind !== "activity" && <Badge>{KIND_LABEL[kind]}</Badge>}
+                {category && <Badge tone="gray">{category}</Badge>}
+                {m.is_free_sample && <Badge tone="green">Amostra grátis</Badge>}
+                {m.is_demo && <Badge tone="orange">Material demonstrativo</Badge>}
+              </div>
+            )}
+          </div>
 
-          {m.instructions && (
-            <Card className="mt-6 p-5">
-              <h2 className="font-extrabold text-navy">Como aplicar</h2>
-              <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed text-muted">{m.instructions}</p>
+          <div className="space-y-2">
+            {canDownload ? (
+              <>
+                {versions.map(([role, label], i) => (
+                  <div key={role} className={`flex items-stretch rounded-xl ${i === 0 ? "bg-orange text-navy-950" : "border border-line bg-white text-navy"}`}>
+                    <DownloadLink href={`/api/download/${m.id}${role === "main" ? "" : `?arquivo=${role}`}`} icon={<Download className="h-5 w-5 shrink-0" aria-hidden />} busyText="Preparando o PDF…"
+                      className={`flex h-13 flex-1 items-center gap-2.5 rounded-l-xl pl-4 font-bold ${i === 0 ? "hover:bg-orange-600" : "hover:bg-navy-50"}`}>Baixar {label}</DownloadLink>
+                    <a href={`/api/download/${m.id}?${role === "main" ? "" : `arquivo=${role}&`}imprimir=1`} target="_blank" rel="noopener" title={`Abrir para imprimir — ${label}`} aria-label={`Imprimir versão ${label}`}
+                      className={`grid h-13 w-13 place-items-center rounded-r-xl border-l ${i === 0 ? "border-navy-950/15 hover:bg-orange-600" : "border-line hover:bg-navy-50"}`}><Printer className="h-5 w-5" aria-hidden /></a>
+                  </div>
+                ))}
+                {m.has_answer_key && <DownloadLink href={`/api/download/${m.id}?arquivo=answer_key`} icon={<FileCheck2 className="h-5 w-5 shrink-0" aria-hidden />} className="flex h-13 w-full items-center gap-2.5 rounded-xl border border-line bg-white pl-4 font-bold text-navy hover:bg-navy-50">Guia do professor (respostas)</DownloadLink>}
+              </>
+            ) : (
+              <>
+                <Alert tone="warn">Assine para baixar este material.</Alert>
+                <ButtonLink href="/app/assinatura" className="w-full">Ver planos</ButtonLink>
+              </>
+            )}
+            {twin && <Link href={`/app/material/${twin.id}`} className="flex min-h-11 items-center justify-center text-sm font-semibold text-navy underline underline-offset-4">{isCaps ? "Ver esta folha em letra comum" : "Ver esta folha em letra MAIÚSCULA"}</Link>}
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <FavoriteButton materialId={m.id} initial={!!fav} className="w-full px-3" />
+            <ButtonLink href={`/app/planejador/novo?material=${m.id}`} variant="secondary" className="px-3"><NotebookPen className="h-5 w-5" />Planejar aula</ButtonLink>
+          </div>
+          <Disclosure title="Guardar em uma pasta"><SaveToFolder materialId={m.id} folders={cols ?? []} /></Disclosure>
+        </aside>
+
+        <div className="min-w-0 space-y-4">
+          {steps.length > 0 && (
+            <Card className="p-5 sm:p-6">
+              <h2 className="text-lg font-extrabold text-navy">Como aplicar</h2>
+              <dl className="mt-3 space-y-4">
+                {steps.map((b, i) => <div key={i}>{b.label && <dt className="text-sm font-bold text-orange-700">{b.label}</dt>}<dd className="mt-0.5 whitespace-pre-line text-[15px] leading-relaxed text-ink">{b.text}</dd></div>)}
+              </dl>
             </Card>
           )}
 
-          <Card className="mt-4 p-5">
-            <h2 className="font-extrabold text-navy">Objetivos de aprendizagem</h2>
+          <Card className="p-5 sm:p-6">
+            <h2 className="text-lg font-extrabold text-navy">Objetivos de aprendizagem</h2>
             {m.curriculum_code && (
               <p className="mt-3 flex flex-wrap items-center gap-2 text-[15px]"><Badge tone="navy">{m.curriculum_code}</Badge>
-                {m.curriculum_source_url && <a href={m.curriculum_source_url} target="_blank" rel="noopener noreferrer" className="font-semibold text-navy underline underline-offset-4">Ver no Currículo da Cidade{m.curriculum_source_page ? ` (PDF p. ${m.curriculum_source_page})` : ""}</a>}
+                {m.curriculum_source_url && <a href={m.curriculum_source_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-navy underline underline-offset-4">Ver no Currículo da Cidade{m.curriculum_source_page ? ` (PDF p. ${m.curriculum_source_page})` : ""}</a>}
               </p>
             )}
             {objectives.length ? (
@@ -80,60 +131,21 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             ) : m.curriculum_code ? null : <p className="mt-2 text-sm text-muted">{m.is_demo ? "Material demonstrativo: vínculo curricular pendente de revisão pedagógica." : "Vínculo curricular em revisão."}</p>}
           </Card>
 
-          {m.is_demo && <div className="mt-4"><Alert tone="warn">Este é um material demonstrativo para testar a plataforma. Não foi validado como conteúdo curricular.</Alert></div>}
-        </div>
+          {m.is_demo && <Alert tone="warn">Este é um material demonstrativo para testar a plataforma. Não foi validado como conteúdo curricular.</Alert>}
 
-        <aside className="space-y-4 md:sticky md:top-6 md:self-start">
-          <Card className="p-5">
-            <dl className="space-y-2.5 text-sm">
-              {m.page_count && <div className="flex justify-between"><dt className="text-muted">Páginas</dt><dd className="font-semibold text-navy">{m.page_count}</dd></div>}
-              {m.estimated_minutes && <div className="flex justify-between"><dt className="text-muted">Tempo estimado</dt><dd className="font-semibold text-navy">{m.estimated_minutes} min</dd></div>}
-              {m.difficulty && <div className="flex justify-between"><dt className="text-muted">Nível</dt><dd className="font-semibold text-navy">{DIFFICULTY[m.difficulty as 1 | 2 | 3]}</dd></div>}
-              {m.theme && <div className="flex justify-between gap-3"><dt className="text-muted">Tema</dt><dd className="text-right font-semibold text-navy">{m.theme}</dd></div>}
-              <div className="flex justify-between"><dt className="text-muted">Publicado em</dt><dd className="font-semibold text-navy">{dateBR(m.published_at)}</dd></div>
-              {m.code && <div className="flex justify-between gap-3"><dt className="text-muted">Código</dt><dd className="font-mono text-xs font-semibold text-navy">{m.code}</dd></div>}
-              <div className="flex justify-between"><dt className="text-muted">Versão</dt><dd className="font-semibold text-navy">{m.version}</dd></div>
-            </dl>
-            <div className="mt-5 space-y-2">
-              {canDownload ? (
-                <>
-                  {([
-                    ["main", "Colorida", true],
-                    ["main_bw", "Preto e branco", m.has_bw_version],
-                    ["coloring", "Para colorir", m.has_coloring_version],
-                  ] as const).filter(([, , ok]) => ok).map(([role, label], i) => (
-                    <div key={role} className={`flex items-center gap-2 rounded-xl ${i === 0 ? "bg-orange text-white" : "border border-line text-navy"}`}>
-                      <a href={`/api/download/${m.id}${role === "main" ? "" : `?arquivo=${role}`}`} className={`flex h-12 flex-1 items-center gap-2 pl-4 font-bold ${i === 0 ? "hover:opacity-90" : "hover:text-orange-700"}`}>
-                        <Download className="h-5 w-5" />Baixar {label.toLowerCase()}
-                      </a>
-                      <a href={`/api/download/${m.id}?${role === "main" ? "" : `arquivo=${role}&`}imprimir=1`} target="_blank" rel="noopener" title={`Abrir para imprimir — ${label}`} aria-label={`Imprimir versão ${label}`}
-                        className={`grid h-12 w-12 place-items-center rounded-r-xl ${i === 0 ? "border-l border-white/30 hover:bg-white/10" : "border-l border-line hover:bg-navy-50"}`}><Printer className="h-5 w-5" /></a>
-                    </div>
-                  ))}
-                  {m.has_answer_key && <a href={`/api/download/${m.id}?arquivo=answer_key`} className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-line font-semibold text-navy hover:bg-navy-50"><FileCheck2 className="h-4 w-4" />Guia do professor (respostas)</a>}
-                  <p className="pt-1 text-center text-xs text-muted">PDF identificado com sua licença individual ({ctx.profile.license_code}).</p>
-                </>
-              ) : (
-                <>
-                  <Alert tone="warn">Assine para baixar este material.</Alert>
-                  <ButtonLink href="/app/assinatura" className="w-full">Ver planos</ButtonLink>
-                </>
-              )}
-            </div>
-          </Card>
-          <Card className="space-y-3 p-5">
-            <FavoriteButton materialId={m.id} initial={!!fav} />
-            {(cols ?? []).length > 0 && (
-              <form action={addToCollection} className="flex gap-2">
-                <input type="hidden" name="material_id" value={m.id} />
-                <Select name="collection_id" aria-label="Pasta" className="h-10 text-sm" required defaultValue=""><option value="" disabled>Salvar em pasta…</option>{cols!.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>
-                <Button size="sm" variant="secondary" className="h-10">Salvar</Button>
-              </form>
-            )}
-            {(cols ?? []).length === 0 && <Link href="/app/biblioteca" className="block text-sm font-semibold text-navy underline">Criar uma pasta na biblioteca</Link>}
-          </Card>
-        </aside>
+          <dl className="flex flex-wrap gap-x-6 gap-y-2 px-1 text-sm">
+            {facts.map(([k, v]) => <div key={k} className="flex gap-1.5"><dt className="text-muted">{k}</dt><dd className="font-semibold text-navy">{v}</dd></div>)}
+          </dl>
+          {canDownload && <p className="px-1 text-sm text-muted">O PDF sai identificado com a sua licença individual ({ctx.profile.license_code}).</p>}
+        </div>
       </div>
+
+      {(next ?? []).length > 0 && (
+        <section className="mt-9">
+          <h2 className="mb-3 text-xl font-extrabold text-navy">Próximas de {m.subject?.name}</h2>
+          <MaterialGrid rows={next as unknown as MaterialRow[]} ctx={ctx} className="md:grid-cols-4" />
+        </section>
+      )}
     </div>
   );
 }

@@ -16,9 +16,9 @@ export default async function Page() {
     supabase.from("legal_documents").select("id,doc_type").eq("is_current", true),
   ]);
   return (
-    <div className="min-h-dvh bg-gradient-to-b from-orange-soft/60 to-white px-4 py-8">
+    <div className="min-h-dvh bg-gradient-to-b from-orange-soft/60 to-white px-4 py-6 sm:py-10">
       <div className="mx-auto max-w-xl">
-        <div className="mb-8 flex justify-center"><Logo href="/" /></div>
+        <div className="mb-6 flex justify-center"><Logo href="/" /></div>
         <OnboardingWizard
           defaultName={ctx.profile.full_name ?? ""}
           networks={networks ?? []}

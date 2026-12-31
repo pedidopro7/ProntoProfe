@@ -42,8 +42,8 @@ export function Landing01({ plans }: { plans: PublicPlan[] }) {
                 Atividades, avaliações, planejamentos e ferramentas pedagógicas alinhados ao currículo da sua rede de ensino.
                 Tudo em um só lugar, para você dedicar menos tempo à preparação das aulas e mais tempo à sua vida.
               </p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <ButtonLink href="/cadastrar" size="lg">Criar minha conta</ButtonLink>
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                <ButtonLink href="/cadastrar" size="lg" className="whitespace-nowrap">Criar minha conta</ButtonLink>
                 <ButtonLink href="/amostras" size="lg" variant="secondary">Ver amostras grátis</ButtonLink>
               </div>
               <p className="mt-4 text-sm text-muted">Cancele quando quiser. Sem fidelidade.</p>
@@ -187,7 +187,7 @@ export function Landing01({ plans }: { plans: PublicPlan[] }) {
               <h2 className="text-2xl font-black md:text-3xl">Veja a qualidade antes de assinar.</h2>
               <p className="mt-2 max-w-xl text-white/75">Baixe amostras gratuitas de atividades, avaliações e jogos. Basta criar uma conta gratuita.</p>
             </div>
-            <ButtonLink href="/amostras" size="lg">Ver amostras grátis</ButtonLink>
+            <ButtonLink href="/amostras" size="lg" className="whitespace-nowrap">Ver amostras grátis</ButtonLink>
           </div>
         </section>
 
@@ -219,8 +219,8 @@ export function Landing01({ plans }: { plans: PublicPlan[] }) {
             <h2 className="text-center text-3xl font-black text-navy md:text-4xl">Perguntas frequentes</h2>
             <div className="mt-10 divide-y divide-line rounded-2xl border border-line">
               {FAQ.map(([q, a]) => (
-                <details key={q} className="group p-5 [&_summary::-webkit-details-marker]:hidden">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-bold text-navy">
+                <details key={q} className="group px-5 py-3 [&_summary::-webkit-details-marker]:hidden">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 font-bold text-navy">
                     {q}<ChevronDown className="h-5 w-5 shrink-0 transition group-open:rotate-180" />
                   </summary>
                   <p className="mt-3 leading-relaxed text-muted">{a}</p>

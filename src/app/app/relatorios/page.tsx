@@ -13,8 +13,8 @@ export default async function Page() {
   const { data } = await supabase.from("reports").select("id,title,report_type,updated_at,reviewed_at").eq("user_id", user.id).order("updated_at", { ascending: false });
   return (
     <>
-      <PageHeader icon={<FileText />} title="Relatórios pedagógicos" subtitle="Organize suas observações em documentos profissionais e editáveis."
-        actions={<><ButtonLink href="/app/relatorios/novo?modo=turma" variant="secondary">Relatório da turma</ButtonLink><ButtonLink href="/app/relatorios/novo"><Plus className="h-4 w-4" />Novo relatório</ButtonLink></>} />
+      <PageHeader icon={<FileText />} title="Relatórios" subtitle="Você anota o que observou; o documento sai organizado."
+        actions={<><ButtonLink href="/app/relatorios/novo?modo=turma" variant="secondary">Turma inteira</ButtonLink><ButtonLink href="/app/relatorios/novo"><Plus className="h-4 w-4" />Novo relatório</ButtonLink></>} />
       {(data ?? []).length ? (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {data!.map((r) => (

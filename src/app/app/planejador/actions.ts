@@ -23,6 +23,7 @@ export async function savePlan(_: unknown, fd: FormData) {
   const raw = Object.fromEntries(fd.entries());
   const p = schema.safeParse(raw);
   if (!p.success) return { error: p.error.issues[0].message };
+  if (p.data.start_date && p.data.end_date && p.data.end_date < p.data.start_date) return { error: "O término não pode ser antes do início. Confira as datas." };
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/entrar");

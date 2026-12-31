@@ -82,7 +82,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
                 </div>
                 <div>
                   <div className="mb-3 flex flex-wrap items-center gap-2">
-                    <Link href={`/admin/materiais/${m.id}`} className="font-extrabold text-navy hover:text-orange">{m.title}</Link>
+                    <Link href={`/admin/materiais/${m.id}`} className="font-extrabold text-navy hover:text-orange-700">{m.title}</Link>
                     <Badge>{EDITORIAL_STATUS[m.status]}</Badge>
                     {m.activity_format && <Badge tone="navy">{ACTIVITY_FORMATS[m.activity_format as ActivityFormat]}</Badge>}
                   </div>
@@ -120,7 +120,7 @@ async function Duplicates({ supabase, pairs }: { supabase: Awaited<ReturnType<ty
     <div className="flex gap-3">
       {m.cover_url ? <img src={m.cover_url} alt="" className="h-24 w-[4.5rem] shrink-0 rounded border border-line object-cover" loading="lazy" /> : <div className="h-24 w-[4.5rem] shrink-0 rounded bg-canvas" />}
       <div className="min-w-0 text-sm">
-        <Link href={`/admin/materiais/${m.id}`} className="font-bold text-navy hover:text-orange">{m.title}</Link>
+        <Link href={`/admin/materiais/${m.id}`} className="font-bold text-navy hover:text-orange-700">{m.title}</Link>
         <p className="text-xs text-muted">{m.code && <span className="font-mono">{m.code} · </span>}{m.grade?.name} · {m.subject?.name}{m.reference_month ? ` · ${MONTHS[m.reference_month - 1]}` : ""}</p>
         <div className="mt-1 flex flex-wrap gap-2"><Badge>{EDITORIAL_STATUS[m.status]}</Badge>
           <a className="text-xs font-semibold text-navy underline" href={`/api/download/${m.id}?imprimir=1`} target="_blank" rel="noopener">Abrir PDF</a></div>

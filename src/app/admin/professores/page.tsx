@@ -20,7 +20,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
           <tbody className="divide-y divide-line">
             {((data ?? []) as unknown as R[]).map((p) => (
               <tr key={p.id}>
-                <td className="p-3"><Link href={`/admin/professores/${p.id}`} className="font-semibold text-navy hover:text-orange">{p.full_name ?? "(sem nome)"}</Link>{p.role !== "teacher" && <Badge className="ml-2">{p.role}</Badge>}{p.suspended_at && <Badge tone="red" className="ml-1">suspenso</Badge>}</td>
+                <td className="p-3"><Link href={`/admin/professores/${p.id}`} className="font-semibold text-navy hover:text-orange-700">{p.full_name ?? "(sem nome)"}</Link>{p.role !== "teacher" && <Badge className="ml-2">{p.role}</Badge>}{p.suspended_at && <Badge tone="red" className="ml-1">suspenso</Badge>}</td>
                 <td className="p-3 font-mono text-xs">{p.license_code}</td>
                 <td className="p-3">{p.teacher_grades.filter((g) => g.active).map((g) => g.grade.name).join(", ") || "—"}{p.has_dual_position && " (acúmulo)"}</td>
                 <td className="p-3">{p.subscriptions[0]?.status ?? "—"}</td>

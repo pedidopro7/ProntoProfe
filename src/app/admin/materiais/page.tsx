@@ -39,7 +39,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
           <tbody className="divide-y divide-line">
             {rows.map((m) => (
               <tr key={m.id} className="hover:bg-canvas">
-                <td className="p-3"><Link href={`/admin/materiais/${m.id}`} className="font-semibold text-navy hover:text-orange">{m.title}</Link>{m.is_free_sample && <Badge tone="green" className="ml-2">Amostra</Badge>}{m.is_demo && <Badge tone="orange" className="ml-1">Demo</Badge>}</td>
+                <td className="p-3"><Link href={`/admin/materiais/${m.id}`} className="font-semibold text-navy hover:text-orange-700">{m.title}</Link>{m.is_free_sample && <Badge tone="green" className="ml-2">Amostra</Badge>}{m.is_demo && <Badge tone="orange" className="ml-1">Demo</Badge>}</td>
                 <td className="p-3">{KIND_LABEL[m.kind]}</td><td className="p-3">{m.grade?.name} · {m.subject?.name}</td>
                 <td className="p-3">{m.reference_month ? MONTHS[m.reference_month - 1].slice(0, 3) : "—"}</td>
                 <td className="p-3"><Badge tone={m.status === "published" ? "green" : m.status === "awaiting_review" ? "orange" : m.status === "archived" ? "gray" : "navy"}>{EDITORIAL_STATUS[m.status]}</Badge></td>

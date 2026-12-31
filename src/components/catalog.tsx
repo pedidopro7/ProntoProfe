@@ -1,106 +1,120 @@
-import { BookOpen, ClipboardList, Gamepad2 } from "lucide-react";
+import { ClipboardList, BookOpen, Gamepad2, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { requireTeacher, pickGrade } from "@/lib/session";
-import { EmptyState, PageHeader, Select, Input, Button } from "@/components/ui";
-import { MaterialCard, MATERIAL_SELECT, type MaterialRow } from "@/components/material-card";
+import { buttonClass, EmptyState, PageHeader } from "@/components/ui";
+import { MaterialGrid, MATERIAL_SELECT, type MaterialRow } from "@/components/material-card";
+import { CatalogFilters } from "@/components/catalog-filters";
 import { MONTHS, ASSESSMENT_CATEGORIES, GAME_CATEGORIES, type MaterialKind } from "@/lib/constants";
 import { gradeSubjects } from "@/lib/public-data";
+import { materialFilters } from "@/lib/search";
 import { cn } from "@/lib/cn";
 
-const TITLES: Record<MaterialKind, [string, string]> = {
-  activity: ["Atividades", "Atividades prontas para imprimir, organizadas por disciplina e mês."],
-  assessment: ["Avaliações", "Avaliações prontas, com gabarito quando aplicável."],
-  game: ["Jogos pedagógicos", "Atividades lúdicas prontas para a sala de aula."],
-};
+const TABS: [MaterialKind, string, string, typeof BookOpen][] = [
+  ["activity", "Atividades", "/app/atividades", BookOpen],
+  ["assessment", "Avaliações", "/app/avaliacoes", ClipboardList],
+  ["game", "Jogos", "/app/jogos", Gamepad2],
+];
 const PAGE_SIZE = 24;
+const chip = (on: boolean) => cn("inline-flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold ring-1 transition", on ? "bg-navy text-white ring-navy" : "bg-white text-navy ring-line hover:ring-navy-200");
 
 export async function Catalog({ kind, basePath, sp }: {
   kind: MaterialKind; basePath: string;
-  sp: { ano?: string; disciplina?: string; mes?: string; q?: string; categoria?: string; ordem?: string; pagina?: string };
+  sp: { ano?: string; disciplina?: string; mes?: string; q?: string; categoria?: string; ordem?: string; pagina?: string; letra?: string };
 }) {
   const ctx = await requireTeacher();
   const grade = pickGrade(ctx.grades, sp.ano);
   const page = Math.max(1, Number(sp.pagina) || 1);
-  const subjectList = grade ? await gradeSubjects(grade.id) : [];
+  const subjects = grade ? await gradeSubjects(grade.id) : [];
+  const subj = subjects.find((s) => s.slug === sp.disciplina);
+  const caps = sp.letra === "maiuscula";
 
   let q = ctx.supabase.from("materials").select(MATERIAL_SELECT, { count: "exact" }).eq("kind", kind).eq("status", "published");
   if (grade) q = q.eq("grade_id", grade.id);
-  const subj = subjectList.find((s) => s.slug === sp.disciplina);
   if (subj) q = q.eq("subject_id", subj.id);
   // sem mês de referência = serve para qualquer mês
   const mes = Number(sp.mes);
   if (Number.isInteger(mes) && mes >= 1 && mes <= 12) q = q.or(`reference_month.eq.${mes},reference_month.is.null`);
   if (sp.categoria) q = q.eq("category", sp.categoria);
-  if (sp.q?.trim()) q = q.textSearch("search", sp.q.trim(), { type: "websearch", config: "portuguese" });
+  // a mesma folha existe em letra comum e em maiúscula: mostra uma de cada vez, para a lista não vir repetida
+  q = caps ? q.like("code", "%-MAI") : q.or("code.is.null,code.not.like.*-MAI");
+  for (const f of materialFilters(sp.q ?? "", subjects)) q = q.or(f);
   // mesma data de publicação (pacote) → segue a sequência do código (01, 02, …)
   q = sp.ordem === "titulo" ? q.order("title") : q.order("published_at", { ascending: false }).order("code", { ascending: true, nullsFirst: false });
-  const { data, count } = await q.range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
-  const rows = (data ?? []) as unknown as MaterialRow[];
-  const monthAgo = Date.now() - 30 * 864e5;
-  const cats = kind === "assessment" ? ASSESSMENT_CATEGORIES : kind === "game" ? GAME_CATEGORIES : [];
 
-  const qs = (patch: Record<string, string | undefined>) => {
+  // o que existe no ano: só oferecemos filtros que levam a algum material
+  let m = ctx.supabase.from("materials").select("kind,subject_id,reference_month,category,code").eq("status", "published");
+  if (grade) m = m.eq("grade_id", grade.id);
+  const [{ data, count }, { data: meta }] = await Promise.all([q.range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1), m]);
+  const rows = (data ?? []) as unknown as MaterialRow[];
+  const all = meta ?? [], here = all.filter((r) => r.kind === kind);
+  const tabs = TABS.filter(([k]) => k === kind || all.some((r) => r.kind === k));
+  const chips = subjects.filter((s) => s.id === subj?.id || here.some((r) => r.subject_id === s.id));
+  const months = MONTHS.map((l, i) => [String(i + 1), l] as const).filter(([v]) => v === sp.mes || here.some((r) => r.reference_month === Number(v)));
+  const cats = (kind === "assessment" ? ASSESSMENT_CATEGORIES : kind === "game" ? GAME_CATEGORIES : []).filter(([v]) => v === sp.categoria || here.some((r) => r.category === v));
+  const hasCaps = caps || here.some((r) => r.code?.endsWith("-MAI"));
+  const [, title, , Icon] = TABS.find(([k]) => k === kind)!;
+  const pages = Math.ceil((count ?? 0) / PAGE_SIZE);
+  const filtered = Boolean(sp.q || sp.mes || subj || sp.categoria || caps);
+
+  const url = (base: string, patch: Record<string, string | undefined>) => {
     const p = new URLSearchParams(Object.entries({ ...sp, pagina: undefined, ...patch }).filter(([, v]) => v) as [string, string][]);
-    const s = p.toString();
-    return s ? `${basePath}?${s}` : basePath;
+    return p.size ? `${base}?${p}` : base;
   };
+  const qs = (patch: Record<string, string | undefined>) => url(basePath, patch);
 
   return (
     <>
-      <PageHeader icon={kind === "activity" ? <BookOpen /> : kind === "assessment" ? <ClipboardList /> : <Gamepad2 />} title={TITLES[kind][0]} subtitle={TITLES[kind][1]} />
+      <PageHeader icon={<Icon />} title={title} subtitle={`Prontas para imprimir${grade ? ` no ${grade.name}` : ""}.`.replace("Prontas", kind === "game" ? "Prontos" : "Prontas")}
+        actions={ctx.grades.length > 1 ? (
+          <div className="inline-flex rounded-xl bg-white p-1 ring-1 ring-line" role="group" aria-label="Ano escolar">
+            {ctx.grades.map((g) => (
+              <Link key={g.id} href={qs({ ano: g.id, disciplina: undefined })} aria-current={g.id === grade?.id ? "true" : undefined}
+                className={cn("inline-flex h-11 items-center rounded-lg px-4 text-sm font-bold", g.id === grade?.id ? "bg-navy text-white" : "text-navy")}>{g.name}</Link>
+            ))}
+          </div>
+        ) : undefined} />
 
-      {ctx.grades.length > 1 && (
-        <div className="mb-4 inline-flex rounded-xl bg-white p-1 ring-1 ring-line" role="tablist" aria-label="Ano escolar">
-          {ctx.grades.map((g) => (
-            <Link key={g.id} href={qs({ ano: g.id, disciplina: undefined })} role="tab" aria-selected={g.id === grade?.id}
-              className={cn("rounded-lg px-4 py-2 text-sm font-bold", g.id === grade?.id ? "bg-navy text-white" : "text-navy")}>{g.name}</Link>
-          ))}
-        </div>
+      {tabs.length > 1 && (
+        <nav className="mb-4 flex gap-5 border-b border-line" aria-label="Tipo de material">
+          {tabs.map(([k, l, href]) => <Link key={k} href={url(href, { categoria: undefined, letra: undefined, mes: undefined })} aria-current={k === kind ? "page" : undefined}
+            className={cn("-mb-px flex h-11 items-center border-b-[3px] text-[15px] font-bold", k === kind ? "border-orange text-navy" : "border-transparent text-muted hover:text-navy")}>{l}</Link>)}
+        </nav>
       )}
 
-      <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-        <Link href={qs({ disciplina: undefined })} className={cn("shrink-0 rounded-full px-4 py-2 text-sm font-semibold ring-1", !subj ? "bg-navy text-white ring-navy" : "bg-white text-navy ring-line")}>Todas</Link>
-        {subjectList.map((s) => (
-          <Link key={s.id} href={qs({ disciplina: s.slug })} className={cn("flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold ring-1", subj?.id === s.id ? "bg-navy text-white ring-navy" : "bg-white text-navy ring-line")}>
-            <span className="h-2 w-2 rounded-full" style={{ background: s.color }} />{s.name}
-          </Link>
-        ))}
-      </div>
+      <CatalogFilters basePath={basePath} params={sp} selects={[
+        ...(months.length ? [{ name: "mes", label: "Mês", all: "Qualquer mês", options: months }] : []),
+        ...(cats.length > 1 ? [{ name: "categoria", label: "Categoria", all: "Todas as categorias", options: cats }] : []),
+        ...(hasCaps ? [{ name: "letra", label: "Tipo de letra", all: "Letra comum", options: [["maiuscula", "LETRA MAIÚSCULA"]] as [string, string][] }] : []),
+      ]} />
 
-      <form className="mb-6 grid gap-2 sm:grid-cols-[1fr_160px_180px_150px_auto]" action={basePath}>
-        {sp.ano && <input type="hidden" name="ano" value={sp.ano} />}
-        {sp.disciplina && <input type="hidden" name="disciplina" value={sp.disciplina} />}
-        <Input name="q" placeholder="Buscar por tema ou conteúdo" defaultValue={sp.q} aria-label="Buscar" />
-        <Select name="mes" defaultValue={sp.mes ?? ""} aria-label="Mês">
-          <option value="">Todos os meses</option>
-          {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
-        </Select>
-        {cats.length > 0 ? (
-          <Select name="categoria" defaultValue={sp.categoria ?? ""} aria-label="Categoria">
-            <option value="">Todas as categorias</option>
-            {cats.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </Select>
-        ) : <span className="hidden sm:block" />}
-        <Select name="ordem" defaultValue={sp.ordem ?? ""} aria-label="Ordenar">
-          <option value="">Mais recentes</option><option value="titulo">Título (A–Z)</option>
-        </Select>
-        <Button variant="navy">Filtrar</Button>
-      </form>
+      {chips.length > 1 && (
+        <nav className="no-scrollbar -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0" aria-label="Disciplina">
+          <Link href={qs({ disciplina: undefined })} aria-current={!subj ? "true" : undefined} className={chip(!subj)}>Todas</Link>
+          {chips.map((s) => (
+            <Link key={s.id} href={qs({ disciplina: subj?.id === s.id ? undefined : s.slug })} aria-current={subj?.id === s.id ? "true" : undefined} className={chip(subj?.id === s.id)}>
+              <span className="h-2 w-2 rounded-full ring-1 ring-white/40" style={{ background: s.color }} aria-hidden />{s.name}
+            </Link>
+          ))}
+        </nav>
+      )}
 
       {rows.length === 0 ? (
-        <EmptyState title="Nenhum material encontrado" text={sp.q || sp.mes || subj ? "Tente remover alguns filtros." : "Novos materiais são publicados todo mês. Volte em breve!"}
-          action={(sp.q || sp.mes || subj) ? <Link href={basePath} className="font-semibold text-navy underline">Limpar filtros</Link> : undefined} />
+        <EmptyState title={sp.q ? `Nada encontrado para “${sp.q}”` : "Nenhum material por aqui ainda"}
+          text={filtered ? "Tente uma palavra só, ou veja a lista completa." : "Avisaremos nas notificações quando houver novidade para o seu ano."}
+          action={filtered ? <Link href={grade && ctx.grades.length > 1 ? `${basePath}?ano=${grade.id}` : basePath} className={buttonClass("secondary")}>Limpar filtros</Link> : kind !== "activity" ? <Link href="/app/atividades" className={buttonClass("secondary")}>Ver atividades</Link> : undefined} />
       ) : (
         <>
-          <p className="mb-3 text-sm text-muted">{count} {count === 1 ? "material" : "materiais"}{grade ? ` · ${grade.name}` : ""}</p>
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
-            {rows.map((m) => <MaterialCard key={m.id} m={m} isNew={!!m.published_at && new Date(m.published_at).getTime() > monthAgo} />)}
+          <div className="mb-3 flex min-h-6 items-center justify-between gap-3 text-sm text-muted">
+            <p role="status">{count} {count === 1 ? "material" : "materiais"}</p>
+            {filtered && <Link href={grade && ctx.grades.length > 1 ? `${basePath}?ano=${grade.id}` : basePath} className="-my-3 inline-flex h-11 items-center font-semibold text-navy underline underline-offset-4">Limpar filtros</Link>}
           </div>
-          {(count ?? 0) > PAGE_SIZE && (
-            <div className="mt-6 flex justify-center gap-2">
-              {page > 1 && <Link className="rounded-xl bg-white px-4 py-2 font-semibold text-navy ring-1 ring-line" href={qs({ pagina: String(page - 1) })}>← Anterior</Link>}
-              {page * PAGE_SIZE < (count ?? 0) && <Link className="rounded-xl bg-white px-4 py-2 font-semibold text-navy ring-1 ring-line" href={qs({ pagina: String(page + 1) })}>Próxima →</Link>}
-            </div>
+          <MaterialGrid rows={rows} ctx={ctx} />
+          {pages > 1 && (
+            <nav className="mt-6 flex items-center justify-between gap-2 sm:justify-center sm:gap-6" aria-label="Páginas">
+              {page > 1 ? <Link className={buttonClass("secondary")} href={qs({ pagina: String(page - 1) })}><ChevronLeft className="h-4 w-4" />Anterior</Link> : <span className="w-28" />}
+              <span className="text-sm text-muted">{page} de {pages}</span>
+              {page < pages ? <Link className={buttonClass("secondary")} href={qs({ pagina: String(page + 1) })}>Próxima<ChevronRight className="h-4 w-4" /></Link> : <span className="w-28" />}
+            </nav>
           )}
         </>
       )}

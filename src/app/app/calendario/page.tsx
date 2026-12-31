@@ -1,10 +1,11 @@
 import { CalendarDays as CalendarDays } from "lucide-react";
 import Link from "next/link";
 import { requireTeacher } from "@/lib/session";
-import { Alert, Badge, Button, Card, Field, Input, PageHeader } from "@/components/ui";
+import { Alert, Badge, Card, Field, Input, PageHeader } from "@/components/ui";
+import { ConfirmDelete, SubmitButton } from "@/components/ui/client";
 import { gate } from "@/lib/access";
 import { LockedFeature } from "@/components/access-notice";
-import { MaterialCard, MATERIAL_SELECT, type MaterialRow } from "@/components/material-card";
+import { MaterialLine, MATERIAL_SELECT, type MaterialRow } from "@/components/material-card";
 import { addPersonalEvent, deletePersonalEvent } from "./actions";
 import { MONTHS } from "@/lib/constants";
 import { dateBR, todaySP } from "@/lib/format";
@@ -78,12 +79,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
         <Card className="p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1">
-              <a href={`/app/calendario?mes=${ym(new Date(y, m - 1, 1))}&ver=${view}`} className="rounded-lg px-3 py-1.5 font-bold text-navy hover:bg-canvas" aria-label="Mês anterior">‹</a>
-              <p className="w-40 text-center font-extrabold text-navy">{MONTHS[m]} {y}</p>
-              <a href={`/app/calendario?mes=${ym(new Date(y, m + 1, 1))}&ver=${view}`} className="rounded-lg px-3 py-1.5 font-bold text-navy hover:bg-canvas" aria-label="Próximo mês">›</a>
+              <Link href={`/app/calendario?mes=${ym(new Date(y, m - 1, 1))}&ver=${view}`} className="grid h-11 w-11 place-items-center rounded-xl text-2xl font-bold leading-none text-navy hover:bg-canvas" aria-label="Mês anterior">‹</Link>
+              <p className="min-w-32 text-center font-extrabold text-navy">{MONTHS[m]} {y}</p>
+              <Link href={`/app/calendario?mes=${ym(new Date(y, m + 1, 1))}&ver=${view}`} className="grid h-11 w-11 place-items-center rounded-xl text-2xl font-bold leading-none text-navy hover:bg-canvas" aria-label="Próximo mês">›</Link>
             </div>
             <div className="inline-flex rounded-xl bg-canvas p-1">
-              {[["mes", "Mês"], ["semana", "Semana"], ["lista", "Lista"]].map(([k, l]) => <a key={k} href={link({ ver: k })} className={cn("rounded-lg px-3 py-1.5 text-sm font-bold", view === k ? "bg-white text-navy shadow-sm" : "text-muted")}>{l}</a>)}
+              {[["mes", "Mês"], ["semana", "Semana"], ["lista", "Lista"]].map(([k, l]) => <Link key={k} href={link({ ver: k })} className={cn("inline-flex h-11 items-center rounded-lg px-3 text-sm font-bold lg:h-9", view === k ? "bg-white text-navy shadow-sm" : "text-muted")}>{l}</Link>)}
             </div>
           </div>
           {view === "mes" && (
@@ -98,16 +99,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
                       <span className="text-xs font-bold text-navy">{i + 1}</span>
                       {/* celular: só marcadores (a lista do mês aparece abaixo); telas maiores: títulos */}
                       {items.length > 0 && <span className="mt-1 flex flex-wrap justify-center gap-0.5 sm:hidden" aria-hidden>{items.slice(0, 4).map((e) => <span key={e.id} className={cn("h-1.5 w-1.5 rounded-full", TYPE[e.type]?.[1])} />)}</span>}
-                      {items.map((e) => <a key={e.id} href={link({ evento: e.id })} className="mt-0.5 hidden items-center gap-1 truncate rounded px-1 text-[10px] font-semibold text-navy hover:bg-canvas sm:flex"><span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", TYPE[e.type]?.[1])} /><span className="truncate">{e.title}</span></a>)}
+                      {items.map((e) => <Link key={e.id} href={link({ evento: e.id })} className="mt-0.5 hidden items-center gap-1 truncate rounded px-1 text-xs font-semibold text-navy hover:bg-canvas sm:flex"><span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", TYPE[e.type]?.[1])} /><span className="truncate">{e.title}</span></Link>)}
                     </div>
                   );
                 })}
               </div>
               <ul className="mt-3 divide-y divide-line sm:hidden">
                 {all.map((e) => (
-                  <li key={e.id}><a href={link({ evento: e.id })} className="flex items-center gap-3 py-2.5">
+                  <li key={e.id}><Link href={link({ evento: e.id })} className="flex items-center gap-3 py-2.5">
                     <span className="w-12 shrink-0 rounded-lg bg-navy-50 py-1 text-center text-xs font-bold text-navy">{dateBR(e.date, { day: "2-digit", month: "short" })}</span>
-                    <span className={cn("h-2 w-2 shrink-0 rounded-full", TYPE[e.type]?.[1])} /><span className="text-sm font-semibold text-navy">{e.title}</span></a></li>
+                    <span className={cn("h-2 w-2 shrink-0 rounded-full", TYPE[e.type]?.[1])} /><span className="text-sm font-semibold text-navy">{e.title}</span></Link></li>
                 ))}
                 {!all.length && <li className="py-4 text-center text-sm text-muted">Nada neste mês.</li>}
               </ul>
@@ -117,16 +118,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
             <ul className="divide-y divide-line">
               {week.map((d) => (
                 <li key={d} className="flex gap-3 py-3"><span className="w-20 shrink-0 text-sm font-bold text-navy">{dateBR(d, { weekday: "short", day: "2-digit", month: "2-digit" })}</span>
-                  <span className="space-y-1">{all.filter((e) => e.date === d).map((e) => <a key={e.id} href={link({ evento: e.id })} className="block text-sm text-ink hover:text-orange">{e.title}</a>)}</span></li>
+                  <span className="space-y-1">{all.filter((e) => e.date === d).map((e) => <Link key={e.id} href={link({ evento: e.id })} className="block py-1.5 text-[15px] text-ink hover:text-orange-700">{e.title}</Link>)}</span></li>
               ))}
             </ul>
           )}
           {view === "lista" && (
             <ul className="divide-y divide-line">
               {all.map((e) => (
-                <li key={e.id}><a href={link({ evento: e.id })} className="flex items-center gap-3 py-3 hover:bg-canvas">
+                <li key={e.id}><Link href={link({ evento: e.id })} className="flex items-center gap-3 py-3 hover:bg-canvas">
                   <span className="w-14 shrink-0 rounded-lg bg-navy-50 py-1 text-center text-xs font-bold text-navy">{dateBR(e.date, { day: "2-digit", month: "short" })}</span>
-                  <span className="text-sm font-semibold text-navy">{e.title}</span><Badge tone="gray" className="ml-auto">{TYPE[e.type]?.[0]}</Badge></a></li>
+                  <span className="text-sm font-semibold text-navy">{e.title}</span><Badge tone="gray" className="ml-auto">{TYPE[e.type]?.[0]}</Badge></Link></li>
               ))}
               {!all.length && <li className="py-6 text-center text-sm text-muted">Nada neste mês.</li>}
             </ul>
@@ -134,7 +135,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
           <p className="mt-3 text-xs text-muted">O calendário letivo oficial da rede será incluído após sua publicação. Datas comemorativas e feriados nacionais/estaduais de data fixa já estão disponíveis.</p>
         </Card>
 
-        <div className="space-y-4">
+        {/* celular: a data tocada aparece no topo, não no fim da página */}
+        <div className={cn("space-y-4", selected && "max-lg:order-first")}>
           {selected && (
             <Card className="p-5">
               <Badge tone="orange">{TYPE[selected.type]?.[0]}</Badge>
@@ -142,26 +144,26 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
               <p className="text-sm text-muted">{dateBR(selected.date, { weekday: "long", day: "2-digit", month: "long" })}</p>
               {selected.notes && <p className="mt-2 text-sm">{selected.notes}</p>}
               {selected.personal ? (
-                <form action={deletePersonalEvent} className="mt-3"><input type="hidden" name="id" value={selected.id} /><Button size="sm" variant="danger">Excluir compromisso</Button></form>
+                <form action={deletePersonalEvent} className="mt-3"><input type="hidden" name="id" value={selected.id} /><ConfirmDelete label="Excluir compromisso" question="Excluir?" size="md" /></form>
               ) : (
                 <>
                   <p className="mt-4 text-sm font-bold text-navy">Materiais relacionados</p>
-                  <div className="mt-2 space-y-2">{related.map((r) => <MaterialCard key={r.id} m={r} />)}</div>
+                  <div className="mt-2 space-y-2">{related.map((r) => <MaterialLine key={r.id} m={r} download={r.is_free_sample || ctx.hasAccess || ctx.isStaff} />)}</div>
                   {!related.length && <p className="mt-1 text-sm text-muted">Ainda não há materiais sobre este tema para o seu ano.</p>}
-                  <Link href={`/app/planejador/novo?data=${selected.date}&tema=${encodeURIComponent(selected.title)}`} className="mt-3 inline-block text-sm font-semibold text-navy underline">Planejar aula sobre este tema</Link>
+                  <Link href={`/app/planejador/novo?data=${selected.date}&tema=${encodeURIComponent(selected.title)}`} className="mt-3 inline-flex h-11 items-center text-sm font-semibold text-navy underline underline-offset-4">Planejar aula sobre este tema</Link>
                 </>
               )}
             </Card>
           )}
-          <Card className="p-5">
+          <Card className={cn("p-5", selected && "max-lg:hidden")}>
             <p className="font-extrabold text-navy">Novo compromisso</p>
             {!personalGate.allowed ? <div className="mt-3"><LockedFeature title="Seus compromissos no calendário" text="Com a assinatura, você anota reuniões, entregas e lembretes junto às datas pedagógicas." /></div> : (
             <form action={addPersonalEvent} className="mt-3 space-y-3">
               <Field label="Título"><Input name="title" required maxLength={120} /></Field>
               <Field label="Data"><Input type="date" name="starts_on" required defaultValue={todayIso} /></Field>
               <Field label="Anotações"><Input name="notes" maxLength={1000} /></Field>
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="remind" className="h-4 w-4 accent-[#FF7A00]" />Lembrar-me</label>
-              <Button className="w-full">Adicionar</Button>
+              <label className="flex min-h-11 items-center gap-3 text-[15px]"><input type="checkbox" name="remind" className="h-5 w-5 accent-[#FF7A00]" />Lembrar-me</label>
+              <SubmitButton className="w-full" pendingText="Adicionando...">Adicionar</SubmitButton>
             </form>)}
           </Card>
         </div>
