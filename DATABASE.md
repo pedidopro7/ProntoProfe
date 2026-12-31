@@ -30,6 +30,13 @@ Migration 030 (`20261231000030_texto_plano`): preparada, **não aplicada**. Troc
 - `founder_register/founder_retry/founder_cancel` (admin), `claim_founder` (professora, fim do cadastro), `founder_try_activate` (interna; também na rotina diária). Assinatura `provider='manual'`, `billing_method` nulo: não gera cobrança.
 - `has_active_subscription` respeita `current_period_start`; `apply_grades` recusa dois anos para fundadora.
 
+## Limite, temas, datas e painel (031)
+- `app_settings.downloads.activities_per_month` (nulo = sem limite) e `teacher_limits(user_id, activities_per_month)` para exceções. `my_download_quota()` → `{limit, used, resets_on}`; `activities_per_month()` é o único número público. `register_download` recusa com `LIMITE_MENSAL` (P0003).
+- Conta a atividade no mês do **primeiro** download dela; `activity_key` junta a folha comum e a `-MAI`. Equipe não tem limite.
+- `materials.theme`, `materials.category` (tipo) e `materials.holiday` → `holidays(slug, name, rule, …)`; `upcoming_holidays()` usa `app_settings.holidays.days_before`.
+- `admin_activity_report(dias)` e `admin_teacher_activity(professor)`: só equipe.
+- Bucket público `material-previews` (só imagens com marca). `close_clean_covers()` fecha `material-covers` quando nenhuma atividade o usa mais.
+
 ## Funções principais
 `has_active_subscription`, `has_grade`, `can_download_grade` (parâmetro de usuário forçado a `auth.uid()` para clientes via `effective_user`), `material_visible`, `complete_onboarding`, `request_grade_change`, `review_grade_change` (admin), `apply_grades` (interna), `set_material_status`, `publish_due_materials` (service), `register_download`, `admin_metrics` (staff), `handle_new_user` (gatilho), `guard_profile_update` (impede alterar papel/licença/rede/séries/suspensão).
 

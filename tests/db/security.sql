@@ -663,4 +663,103 @@ begin
   insert into results(test, ok) values ('Cupom: teste não deixa registros', not exists (select 1 from public.coupons where code like 'SEC_TEST_C29%'));
 end $$;
 
+-- ===== Limite mensal de atividades, datas, painel e prévias (migration 031) — tudo desfeito ao final =====
+do $$
+declare
+  adm uuid := (select id from auth.users where email = 'e2e.admin@prontoprofe.test');
+  u uuid := (select id from auth.users where email = 'e2e.gratuito@prontoprofe.test');
+  net uuid := (select id from public.networks where slug = 'sme-sp');
+  g1 uuid := (select id from public.grades where code = 'EF1-1');
+  sj uuid := (select id from public.subjects where slug = 'matematica');
+  ids uuid[]; mai uuid; r jsonb := '[]'; j jsonb; b boolean; n int; i int;
+begin
+  begin
+    perform pg_temp.as_postgres();
+    delete from public.downloads where user_id = u;
+    delete from public.teacher_limits where user_id = u;
+    update public.app_settings set value = value || '{"activities_per_month":3,"per_hour":40,"per_day":150}' where key = 'downloads';
+    -- 5 atividades grátis de teste + a versão em maiúscula da primeira
+    for i in 1..6 loop
+      insert into public.materials (network_id, grade_id, subject_id, kind, title, slug, code, status, is_free_sample, published_at)
+        values (net, g1, sj, 'activity', 'Teste 031', 'sec-031-' || i, case i when 6 then 'SEC-031-1-MAI' else 'SEC-031-' || i end, 'published', true, now()) returning id into mai;
+      insert into public.material_files (material_id, file_role, storage_bucket, storage_path)
+        select mai, x, 'bundled', 'x.pdf' from unnest(array['main','main_bw','coloring','answer_key']) x;
+      ids := ids || mai;
+    end loop;
+
+    perform pg_temp.as_user(u);
+    foreach i in array array[1,2,3] loop perform public.register_download(ids[i], 'main'); end loop;
+    j := public.my_download_quota();
+    r := r || jsonb_build_array(jsonb_build_array('Limite: 3 atividades diferentes contam 3', (j->>'used')::int = 3 and (j->>'limit')::int = 3));
+    begin perform public.register_download(ids[4], 'main'); b := false; exception when others then b := sqlerrm = 'LIMITE_MENSAL' and sqlstate = 'P0003'; end;
+    r := r || jsonb_build_array(jsonb_build_array('Limite: a 4ª atividade diferente é recusada', b));
+    begin
+      perform public.register_download(ids[1], 'main'); perform public.register_download(ids[1], 'main_bw');
+      perform public.register_download(ids[1], 'coloring'); perform public.register_download(ids[1], 'answer_key');
+      perform public.register_download(ids[6], 'main'); b := (public.my_download_quota()->>'used')::int = 3;
+    exception when others then b := false; end;
+    r := r || jsonb_build_array(jsonb_build_array('Limite: repetir, P&B, colorir, guia e MAIÚSCULA não contam', b));
+
+    perform pg_temp.as_postgres();
+    update public.downloads set created_at = created_at - interval '40 days' where user_id = u and material_id = ids[2];
+    perform pg_temp.as_user(u);
+    begin perform public.register_download(ids[4], 'main'); b := true; exception when others then b := false; end;
+    r := r || jsonb_build_array(jsonb_build_array('Limite: atividade de outro mês não ocupa a cota deste', b));
+    begin perform public.register_download(ids[2], 'main'); b := (public.my_download_quota()->>'used')::int = 3; exception when others then b := false; end;
+    r := r || jsonb_build_array(jsonb_build_array('Limite: baixar de novo o que é de outro mês continua livre', b));
+
+    perform pg_temp.as_anon();
+    begin b := public.activities_per_month() = 3; exception when others then b := false; end;
+    r := r || jsonb_build_array(jsonb_build_array('Limite: o site público lê só o número do plano', b));
+    begin perform public.my_download_quota(); b := false; exception when others then b := true; end;
+    r := r || jsonb_build_array(jsonb_build_array('Limite: visitante não consulta a cota de ninguém', b));
+    perform pg_temp.as_user(u);
+    begin insert into public.teacher_limits (user_id, activities_per_month) values (u, 999); b := false; exception when others then b := true; end;
+    r := r || jsonb_build_array(jsonb_build_array('Limite: professor não muda o próprio limite', b));
+    begin perform public.downloads_used(adm); b := false; exception when insufficient_privilege then b := true; end;
+    r := r || jsonb_build_array(jsonb_build_array('Limite: professor não consulta o uso de outra pessoa', b));
+    begin perform public.admin_activity_report(30); b := false; exception when insufficient_privilege then b := true; end;
+    begin perform public.admin_teacher_activity(adm); b := false; exception when insufficient_privilege then b := b; end;
+    r := r || jsonb_build_array(jsonb_build_array('Painel: professor não vê o relatório de downloads', b));
+    begin insert into public.holidays (slug, name, rule, month, day) values ('sec-x', 'x', 'fixa', 1, 1); b := false; exception when others then b := true; end;
+    r := r || jsonb_build_array(jsonb_build_array('Datas: professor não cadastra', b));
+    begin insert into storage.objects (bucket_id, name) values ('material-previews', 'sec/x.webp'); b := false; exception when others then b := true; end;
+    r := r || jsonb_build_array(jsonb_build_array('Prévias: professor não grava imagens', b));
+
+    begin perform public.close_clean_covers(); b := false; exception when insufficient_privilege then b := true; end;
+    r := r || jsonb_build_array(jsonb_build_array('Prévias: professor não executa a etapa final', b));
+    perform pg_temp.as_postgres();
+    update public.materials set cover_url = 'https://x/material-covers/a.webp' where id = ids[1];
+    perform pg_temp.as_user(adm);
+    n := public.close_clean_covers();
+    r := r || jsonb_build_array(jsonb_build_array('Prévias: não fecha as capas enquanto houver folha sem marca', n >= 1 and exists (select 1 from public.materials where id = ids[1] and cover_url like '%/material-covers/%')));
+    perform pg_temp.as_user(adm);
+    insert into public.teacher_limits (user_id, activities_per_month) values (u, 5);
+    perform pg_temp.as_user(u);
+    begin perform public.register_download(ids[5], 'main'); b := (public.my_download_quota()->>'limit')::int = 5; exception when others then b := false; end;
+    r := r || jsonb_build_array(jsonb_build_array('Limite: exceção dada pelo admin vale na hora', b));
+    perform pg_temp.as_user(adm);
+    update public.teacher_limits set activities_per_month = null where user_id = u;
+    r := r || jsonb_build_array(jsonb_build_array('Limite: exceção vazia = sem limite', (public.admin_teacher_activity(u)->'limit') = 'null'::jsonb));
+    r := r || jsonb_build_array(jsonb_build_array('Limite: equipe não tem limite', (public.my_download_quota()->'limit') = 'null'::jsonb));
+
+    select x into j from jsonb_array_elements(public.admin_activity_report(90)->'teachers') x where x->>'id' = u::text;
+    r := r || jsonb_build_array(jsonb_build_array('Painel: conta atividades diferentes, não arquivos', (j->>'total')::int = 5 and (j->>'month')::int = 5 and j->>'top_subject' = 'Matemática'));
+    j := public.admin_teacher_activity(u);
+    r := r || jsonb_build_array(jsonb_build_array('Painel: 12 semanas e 12 meses por professor', jsonb_array_length(j->'weeks') = 12 and jsonb_array_length(j->'months') = 12 and (j->'months'->11->>'n')::int = 5));
+
+    r := r || jsonb_build_array(jsonb_build_array('Datas: Páscoa de 2025 a 2028', public.easter(2025) = '2025-04-20' and public.easter(2026) = '2026-04-05' and public.easter(2027) = '2027-03-28' and public.easter(2028) = '2028-04-16'));
+    select count(*) into n from public.upcoming_holidays('2027-03-02') where slug = 'pascoa';
+    r := r || jsonb_build_array(jsonb_build_array('Datas: Páscoa não aparece 26 dias antes', n = 0));
+    select days_left into n from public.upcoming_holidays('2027-03-03') where slug = 'pascoa';
+    r := r || jsonb_build_array(jsonb_build_array('Datas: Páscoa aparece 25 dias antes', n = 25));
+    select days_left into n from public.upcoming_holidays('2026-12-31') where slug = 'aniversario-sao-paulo';
+    r := r || jsonb_build_array(jsonb_build_array('Datas: a contagem atravessa a virada do ano', n = 25));
+    raise exception 'DESFAZER' using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null; end;
+  perform pg_temp.as_postgres();
+  insert into results(test, ok) select x->>0, (x->>1)::boolean from jsonb_array_elements(r) x;
+  insert into results(test, ok) values ('Limite: teste não deixa registros', not exists (select 1 from public.materials where code like 'SEC-031%'));
+end $$;
+
 select n, ok, test, detail from results order by n;
