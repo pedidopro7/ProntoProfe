@@ -9,6 +9,7 @@
 - Menu: Início, Atividades, Buscar e Biblioteca; Planejador, Calendário e Relatórios em "Outras ferramentas".
 - Encaixe para busca por pedido, desligado (`src/lib/smart-search.ts`, `docs/BUSCA-POR-PEDIDO.md`).
 - Migration 031 (aplicada em 31/12/2026).
+- `/fundadoras`: o limite mensal, igual ao dos outros planos, aparece na oferta e nas dúvidas.
 
 ## 0.20.0 — 2026-12-31 (auditoria: busca, prévias, painel e assinatura)
 - **Corrigido:** "frações" trazia "Senha forte, senha fraca". A busca agora separa -ção/-ções de palavras parecidas, entende "3º ano" como filtro de ano e trata o código (M-03-01) como uma palavra só. Título com a palavra vem antes.

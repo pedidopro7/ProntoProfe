@@ -30,7 +30,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
       </Card>
       <Card id="atividades" className="mb-5 scroll-mt-6 p-5">
         <p className="font-extrabold text-navy">Atividades por professor</p>
-        <p className="mt-1 max-w-2xl text-sm text-muted">Conta só atividade diferente. Baixar a mesma de novo, em cor, preto e branco, para colorir, em letra maiúscula ou o guia não conta. O que já foi baixado continua livre nos meses seguintes. A equipe não tem limite.</p>
+        <p className="mt-1 max-w-2xl text-sm text-muted">Conta só atividade diferente. Baixar a mesma de novo, em cor, preto e branco, para colorir, em letra maiúscula ou o guia não conta. O que já foi baixado continua livre nos meses seguintes. Vale também para as fundadoras. A equipe não tem limite. Se mudar o número, o texto da página /fundadoras também precisa mudar.</p>
         {sp.ok === "atividades" && <div className="mt-3"><Alert tone="success">Regras salvas. Já estão valendo.</Alert></div>}
         <form action={saveActivityRules} className="mt-4 flex flex-wrap items-end gap-4">
           <label className="block text-sm font-semibold text-navy">Atividades diferentes por mês<Input name="activities_per_month" type="number" min={0} max={1000} defaultValue={setting("downloads").activities_per_month ?? ""} placeholder="sem limite" className="mt-1 max-w-40" /></label>
