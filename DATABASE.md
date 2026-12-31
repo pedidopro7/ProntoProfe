@@ -4,7 +4,7 @@ Migrations (aplicadas, em ordem): `..01_core_schema`, `..02_functions_rls`, `..0
 
 ## Entidades
 - Configuração: `app_settings` (billing, catalog, contact, grade_change, downloads, watermark, access).
-- Currículo: `networks`, `grades`, `subjects`, `grade_subjects` (flag `confirmed_by_official_doc`), `curriculum_documents`, `curriculum_versions`, `learning_objectives` (flag `verified`; **nenhum código pré-cadastrado**).
+- Currículo: `networks`, `grades`, `subjects`, `grade_subjects` (flag `confirmed_by_official_doc`), `curriculum_documents`, `curriculum_versions`, `learning_objectives` (flag `verified`; 101 objetivos do 1º ano conferidos no PDF da 2ª edição, 2019; os demais ainda não cadastrados).
 - Pessoas: `profiles` (role teacher/editor/reviewer/admin, `license_code`), `teacher_grades` (slot 1/2, histórico), `grade_change_requests`, `user_devices`, `consents`, `legal_documents`.
 - Comercial: `plans`, `coupons`, `subscriptions`, `payments`, `webhook_events` (único por provedor+evento).
 - Conteúdo: `materials` (kind, status editorial, versão, código editorial único `PP-…`, objetivo curricular e fonte oficial, busca full-text pt), `material_files` (papéis `main` colorida, `main_bw` preto e branco, `coloring` para colorir, `answer_key` guia/gabarito; versões, `is_current`), `material_objectives`, `material_status_history`.

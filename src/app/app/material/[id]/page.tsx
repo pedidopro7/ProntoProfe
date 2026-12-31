@@ -75,7 +75,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             )}
             {objectives.length ? (
               <ul className="mt-3 space-y-2 text-[15px]">
-                {objectives.map((o, i) => <li key={i} className="flex gap-2">{o.code && <Badge tone="navy" className="shrink-0">{o.code}</Badge>}<span>{o.description}</span></li>)}
+                {objectives.map((o, i) => <li key={i} className="flex gap-2">{o.code && o.code !== m.curriculum_code && <Badge tone="navy" className="shrink-0">{o.code}</Badge>}<span>{o.description}</span></li>)}
               </ul>
             ) : m.curriculum_code ? null : <p className="mt-2 text-sm text-muted">{m.is_demo ? "Material demonstrativo: vínculo curricular pendente de revisão pedagógica." : "Vínculo curricular em revisão."}</p>}
           </Card>

@@ -5,6 +5,7 @@
 - Área logada com menos idas ao servidor; `/amostras` passa a ser estática.
 - Next 15.5.31, sharp 0.35.6, vitest 4: `npm audit` sem avisos.
 - WhatsApp de atendimento em `/contato`.
+- Currículo: 101 objetivos oficiais (SME-SP, 2ª edição, 2019) cadastrados com página e ligados às 180 atividades de fevereiro do 1º ano. A página do material mostra o texto do objetivo.
 
 ## 0.17.0 — 2026-12-30 (liberação das fundadoras)
 - Admin → Fundadoras: registrar compra, limite de 50 vagas, convite no WhatsApp, liberação automática pelo e-mail confirmado, cancelamento e CSV (migration 028).

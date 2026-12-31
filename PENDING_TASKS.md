@@ -20,6 +20,7 @@
 - Supabase **Pro** (backups restauráveis) antes de escalar a cobrança — hoje plano Free, sem backup.
 - Credenciais **sandbox** do Mercado Pago (Access Token de teste + segredo do webhook de teste) para homologar sem cobrança real: configurar como variáveis da Vercel em um ambiente Preview (nunca no chat).
 - Regra comercial: cancelar a assinatura do cartão no Mercado Pago quando o acesso expira por falta de pagamento? (AUDITORIA B7)
+- **Códigos curriculares do pacote geral (1º ao 5º ano):** 179 das 208 atividades do 1º–4º ano com código exibido (208 dos 238 materiais, contando a letra maiúscula) não batem com o PDF oficial de 2019; os do 5º ano foram retidos pelo mesmo motivo. Sugestões em `docs/conferencia-codigos-2019.xlsx`; aguarda decisão do responsável. Os guias em PDF imprimem o código antigo.
 - Cupons prontos para uso (029). Testar o primeiro cupom real com um pagamento Pix de valor baixo.
 
 ## Novas (10/12) — detalhes em CHECKPOINT.md
