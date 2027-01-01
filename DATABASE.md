@@ -35,7 +35,7 @@ Migration 030 (`20261231000030_texto_plano`): preparada, **não aplicada**. Troc
 - Conta a atividade no mês do **primeiro** download dela; `activity_key` junta a folha comum e a `-MAI`. Equipe não tem limite.
 - `materials.theme`, `materials.category` (tipo) e `materials.holiday` → `holidays(slug, name, rule, …)`; `upcoming_holidays()` usa `app_settings.holidays.days_before`.
 - `admin_activity_report(dias)` e `admin_teacher_activity(professor)`: só equipe.
-- Bucket público `material-previews` (só imagens com marca). `close_clean_covers()` fecha `material-covers` quando nenhuma atividade o usa mais.
+- Bucket público `material-previews` (só imagens com marca). `close_clean_covers()` fecha `material-covers` quando nenhuma atividade o usa mais; as capas sem marca ficam em `material-covers/limpas/<atividade>/`.
 
 ## Funções principais
 `has_active_subscription`, `has_grade`, `can_download_grade` (parâmetro de usuário forçado a `auth.uid()` para clientes via `effective_user`), `material_visible`, `complete_onboarding`, `request_grade_change`, `review_grade_change` (admin), `apply_grades` (interna), `set_material_status`, `publish_due_materials` (service), `register_download`, `admin_metrics` (staff), `handle_new_user` (gatilho), `guard_profile_update` (impede alterar papel/licença/rede/séries/suspensão).

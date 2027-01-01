@@ -1,5 +1,10 @@
 # Status do projeto — homologação técnica (05/12/2026)
 
+## 01/01/2027 — marca d'água aplicada e cópias antigas descartadas
+- 810 capas em `material-previews`, nenhuma apontando para arquivo inexistente; 12 conferidas a olho.
+- Fechar o bucket não limpa o CDN: cópias sem marca abriam 28 h depois. As 816 capas limpas foram movidas para `limpas/<caminho>` no mesmo bucket privado (conteúdo conferido por impressão digital) e 30 endereços antigos testados passaram a recusar.
+- A função temporária `limpar-copias-capas` ficou desativada no Supabase (responde 410); pode ser excluída no painel.
+
 ## 31/12/2026 — 0.21.2, um ano por professor
 - Migration 032 aplicada em 31/12/2026 com autorização do responsável.
 - `security.sql` em Postgres local: 170 de 171 (a falha "Cobertura" depende de dados curriculares que a cópia não tem). Com a regra antiga, o plano de um ano ganhava o segundo ano; com a nova, é recusado.
@@ -9,7 +14,7 @@
 - Testado com banco simulado: 30 fluxos de toque, mais troca de ano mantendo a matéria e o "voltar"; telas em 360, 390, 768, 1024 e 1440 px. Não testado: login real e celular físico.
 
 ## 31/12/2026 — 0.21.0, atividades no centro
-- Migrations 030 e 031 aplicadas em 31/12/2026 com autorização do responsável. Falta: Painel → Configurações → "Aplicar a marca" (uma vez, com a página aberta até terminar).
+- Migrations 030 e 031 aplicadas em 31/12/2026 com autorização do responsável. Marca aplicada pelo responsável em 31/12/2026.
 - Migration 031 ensaiada em Postgres local com os 630 códigos reais: 166 de 167 regras de `security.sql` passaram; a que falhou ("Cobertura") depende de dados curriculares que a cópia local não tem.
 - Telas com banco simulado: 30 fluxos no tamanho de celular e todas as telas em 360, 390, 768 e 1440 px. Botão da marca d'água testado com armazenamento simulado, incluindo falha e nova tentativa.
 - Não testado: login real, celular físico, e2e completo, aplicação da marca no armazenamento real.

@@ -2,7 +2,6 @@
 
 ## Atividades no centro (0.21.0)
 - O limite de 10 vale também para quem já assina e para as fundadoras.
-- Responsável: clicar uma vez em Configurações → "Aplicar a marca". Até lá as prévias antigas continuam sem marca.
 - **Conteúdo que falta criar:** nenhuma cruzadinha; nenhuma folha de Páscoa, Natal, Dia das Mães, Dia dos Pais e outras datas. Os botões aparecem sozinhos quando as folhas forem publicadas com o tipo ou a data.
 - Temas organizados por título e assunto: conferir e ajustar no cadastro de cada atividade.
 - Pagamento iniciado com um ano e segundo ano pedido antes de o Pix cair: hoje não é conferido na confirmação.
