@@ -78,7 +78,8 @@ export async function buildWeek(_: unknown, fd: FormData) {
   const month = days[0].getUTCMonth() + 1;
 
   const base = () => {
-    let q = supabase.from("materials").select("id,title,kind,reference_month,subject:subjects(name)").eq("status", "published").eq("grade_id", grade_id);
+    let q = supabase.from("materials").select("id,title,kind,reference_month,subject:subjects(name)").eq("status", "published").eq("grade_id", grade_id)
+      .or("code.is.null,code.not.like.*-MAI"); // a mesma folha em maiúscula não ocupa outro dia da semana
     if (subject_id) q = q.eq("subject_id", subject_id);
     return q;
   };

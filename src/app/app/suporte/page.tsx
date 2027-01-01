@@ -17,14 +17,16 @@ async function openTicket(fd: FormData) {
   const { data: { user } } = await supabase.auth.getUser();
   const subject = String(fd.get("subject") ?? "").trim().slice(0, 140);
   const message = String(fd.get("message") ?? "").trim().slice(0, 5000);
-  if (!user || !subject || !message) return;
-  if (!(await allow("ticket", user.id, 5, 3600))) return;
-  await supabase.from("support_tickets").insert({ user_id: user.id, email: user.email, subject, message });
+  if (!user) redirect("/entrar");
+  if (!subject || !message) return;
+  if (!(await allow("ticket", user.id, 5, 3600))) redirect("/app/suporte?erro=muitas");
+  const { error } = await supabase.from("support_tickets").insert({ user_id: user.id, email: user.email, subject, message });
+  if (error) { console.error("[suporte]", error.message); redirect("/app/suporte?erro=envio"); }
   revalidatePath("/app/suporte");
   redirect("/app/suporte?enviado=1");
 }
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ enviado?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ enviado?: string; erro?: string }> }) {
   const sp = await searchParams;
   const { supabase, user } = await requireTeacher();
   const { data } = await supabase.from("support_tickets").select("*").eq("user_id", user.id).order("created_at", { ascending: false });
@@ -32,6 +34,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
     <div className="mx-auto max-w-3xl space-y-5">
       <PageHeader icon={<LifeBuoy />} title="Ajuda" subtitle="Veja as dúvidas mais comuns ou escreva para a equipe." />
       {sp.enviado && <Alert tone="success">Mensagem enviada. Responderemos em breve.</Alert>}
+      {sp.erro && <Alert tone="error">{sp.erro === "muitas" ? "Você enviou várias mensagens em pouco tempo. Aguarde um pouco e envie de novo." : "Não foi possível enviar sua mensagem. Tente de novo."}</Alert>}
       <section className="space-y-2" aria-label="Dúvidas frequentes">
         {FAQ.map(([p, r]) => <Disclosure key={p} title={p}><p className="text-[15px] leading-relaxed text-ink">{r}</p></Disclosure>)}
       </section>

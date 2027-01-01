@@ -59,7 +59,10 @@ export async function deleteAccount(_: unknown, fd: FormData) {
   // liberada pelo admin (fundadoras): não há botão de cancelar, o atendimento encerra a vaga e exclui
   if (subs?.some((x) => x.provider === "manual")) return { error: "Sua vaga de fundadora está ativa. Peça a exclusão da conta pelo Atendimento e faremos o encerramento." };
   if (subs?.length) return { error: "Cancele sua assinatura antes de excluir a conta." };
-  await admin.from("audit_logs").insert({ actor_id: null, action: "account.deleted", entity: "profile", entity_id: user.id });
+  // a exclusão apaga os pagamentos junto; o registro financeiro exigido em lei fica na auditoria, sem nome nem e-mail
+  const { data: paid, error: payError } = await admin.from("payments").select("provider,provider_payment_id,amount_cents,status,paid_at").eq("user_id", user.id).not("paid_at", "is", null);
+  const log = payError ? payError : (await admin.from("audit_logs").insert({ actor_id: null, action: "account.deleted", entity: "profile", entity_id: user.id, details: { payments: paid } })).error;
+  if (log) { console.error("[excluir-conta]", log.message); return { error: "Não foi possível excluir agora. Tente novamente." }; }
   const { error } = await admin.auth.admin.deleteUser(user.id); // cascata remove perfil, planejamentos, relatórios etc.
   if (error) return { error: "Não foi possível excluir agora. Tente novamente." };
   await supabase.auth.signOut();
