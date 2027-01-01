@@ -54,17 +54,17 @@ footer{text-align:center;padding:30px;color:#64748b}
 <form id="form-planner" method="post" action="/api/planner">
 <label>Escolha a capa do seu planner</label>
 <div class="capas" id="capas">
-<label class="capa-op sel"><input type="radio" name="capa" value="professora" checked><img src="/planner2027/capa-professora.jpg" alt="Capa com professora ilustrada em rosa">Professora 1</label>
-<label class="capa-op"><input type="radio" name="capa" value="prof-2-cacheada"><img src="/planner2027/capa-prof-2-cacheada.jpg" alt="Capa com professora de cabelo cacheado e vestido lilás" loading="lazy">Professora 2</label>
-<label class="capa-op"><input type="radio" name="capa" value="prof-3-loira"><img src="/planner2027/capa-prof-3-loira.jpg" alt="Capa com professora de óculos com caderno na mão" loading="lazy">Professora 3</label>
-<label class="capa-op"><input type="radio" name="capa" value="prof-4-lousa"><img src="/planner2027/capa-prof-4-lousa.jpg" alt="Capa com professora escrevendo na lousa" loading="lazy">Professora 4</label>
-<label class="capa-op"><input type="radio" name="capa" value="prof-5-leitura"><img src="/planner2027/capa-prof-5-leitura.jpg" alt="Capa com professora lendo na poltrona" loading="lazy">Professora 5</label>
-<label class="capa-op"><input type="radio" name="capa" value="prof-6-trancas"><img src="/planner2027/capa-prof-6-trancas.jpg" alt="Capa com professora de tranças com livros" loading="lazy">Professora 6</label>
-<label class="capa-op"><input type="radio" name="capa" value="prof-7-black-power"><img src="/planner2027/capa-prof-7-black-power.jpg" alt="Capa com professora de black power lendo na poltrona" loading="lazy">Professora 7</label>
-<label class="capa-op"><input type="radio" name="capa" value="lousa"><img src="/planner2027/capa-lousa.jpg" alt="Capa lousa">Lousa</label>
-<label class="capa-op"><input type="radio" name="capa" value="doodles"><img src="/planner2027/capa-doodles.jpg" alt="Capa doodles">Doodles</label>
-<label class="capa-op"><input type="radio" name="capa" value="floral"><img src="/planner2027/capa-floral.jpg" alt="Capa floral">Floral</label>
-<label class="capa-op"><input type="radio" name="capa" value="arcoiris"><img src="/planner2027/capa-arcoiris.jpg" alt="Capa arco-íris pastel">Arco-íris</label>
+<label class="capa-op sel"><input type="radio" name="capa" value="professora" checked><img src="/planner2027/mini/capa-professora.jpg" alt="Capa com professora ilustrada em rosa">Professora 1</label>
+<label class="capa-op"><input type="radio" name="capa" value="prof-2-cacheada"><img src="/planner2027/mini/capa-prof-2-cacheada.jpg" alt="Capa com professora de cabelo cacheado e vestido lilás" loading="lazy">Professora 2</label>
+<label class="capa-op"><input type="radio" name="capa" value="prof-3-loira"><img src="/planner2027/mini/capa-prof-3-loira.jpg" alt="Capa com professora de óculos com caderno na mão" loading="lazy">Professora 3</label>
+<label class="capa-op"><input type="radio" name="capa" value="prof-4-lousa"><img src="/planner2027/mini/capa-prof-4-lousa.jpg" alt="Capa com professora escrevendo na lousa" loading="lazy">Professora 4</label>
+<label class="capa-op"><input type="radio" name="capa" value="prof-5-leitura"><img src="/planner2027/mini/capa-prof-5-leitura.jpg" alt="Capa com professora lendo na poltrona" loading="lazy">Professora 5</label>
+<label class="capa-op"><input type="radio" name="capa" value="prof-6-trancas"><img src="/planner2027/mini/capa-prof-6-trancas.jpg" alt="Capa com professora de tranças com livros" loading="lazy">Professora 6</label>
+<label class="capa-op"><input type="radio" name="capa" value="prof-7-black-power"><img src="/planner2027/mini/capa-prof-7-black-power.jpg" alt="Capa com professora de black power lendo na poltrona" loading="lazy">Professora 7</label>
+<label class="capa-op"><input type="radio" name="capa" value="lousa"><img src="/planner2027/mini/capa-lousa.jpg" alt="Capa lousa">Lousa</label>
+<label class="capa-op"><input type="radio" name="capa" value="doodles"><img src="/planner2027/mini/capa-doodles.jpg" alt="Capa doodles">Doodles</label>
+<label class="capa-op"><input type="radio" name="capa" value="floral"><img src="/planner2027/mini/capa-floral.jpg" alt="Capa floral">Floral</label>
+<label class="capa-op"><input type="radio" name="capa" value="arcoiris"><img src="/planner2027/mini/capa-arcoiris.jpg" alt="Capa arco-íris pastel">Arco-íris</label>
 </div>
 <label for="nome">Seu nome (como quer na capa)</label><input id="nome" required name="nome" maxlength="80" autocomplete="name" placeholder="Ex.: Profª Mariana Silva">
 <label for="serie_2027">Série/ano em que vai dar aula em 2027</label><select id="serie_2027" required name="serie_2027"><option value="">Selecione</option><option>1º ano</option><option>2º ano</option><option>3º ano</option><option>4º ano</option><option>5º ano</option><option>Ainda não sei</option></select>
@@ -104,7 +104,7 @@ footer{text-align:center;padding:30px;color:#64748b}
 document.querySelectorAll('.capa-op input').forEach(function(r){r.addEventListener('change',function(){
  document.querySelectorAll('.capa-op').forEach(function(e){e.classList.remove('sel')});
  r.closest('.capa-op').classList.add('sel');
- document.getElementById('capa-grande').src=r.closest('.capa-op').querySelector('img').src;
+ document.getElementById('capa-grande').src=r.closest('.capa-op').querySelector('img').src.replace('/mini/','/');
 })});
 
 var f=document.getElementById('form-planner'),b=f.querySelector('button'),er=document.getElementById('erro');
