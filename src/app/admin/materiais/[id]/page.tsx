@@ -69,11 +69,12 @@ export default async function Page({ params, searchParams }: { params: Promise<{
               </form>
             )}
             {m.status === "published" && <p className="mt-2 rounded-xl bg-green-50 p-3 text-sm font-semibold text-green-800">Publicado — visível para professores do {t.grades.find((g) => g.id === m.grade_id)?.name}.</p>}
+            {m.status === "scheduled" && <p className="mt-2 rounded-xl bg-navy-50 p-3 text-sm font-semibold text-navy">Agendado para {dateBR(m.scheduled_for)}.</p>}
             <p className="mt-5 text-sm font-bold text-navy">Outro status</p>
             <form action={changeStatus} className="mt-3 space-y-2">
               <input type="hidden" name="id" value={id} />
               <Select name="status">{options.map((s) => <option key={s} value={s}>{EDITORIAL_STATUS[s]}</option>)}</Select>
-              <Input name="scheduled_for" type="datetime-local" aria-label="Data de agendamento (se agendar)" />
+              {options.includes("scheduled") && <label className="block text-xs text-muted">Se agendar: dia da publicação (entra por volta das 6h)<Input name="scheduled_for" type="date" className="mt-1" /></label>}
               <Input name="note" placeholder="Observação (ex.: correções solicitadas)" />
               <Button className="w-full" variant="navy">Atualizar status</Button>
             </form>

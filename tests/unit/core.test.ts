@@ -1,3 +1,4 @@
+import { scheduleISO } from "@/lib/format";
 import { describe, it, expect } from "vitest";
 import { PDFDocument } from "pdf-lib";
 import { readFile } from "fs/promises";
@@ -103,5 +104,15 @@ describe("segurança", () => {
     expect(codes.size).toBe(500);
     expect(timingSafeEqualStr("abc", "abc")).toBe(true);
     expect(timingSafeEqualStr("abc", "abd")).toBe(false);
+  });
+});
+
+describe("agendamento de publicação por dia", () => {
+  const now = new Date("2027-01-02T02:00:00Z"); // ainda 01/01 às 23h em São Paulo
+  it("vale a meia-noite de São Paulo e só a partir de amanhã", () => {
+    expect(scheduleISO("2027-01-02", now)).toBe("2027-01-02T00:00:00-03:00");
+    expect(scheduleISO("2027-01-01", now)).toBeNull();
+    expect(scheduleISO("02/01/2027", now)).toBeNull();
+    expect(scheduleISO("", now)).toBeNull();
   });
 });

@@ -11,14 +11,19 @@ async function ctx(allowed: Role[] = ["admin"]) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/entrar");
-  const { data: p } = await supabase.from("profiles").select("role").eq("id", user.id).single();
-  if (!p || !allowed.includes(p.role as Role)) throw new Error("Acesso negado para o seu perfil.");
+  const { data: p } = await supabase.from("profiles").select("role,suspended_at").eq("id", user.id).single();
+  if (!p || p.suspended_at || !allowed.includes(p.role as Role)) throw new Error("Acesso negado para o seu perfil.");
   return { supabase, uid: user.id };
 }
 /** Trilha de auditoria (função no banco; antes os inserts eram recusados pela RLS em silêncio). */
 async function audit(supabase: Awaited<ReturnType<typeof createClient>>, _uid: string, action: string, entity: string, entity_id: string, details: object = {}) {
   const { error } = await supabase.rpc("log_admin_action", { p_action: action, p_entity: entity, p_entity_id: entity_id, p_details: details });
   if (error) console.error("audit", action, error.message);
+}
+/** Falha do banco nunca passa por sucesso: interrompe antes da auditoria e mostra a tela de erro do painel. */
+function must<T extends { error: { message: string } | null }>(r: T): T {
+  if (r.error) { console.error("[admin]", r.error.message); throw new Error("Não foi possível salvar."); }
+  return r;
 }
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 
@@ -37,8 +42,8 @@ export async function setSuspension(fd: FormData) {
   const id = s(fd, "id"); const suspend = s(fd, "suspend") === "1";
   const reason = s(fd, "reason");
   if (suspend && reason.length < 5) throw new Error("Informe o motivo da suspensão.");
-  await supabase.from("profiles").update({ suspended_at: suspend ? new Date().toISOString() : null, suspension_reason: suspend ? reason : null }).eq("id", id);
-  await supabase.from("notifications").insert({ user_id: id, title: suspend ? "Conta suspensa temporariamente" : "Conta reativada", body: suspend ? `${reason} Você pode contestar pelo Atendimento.` : "Seu acesso foi restabelecido.", link: "/app/suporte", category: "account" });
+  must(await supabase.from("profiles").update({ suspended_at: suspend ? new Date().toISOString() : null, suspension_reason: suspend ? reason : null }).eq("id", id));
+  must(await supabase.from("notifications").insert({ user_id: id, title: suspend ? "Conta suspensa temporariamente" : "Conta reativada", body: suspend ? `${reason} Você pode contestar pelo Atendimento.` : "Seu acesso foi restabelecido.", link: "/app/suporte", category: "account" }));
   await audit(supabase, uid, suspend ? "user.suspended" : "user.unsuspended", "profile", id, { reason });
   revalidatePath(`/admin/professores/${id}`);
 }
@@ -56,7 +61,7 @@ export async function setRole(fd: FormData) {
 
 export async function updateAlert(fd: FormData) {
   const { supabase, uid } = await ctx();
-  await supabase.from("abuse_alerts").update({ status: s(fd, "status"), reviewed_by: uid }).eq("id", s(fd, "id"));
+  must(await supabase.from("abuse_alerts").update({ status: s(fd, "status"), reviewed_by: uid }).eq("id", s(fd, "id")));
   await audit(supabase, uid, "abuse_alert.updated", "abuse_alert", s(fd, "id"), { status: s(fd, "status") });
   revalidatePath("/admin/alertas");
 }
@@ -72,8 +77,8 @@ export async function savePlan(fd: FormData) {
     features: s(fd, "features").split("\n").map((x) => x.trim()).filter(Boolean),
   };
   if (!row.name || !Number.isFinite(row.price_cents) || row.price_cents < 0) throw new Error("Dados inválidos");
-  if (id) await supabase.from("plans").update(row).eq("id", id);
-  else await supabase.from("plans").insert({ ...row, slug: s(fd, "slug") || `plano-${Date.now()}` });
+  if (id) must(await supabase.from("plans").update(row).eq("id", id));
+  else must(await supabase.from("plans").insert({ ...row, slug: s(fd, "slug") || `plano-${Date.now()}` }));
   await audit(supabase, uid, id ? "plan.updated" : "plan.created", "plan", id || row.name, row);
   revalidatePath("/admin/planos");
 }
@@ -101,49 +106,49 @@ export async function saveCoupon(fd: FormData) {
 export async function replyTicket(fd: FormData) {
   const { supabase } = await ctx();
   const id = s(fd, "id");
-  const { data: t } = await supabase.from("support_tickets").update({ admin_reply: s(fd, "reply") || null, status: s(fd, "status") }).eq("id", id).select("user_id,subject").single();
+  const { data: t } = must(await supabase.from("support_tickets").update({ admin_reply: s(fd, "reply") || null, status: s(fd, "status") }).eq("id", id).select("user_id,subject").single());
   if (t?.user_id && s(fd, "reply")) await supabase.from("notifications").insert({ user_id: t.user_id, title: "Resposta do atendimento", body: t.subject, link: "/app/suporte", category: "support" });
   revalidatePath("/admin/suporte");
 }
 
 export async function saveCalendarEvent(fd: FormData) {
   const { supabase } = await ctx(CONTENT);
-  await supabase.from("calendar_events").insert({
+  must(await supabase.from("calendar_events").insert({
     network_id: s(fd, "network_id") || null, title: s(fd, "title"), description: s(fd, "description") || null, event_type: s(fd, "event_type"),
     starts_on: s(fd, "starts_on"), ends_on: s(fd, "ends_on") || null, theme_tags: s(fd, "tags").split(",").map((x) => x.trim()).filter(Boolean),
     source_url: s(fd, "source_url") || null, verified: fd.get("verified") === "on", recurs_yearly: fd.get("recurs_yearly") === "on",
-  });
+  }));
   revalidatePath("/admin/calendario");
 }
 export async function deleteCalendarEvent(fd: FormData) {
   const { supabase } = await ctx(CONTENT);
-  await supabase.from("calendar_events").delete().eq("id", s(fd, "id"));
+  must(await supabase.from("calendar_events").delete().eq("id", s(fd, "id")));
   revalidatePath("/admin/calendario");
 }
 
 export async function saveObjective(fd: FormData) {
   const { supabase } = await ctx(CONTENT);
-  await supabase.from("learning_objectives").insert({
+  must(await supabase.from("learning_objectives").insert({
     curriculum_version_id: s(fd, "curriculum_version_id"), grade_id: s(fd, "grade_id"), subject_id: s(fd, "subject_id"),
     code: s(fd, "code") || null, description: s(fd, "description"), knowledge_object: s(fd, "knowledge_object") || null,
     axis: s(fd, "axis") || null, source_page: s(fd, "source_page") || null, verified: fd.get("verified") === "on",
-  });
+  }));
   revalidatePath("/admin/curriculo");
 }
 export async function saveNetwork(fd: FormData) {
   const { supabase } = await ctx();
-  await supabase.from("networks").insert({ slug: s(fd, "slug"), name: s(fd, "name"), short_name: s(fd, "short_name"), state: s(fd, "state") || null, is_commercially_available: false });
+  must(await supabase.from("networks").insert({ slug: s(fd, "slug"), name: s(fd, "name"), short_name: s(fd, "short_name"), state: s(fd, "state") || null, is_commercially_available: false }));
   revalidatePath("/admin/curriculo");
 }
 export async function saveCurriculumVersion(fd: FormData) {
   const { supabase } = await ctx(CONTENT);
-  await supabase.from("curriculum_versions").update({ version_label: s(fd, "version_label"), published_year: s(fd, "published_year") ? Number(s(fd, "published_year")) : null, source_url: s(fd, "source_url") || null }).eq("id", s(fd, "id"));
+  must(await supabase.from("curriculum_versions").update({ version_label: s(fd, "version_label"), published_year: s(fd, "published_year") ? Number(s(fd, "published_year")) : null, source_url: s(fd, "source_url") || null }).eq("id", s(fd, "id")));
   revalidatePath("/admin/curriculo");
 }
 
 export async function broadcast(fd: FormData) {
   const { supabase, uid } = await ctx();
-  await supabase.from("notifications").insert({ user_id: null, network_id: s(fd, "network_id") || null, title: s(fd, "title"), body: s(fd, "body") || null, link: s(fd, "link") || null, category: s(fd, "category") || "general" });
+  must(await supabase.from("notifications").insert({ user_id: null, network_id: s(fd, "network_id") || null, title: s(fd, "title"), body: s(fd, "body") || null, link: s(fd, "link") || null, category: s(fd, "category") || "general" }));
   await audit(supabase, uid, "notification.broadcast", "notification", s(fd, "title"));
   revalidatePath("/admin/notificacoes");
 }
@@ -153,7 +158,7 @@ export async function saveSetting(fd: FormData) {
   const key = s(fd, "key");
   let value: unknown;
   try { value = JSON.parse(s(fd, "value")); } catch { redirect(`/admin/configuracoes?erro=${encodeURIComponent("JSON inválido em " + key)}`); }
-  await supabase.from("app_settings").update({ value, updated_at: new Date().toISOString() }).eq("key", key);
+  must(await supabase.from("app_settings").update({ value, updated_at: new Date().toISOString() }).eq("key", key));
   await audit(supabase, uid, "setting.updated", "app_settings", key, { value: value as object });
   revalidatePath("/admin/configuracoes");
 }

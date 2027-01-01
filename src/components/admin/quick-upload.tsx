@@ -178,7 +178,7 @@ export function QuickUpload({ networks, grades, subjects, gradeSubjects, holiday
                 className={cn("rounded-xl border px-4 py-2 text-sm font-bold", when === k ? "border-navy bg-navy text-white" : "border-line bg-white text-navy hover:bg-canvas")}>{l}</button>
             ))}
         </div>
-        {when === "schedule" && <Input name="scheduled_for" type="datetime-local" className="mt-3 max-w-xs" aria-label="Data de publicação" />}
+        {when === "schedule" && <><Input name="scheduled_for" type="date" className="mt-3 max-w-xs" aria-label="Dia da publicação" /><p className="mt-1 text-xs text-muted">Entra no acervo por volta das 6h do dia escolhido.</p></>}
         {when !== "draft" && (
           <fieldset className="mt-4 rounded-2xl border border-line p-4">
             <legend className="px-1 text-sm font-bold text-navy">Revisão pedagógica (obrigatória para publicar)</legend>

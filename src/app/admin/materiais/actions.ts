@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { slugify } from "@/lib/format";
+import { scheduleISO, slugify } from "@/lib/format";
 import { REVIEW_CRITERIA } from "@/lib/constants";
 
 const n = (min: number, max: number) => z.preprocess((v) => (v === "" || v == null ? null : Number(v)), z.number().int().min(min).max(max).nullable());
@@ -17,12 +17,14 @@ const schema = z.object({
   reference_month: n(1, 12), school_year: n(2020, 2100), difficulty: n(1, 3), page_count: n(1, 500), estimated_minutes: n(1, 600),
 });
 
+const FUTURE_DAY = "Escolha um dia a partir de amanhã para agendar a publicação.";
+
 async function staff() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/entrar");
-  const { data: p } = await supabase.from("profiles").select("role").eq("id", user.id).single();
-  if (!p || p.role === "teacher") throw new Error("Acesso negado.");
+  const { data: p } = await supabase.from("profiles").select("role,suspended_at").eq("id", user.id).single();
+  if (!p || p.suspended_at || p.role === "teacher") throw new Error("Acesso negado.");
   return { supabase, userId: user.id };
 }
 
@@ -49,10 +51,11 @@ export async function saveMaterial(_: unknown, fd: FormData) {
 export async function changeStatus(fd: FormData) {
   const { supabase } = await staff();
   const id = String(fd.get("id"));
-  const scheduled = String(fd.get("scheduled_for") ?? "");
+  const day = String(fd.get("scheduled_for") ?? ""), scheduled = scheduleISO(day);
+  if (fd.get("status") === "scheduled" && !scheduled) redirect(`/admin/materiais/${id}?erro=${encodeURIComponent(FUTURE_DAY)}`);
   const { error } = await supabase.rpc("set_material_status", {
     p_material: id, p_status: String(fd.get("status")), p_note: String(fd.get("note") ?? "") || null,
-    p_scheduled: scheduled ? new Date(scheduled).toISOString() : null,
+    p_scheduled: scheduled,
   });
   revalidatePath(`/admin/materiais/${id}`);
   redirect(`/admin/materiais/${id}${error ? `?erro=${encodeURIComponent(error.message)}` : "?ok=status"}`);
@@ -157,6 +160,8 @@ type Review = { criteria: Record<string, boolean>; format?: string | null };
  *  recusa aprovar sem checklist completo e recusa publicar sem aprovação (review_material / set_material_status). */
 export async function publishNow(materialId: string, scheduledFor?: string | null, review?: Review) {
   const { supabase } = await staff();
+  const day = scheduledFor ? scheduleISO(scheduledFor) : null;
+  if (scheduledFor && !day) return { error: FUTURE_DAY };
   const { data: m } = await supabase.from("materials").select("status").eq("id", materialId).single();
   if (m && !["approved", "scheduled", "published", "archived"].includes(m.status)) {
     if (!review) return { error: "Faça a revisão pedagógica (checklist) antes de publicar." };
@@ -165,7 +170,7 @@ export async function publishNow(materialId: string, scheduledFor?: string | nul
   }
   const { error } = await supabase.rpc("set_material_status", {
     p_material: materialId, p_status: scheduledFor ? "scheduled" : "published", p_note: null,
-    p_scheduled: scheduledFor ? new Date(scheduledFor).toISOString() : null,
+    p_scheduled: day,
   });
   if (error) return { error: error.message };
   revalidatePath(`/admin/materiais/${materialId}`);

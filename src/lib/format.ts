@@ -25,6 +25,11 @@ export function todaySP(d: Date = new Date()) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 }
 
+/** Dia de publicação escolhido no painel (AAAA-MM-DD) → meia-noite em São Paulo. A rotina diária publica às 6h17. Nulo se não for um dia futuro. */
+export function scheduleISO(day: string, now: Date = new Date()) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) && day > todaySP(now) ? `${day}T00:00:00-03:00` : null;
+}
+
 /** "Chrome · Windows" a partir do user-agent (lista de aparelhos legível para o professor). */
 export function deviceName(ua: string | null | undefined) {
   if (!ua) return "Dispositivo";
