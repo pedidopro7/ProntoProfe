@@ -119,7 +119,12 @@ begin
   update public.reports set body = 'hack' where user_id = sub; get diagnostics n = row_count;
   insert into results(test, ok) values ('Isolamento: não altera relatório de outro professor', n = 0);
 
-  -- 16. alteração de série durante o ano (nov) → pendente; 2ª solicitação bloqueada
+  -- 16. alteração de série durante o ano → pendente; 2ª solicitação bloqueada
+  -- (a janela livre de jan/fev sai do mês atual só neste bloco, senão o teste mudaria de resultado conforme a data)
+  perform pg_temp.as_postgres();
+  select value into j from public.app_settings where key = 'grade_change';
+  update public.app_settings set value = value || jsonb_build_object('free_window_months', jsonb_build_array(1 + extract(month from now())::int % 12)) where key = 'grade_change';
+  perform pg_temp.as_user(free);
   select id into req from public.request_grade_change(array[g3], false, 'Nova atribuição');
   insert into results(test, ok) values ('Série: troca no meio do ano fica pendente', (select status from public.grade_change_requests where id = req) = 'pending'
      and (select array_agg(grade_id) from public.teacher_grades where user_id = free and active) = array[g2]);
@@ -142,6 +147,7 @@ begin
   insert into results(test, ok) values ('Anônimo: não lê perfis', (select count(*) from public.profiles) = 0);
 
   perform pg_temp.as_postgres();
+  update public.app_settings set value = j where key = 'grade_change';
 end $$;
 
 -- ===== Bloco 2: vencimento, limite de séries e papéis da equipe =====
@@ -155,8 +161,13 @@ declare
   m2 uuid := (select id from public.materials where slug = 'demo-dezenas-e-unidades');
   j jsonb; mid uuid;
 begin
-  -- assinatura vencida (ativa mas período terminou) → sem download
-  update public.subscriptions set current_period_end = now() - interval '1 day' where user_id = sub;
+  -- venceu há pouco e a rotina diária ainda não rodou: a carência vale desde o minuto do vencimento (033)
+  update public.subscriptions set current_period_end = now() - interval '2 hours' where user_id = sub;
+  perform pg_temp.as_user(sub);
+  insert into results(test, ok) values ('Carência: vale antes de a rotina diária marcar o atraso', public.has_active_subscription());
+  perform pg_temp.as_postgres();
+  -- assinatura vencida além da carência → sem download
+  update public.subscriptions set current_period_end = now() - interval '5 days' where user_id = sub;
   perform pg_temp.as_user(sub);
   begin j := public.register_download(m2, 'main'); insert into results(test, ok) values ('Vencida: assinatura com período encerrado bloqueia download', false);
   exception when others then insert into results(test, ok, detail) values ('Vencida: assinatura com período encerrado bloqueia download', sqlerrm = 'ASSINATURA_NECESSARIA', sqlerrm); end;
@@ -796,6 +807,49 @@ begin
   exception when sqlstate 'P0099' then null; end;
   perform pg_temp.as_postgres();
   insert into results(test, ok) select x->>0, (x->>1)::boolean from jsonb_array_elements(r) x;
+end $$;
+
+-- ===== Auditoria (migration 033): plano pago define os anos; pagamento de cancelada; permissões — tudo desfeito =====
+do $$
+declare
+  u uuid := (select id from auth.users where email = 'e2e.gratuito@prontoprofe.test');
+  g uuid[]; r jsonb := '[]'::jsonb; t text; n int; k int; sid uuid; old uuid;
+begin
+  begin
+    select array_agg(id order by position) into g from public.grades where position <= 2 and network_id = (select network_id from public.profiles where id = u);
+    delete from public.subscriptions where user_id = u;
+    perform public.apply_grades(u, array[g[1]], false, 'teste');
+    insert into public.subscriptions (user_id, plan_id, status, billing_method, price_cents, list_price_cents)
+      select u, id, 'pending', 'pix', price_cents, price_cents from public.plans where slug = 'mensal-1-ano' returning id into sid;
+    perform public.apply_grades(u, g, true, 'teste'); -- marcou a segunda série com o Pix ainda em aberto
+    t := public.billing_apply_payment(sid, 'sec_033_a', 'approved', 3990, 'pix', now(), null);
+    select count(*), count(*) filter (where grade_id = g[1]) into n, k from public.teacher_grades where user_id = u and active;
+    r := r || jsonb_build_array(jsonb_build_array('Anos: plano de um ano pago com duas séries marcadas libera só a primeira', t = 'applied' and n = 1 and k = 1));
+
+    delete from public.subscriptions where user_id = u;
+    perform public.apply_grades(u, g, true, 'teste');
+    insert into public.subscriptions (user_id, plan_id, status, billing_method, price_cents, list_price_cents)
+      select u, id, 'pending', 'pix', price_cents, price_cents from public.plans where slug = 'mensal-acumulo' returning id into sid;
+    t := public.billing_apply_payment(sid, 'sec_033_b', 'approved', 4990, 'pix', now(), null);
+    select count(*) into n from public.teacher_grades where user_id = u and active;
+    r := r || jsonb_build_array(jsonb_build_array('Anos: plano de acúmulo pago mantém as duas séries', t = 'applied' and n = 2));
+
+    insert into public.subscriptions (user_id, plan_id, status, billing_method, price_cents, list_price_cents, current_period_end)
+      select u, id, 'canceled', 'pix', price_cents, price_cents, now() + interval '3 days' from public.plans where slug = 'mensal-1-ano' returning id into old;
+    t := public.billing_apply_payment(old, 'sec_033_c', 'approved', 3990, 'pix', now(), null);
+    select count(*) into n from public.teacher_grades where user_id = u and active;
+    r := r || jsonb_build_array(jsonb_build_array('Cobrança: pagamento de cancelada com outra viva vira chamado e não mexe nas séries', t = 'needs_review' and n = 2));
+    raise exception 'DESFAZER' using errcode = 'P0099';
+  exception when sqlstate 'P0099' then null; end;
+  perform pg_temp.as_postgres();
+  insert into results(test, ok) select x->>0, (x->>1)::boolean from jsonb_array_elements(r) x;
+
+  select count(*) into n from information_schema.role_table_grants where table_schema = 'public' and grantee = 'anon' and privilege_type <> 'SELECT';
+  insert into results(test, ok, detail) values ('Permissões: visitante só tem leitura nas tabelas', n = 0, n::text);
+  select count(*) into n from information_schema.role_table_grants where table_schema = 'public' and grantee = 'authenticated' and privilege_type in ('TRUNCATE', 'TRIGGER', 'REFERENCES');
+  insert into results(test, ok, detail) values ('Permissões: conta logada não esvazia tabelas', n = 0, n::text);
+  insert into results(test, ok) values ('Permissões: funções de gatilho não são chamáveis', not has_function_privilege('authenticated', 'public.guard_material_files()', 'execute')
+    and not has_function_privilege('anon', 'public.support_ticket_email()', 'execute'));
 end $$;
 
 select n, ok, test, detail from results order by n;

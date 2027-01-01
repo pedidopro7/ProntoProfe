@@ -2,11 +2,11 @@ import { LegalPage } from "@/components/site/legal";
 export const metadata = { title: "Assinatura e cancelamento" };
 export default function Page() {
   return (
-    <LegalPage title="Política de Assinatura e Cancelamento" version="2026-11-v1">
+    <LegalPage title="Política de Assinatura e Cancelamento" version="2027-01-v1">
       <h2>1. Cobrança recorrente</h2>
       <p>A assinatura é renovada automaticamente ao fim de cada período (mensal ou anual), pelo valor vigente informado antes da contratação. No cartão de crédito, a renovação é automática. No Pix, uma nova cobrança é disponibilizada no seu painel antes de cada vencimento. Os pagamentos são processados pelo Mercado Pago.</p>
       <h2>2. Liberação do acesso</h2>
-      <p>O acesso completo ao acervo do(s) seu(s) ano(s) escolar(es) é liberado após a confirmação do pagamento pelo gateway.</p>
+      <p>Após a confirmação do pagamento, você consulta todo o acervo do(s) seu(s) ano(s) escolar(es) e baixa a quantidade de atividades diferentes por mês informada no seu plano. Baixar de novo uma atividade já escolhida, em qualquer versão, não conta.</p>
       <h2>3. Atraso</h2>
       <p>Em caso de atraso, o acesso é mantido por um curto período de carência. Após esse prazo, os downloads ficam suspensos até a regularização. Seus planejamentos, relatórios e biblioteca permanecem salvos.</p>
       <h2>4. Cancelamento</h2>
