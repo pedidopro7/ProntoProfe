@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { verifyMpSignature, signMpForTest } from "@/lib/mp-signature";
-import { processMpNotification, notificationKey, type BillingRepo, type MpApi, type Sub } from "@/lib/mp-webhook";
+import { processMpNotification, notificationKey, reconcile, type BillingRepo, type MpApi, type Sub } from "@/lib/mp-webhook";
 
 const SECRET = "segredo-de-teste";
 describe("assinatura do webhook (x-signature)", () => {
@@ -94,5 +94,30 @@ describe("processamento de notificações", () => {
   });
   it("chave de evento estável para deduplicação", () => {
     expect(notificationKey({ type: "payment", action: "payment.updated", data: { id: 5 } })).toBe("payment:5:payment.updated");
+  });
+});
+
+describe("conferência de reserva (aviso que não chegou)", () => {
+  const ref = "charge:22222222-2222-4222-8222-222222222222";
+  const found = (...p: [string, string][]) => async () => p.map(([id, status]) => ({ id, status }));
+  it("aplica só pagamentos aprovados, uma única vez", async () => {
+    const f = fixture({ ext: ref });
+    const api = { ...f.api, searchPayments: found(["pix_1", "approved"], ["pix_2", "pending"], ["pix_3", "rejected"]) };
+    expect(await reconcile(api, f.repo, ref)).toBe(1);
+    expect(f.applied).toEqual(["pix_1"]);
+    expect(await reconcile(api, f.repo, ref)).toBe(0); // repetir não renova em dobro
+  });
+  it("não conta o que já veio pelo aviso nem valor menor que o cobrado", async () => {
+    const f = fixture({ ext: ref });
+    await processMpNotification(f.api, f.repo, { type: "payment", data: { id: "pix_1" } });
+    expect(await reconcile({ ...f.api, searchPayments: found(["pix_1", "approved"]) }, f.repo, ref)).toBe(0);
+    const low = fixture({ ext: ref, amount: 1 });
+    expect(await reconcile({ ...low.api, searchPayments: found(["pix_9", "approved"]) }, low.repo, ref)).toBe(0);
+    expect(low.applied).toEqual([]);
+  });
+  it("sem pagamento encontrado, nada muda", async () => {
+    const f = fixture();
+    expect(await reconcile({ ...f.api, searchPayments: async () => [] }, f.repo, ref)).toBe(0);
+    expect(f.calls).toEqual([]);
   });
 });

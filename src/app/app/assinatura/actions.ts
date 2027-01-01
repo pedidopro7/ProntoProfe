@@ -3,8 +3,10 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient, hasServiceRole } from "@/lib/supabase/admin";
-import { mpConfigured, mpChargingAllowed, createPreapproval, getPreapproval, cancelPreapproval, MpError } from "@/lib/mercadopago";
-import { ensurePixCharge, siteUrl } from "@/lib/billing";
+import { mpConfigured, mpChargingAllowed, createPreapproval, getPreapproval, cancelPreapproval, MpError, getPayment, getAuthorizedPayment, searchPayments } from "@/lib/mercadopago";
+import { billingRepo, ensurePixCharge, siteUrl } from "@/lib/billing";
+import { reconcile } from "@/lib/mp-webhook";
+import { allow } from "@/lib/rate-limit";
 import { finalPrice } from "@/lib/pricing";
 
 type Admin = ReturnType<typeof createAdminClient>;
@@ -133,6 +135,24 @@ export async function payPixNow() {
   redirect(url);
 }
 
+/** "Já paguei": confere no Mercado Pago na hora, sem depender do aviso automático. Só as cobranças do próprio professor. */
+export async function checkPix() {
+  const { data: { user } } = await (await createClient()).auth.getUser();
+  if (!user) redirect("/entrar");
+  if (!mpConfigured() || !hasServiceRole()) redirect("/app/assinatura?erro=indisponivel");
+  if (!(await allow("pix-check", user.id, 10, 600))) redirect("/app/assinatura?conferido=aguarde");
+  const admin = createAdminClient();
+  const { data: open } = await admin.from("charges").select("id").eq("user_id", user.id).eq("status", "pending").limit(5);
+  if (!open?.length) { revalidatePath("/app", "layout"); redirect("/app/assinatura"); } // o aviso automático chegou antes
+  let applied = 0, failed = false;
+  for (const c of open ?? []) {
+    try { applied += await reconcile({ getPayment, getAuthorizedPayment, getPreapproval, searchPayments }, billingRepo(admin), `charge:${c.id}`); }
+    catch (e) { failed = true; console.error("[pix-check]", c.id, (e as Error).message); }
+  }
+  revalidatePath("/app", "layout");
+  redirect(`/app/assinatura?${applied ? "conferido=pago" : failed ? "erro=pix" : "conferido=aguarde"}`);
+}
+
 /**
  * Cancelamento. Cartão: cancela a assinatura no Mercado Pago e CONFIRMA pela API que ficou "cancelled"
  * antes de marcar como cancelada. O acesso segue até o fim do período pago.
@@ -149,7 +169,8 @@ export async function cancelMySubscription(_prev: unknown, _fd: FormData) {
   if (sub.billing_method === "card" && sub.provider_subscription_id) {
     if (!mpConfigured()) return { error: "Cancelamento indisponível no momento. Fale com o atendimento." };
     try {
-      await cancelPreapproval(sub.provider_subscription_id);
+      // se já estava cancelada lá (e o aviso não chegou), o pedido é recusado: quem decide é a situação consultada em seguida
+      await cancelPreapproval(sub.provider_subscription_id).catch((e) => { if (!(e instanceof MpError) || e.status >= 500) throw e; });
       const check = await getPreapproval(sub.provider_subscription_id);
       if (check.status !== "cancelled") return { error: "O Mercado Pago ainda não confirmou o cancelamento. Tente novamente em instantes." };
     } catch (e) {
@@ -162,5 +183,5 @@ export async function cancelMySubscription(_prev: unknown, _fd: FormData) {
   if (upd.error) return { error: "Não foi possível registrar o cancelamento. Tente novamente." };
   await admin.from("audit_logs").insert({ actor_id: user.id, action: "subscription.canceled_by_user", entity: "subscription", entity_id: sub.id, details: { method: sub.billing_method } });
   revalidatePath("/app", "layout");
-  redirect(`/app/assinatura?cancelada=${neverPaid ? "pendente" : "1"}`);
+  redirect(`/app/assinatura?cancelada=${sub.status === "pending" && neverPaid ? "pendente" : "1"}`);
 }

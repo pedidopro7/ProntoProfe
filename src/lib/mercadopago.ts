@@ -50,6 +50,9 @@ export const getPreapproval = (id: string) => call<MpPreapproval>(`/preapproval/
 export const cancelPreapproval = (id: string) =>
   call<MpPreapproval>(`/preapproval/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify({ status: "cancelled" }) });
 export const getPayment = (id: string) => call<MpPayment>(`/v1/payments/${encodeURIComponent(id)}`);
+/** Pagamentos com a nossa referência (charge:… ou sub:…): conferência de reserva quando um aviso do Mercado Pago não chega. */
+export const searchPayments = async (ref: string) =>
+  (await call<{ results?: MpPayment[] }>(`/v1/payments/search?sort=date_created&criteria=desc&range=date_created&begin_date=NOW-30DAYS&end_date=NOW&limit=30&external_reference=${encodeURIComponent(ref)}`)).results ?? [];
 export const getAuthorizedPayment = (id: string) => call<MpAuthorizedPayment>(`/authorized_payments/${encodeURIComponent(id)}`);
 
 export function createPixPreference(i: { chargeId: string; title: string; amount: number; payerEmail: string; notificationUrl: string; backUrl: string; expiresAt: Date }) {

@@ -92,3 +92,17 @@ export async function processMpNotification(api: MpApi, repo: BillingRepo, n: Mp
       return { outcome: "ignored", detail: `tópico ${notificationTopic(n) || "desconhecido"}` };
   }
 }
+
+/**
+ * Conferência de reserva: procura no Mercado Pago pagamentos aprovados da referência e aplica pelo mesmo caminho do aviso.
+ * Repetir é seguro (billing_apply_payment é idempotente). Devolve quantos pagamentos novos foram aplicados.
+ */
+export async function reconcile(api: MpApi & { searchPayments(ref: string): Promise<{ id: number | string; status: string }[]> }, repo: BillingRepo, ref: string) {
+  let applied = 0;
+  for (const p of await api.searchPayments(ref)) {
+    if (p.status !== "approved") continue;
+    const { outcome } = await applyMpPayment(api, repo, String(p.id));
+    if (outcome === "applied" || outcome === "reactivated") applied++;
+  }
+  return applied;
+}

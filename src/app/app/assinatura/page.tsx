@@ -5,7 +5,7 @@ import { SubmitButton } from "@/components/ui/client";
 import { withLimit } from "@/lib/public-plans";
 import { CheckoutForm } from "@/components/checkout-form";
 import { CancelSubscription } from "@/components/cancel-subscription";
-import { payPixNow } from "./actions";
+import { checkPix, payPixNow } from "./actions";
 import { brl, dateBR } from "@/lib/format";
 import { FAQ } from "@/lib/faq";
 import { SUB_STATUS } from "@/lib/constants";
@@ -15,7 +15,7 @@ export const metadata = { title: "Assinatura" };
 
 const PAY: Record<string, string> = { pending: "Pendente", confirmed: "Autorizado", received: "Pago", overdue: "Vencido", refunded: "Estornado", failed: "Recusado", canceled: "Cancelado" };
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ motivo?: string; retorno?: string; erro?: string; cancelada?: string; plano?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ motivo?: string; retorno?: string; erro?: string; cancelada?: string; conferido?: string; plano?: string }> }) {
   const sp = await searchParams;
   const ctx = await requireTeacher();
   const { supabase, user, subscription: sub } = ctx;
@@ -50,6 +50,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
       {sp.motivo === "download" && <Alert tone="warn">Para baixar materiais do seu ano escolar é preciso ter uma assinatura ativa.</Alert>}
       {sp.retorno && <Alert tone="info">Recebemos o retorno do Mercado Pago. Assim que o pagamento for confirmado, seu acesso é liberado automaticamente (geralmente em instantes).</Alert>}
       {sp.cancelada === "pendente" && <Alert tone="success">Assinatura cancelada. Nenhuma cobrança foi feita.</Alert>}
+      {sp.cancelada === "1" && !canceledWithAccess && <Alert tone="success">Assinatura cancelada. Não haverá novas cobranças.</Alert>}
+      {sp.conferido === "pago" && <Alert tone="success">Pagamento confirmado. Seu acesso está liberado.</Alert>}
+      {sp.conferido === "aguarde" && <Alert tone="info">O Mercado Pago ainda não confirmou o pagamento. O Pix costuma levar alguns instantes; confira de novo daqui a pouco.</Alert>}
       {sp.erro && <Alert tone="error">Não foi possível abrir a cobrança agora. Tente novamente em instantes.</Alert>}
 
       {!sub && (
@@ -80,6 +83,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
                 <p className="text-sm text-muted">{openCharge ? `${brl(openCharge.amount_cents)} · pague pelo Mercado Pago; a liberação é automática.` : "A cobrança do próximo mês aparece aqui alguns dias antes do vencimento."}</p>
               </div>
               {(openCharge || sub.status !== "active") && <form action={payPixNow}><SubmitButton className="w-full sm:w-auto" pendingText="Abrindo..."><QrCode className="h-4 w-4" />Pagar com Pix</SubmitButton></form>}
+              {openCharge && <form action={checkPix}><SubmitButton variant="secondary" className="w-full sm:w-auto" pendingText="Conferindo...">Já paguei</SubmitButton></form>}
             </div>
           )}
           {sub.status === "pending" && !pix && sub.checkout_url && (

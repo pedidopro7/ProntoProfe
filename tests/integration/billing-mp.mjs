@@ -47,6 +47,7 @@ const server = http.createServer(async (req, res) => {
     const o = { id, init_point: `${MOCK}/checkout/pix/${id}`, external_reference: body.external_reference, items: body.items, payment_methods: body.payment_methods };
     mp.preferences.set(id, o); if (idem) mp.idem.set(idem, o); return send(201, o);
   }
+  if (path === "/v1/payments/search") { const ref = url.searchParams.get("external_reference"); return send(200, { results: [...mp.payments.values()].filter((p) => p.external_reference === ref) }); }
   if ((m = path.match(/^\/v1\/payments\/(.+)$/))) { const o = mp.payments.get(m[1]); return o ? send(200, o) : send(404, { message: "not found" }); }
   if ((m = path.match(/^\/authorized_payments\/(.+)$/))) { const o = mp.authorized.get(m[1]); return o ? send(200, o) : send(404, { message: "not found" }); }
   send(404, { message: "rota não simulada" });
