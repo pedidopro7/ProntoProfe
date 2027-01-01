@@ -1,4 +1,14 @@
 # Changelog
+## 0.22.0 — 2027-01-01 (auditoria geral)
+- **Pagamentos:** sem buraco de acesso entre a hora do vencimento e a rotina diária; conferência de reserva no Mercado Pago (diária e no botão "Já paguei") quando um aviso não chega; o plano pago define quantos anos ficam ativos; pagamento de assinatura cancelada com outra ativa vira chamado.
+- **Assinatura:** cancelar funciona mesmo se o Mercado Pago já tiver cancelado; quem já pagou não lê mais "nenhuma cobrança foi feita" ao cancelar em atraso. Política cita a quantidade mensal de atividades.
+- **Planejador:** "Montar semana" não repete a mesma folha em letra comum e maiúscula.
+- **Painel:** falha ao salvar não aparece mais como sucesso; conta da equipe suspensa não grava; agendamento por dia, no horário de São Paulo; confirmação antes de excluir data; menu e topo ajustados no celular.
+- **Ajuda:** mensagem recusada ou com falha avisa a professora.
+- **Exclusão de conta:** o registro financeiro exigido em lei é guardado na auditoria, sem nome nem e-mail.
+- **Planner 2027:** miniaturas leves (a página carregava cerca de 2 MB).
+- Migration 033 (preparada, **não aplicada**): acesso, pagamento e permissões do visitante.
+
 ## 0.21.2 — 2026-12-31 (um ano por professor)
 - Início: o professor vê só o ano dele; quem acumula cargo escolhe entre as duas turmas. A conta da equipe confere os outros anos em uma faixa própria, fora da folha.
 - Migration 032 (aplicada em 31/12/2026): plano de um ano não ganha o segundo ano pelo perfil. Antes, em janeiro e fevereiro, bastava marcar "acúmulo".

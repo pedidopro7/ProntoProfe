@@ -1,5 +1,13 @@
 # Status do projeto — homologação técnica (05/12/2026)
 
+## 01/01/2027 — 0.22.0, auditoria geral em nove etapas
+- Revisados: banco e acesso, pagamentos, cadastro, área do professor, painel, páginas públicas, celular e velocidade, conteúdo, operação.
+- `security.sql` em Postgres local com a 033: 177 de 178 (a falha "Cobertura" depende de dados curriculares que a cópia não tem). O teste de troca de série dependia do mês em que rodava; agora não depende.
+- 80 testes de unidade; 30 fluxos de toque e 9 do Início com banco simulado; telas em 360, 390 e 1440 px sem corte; 24 aberturas seguidas sem o erro #418.
+- Produção: páginas públicas com conteúdo principal em até 1,1 s, sem imagem quebrada; nenhum erro na Vercel em 7 dias; 815 atividades publicadas, todas com PDF, tema e par de letra maiúscula corretos; 0 PDFs repetidos; `npm audit` sem falhas.
+- O Pix real de 06/12 foi liberado 2 s após o pagamento. `webhook_events` está vazia por limpeza de testes.
+- Não testado: busca de pagamentos na API real do Mercado Pago (só simulada), login real, celular físico, e2e completo, ciclo do cartão.
+
 ## 01/01/2027 — marca d'água aplicada e cópias antigas descartadas
 - 810 capas em `material-previews`, nenhuma apontando para arquivo inexistente; 12 conferidas a olho.
 - Fechar o bucket não limpa o CDN: cópias sem marca abriam 28 h depois. As 816 capas limpas foram movidas para `limpas/<caminho>` no mesmo bucket privado (conteúdo conferido por impressão digital) e 30 endereços antigos testados passaram a recusar.
