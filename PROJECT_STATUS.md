@@ -1,6 +1,8 @@
 # Status do projeto — homologação técnica (05/12/2026)
 
 ## 01/01/2027 — 0.22.0, auditoria geral em nove etapas
+- Migration 033 aplicada em 02/01/2027 com autorização do responsável; funções conferidas por impressão digital e contagens iguais às de antes.
+- Por decisão do responsável, os itens que dependem dele (em PENDING_TASKS.md) ficam como estão por enquanto.
 - Revisados: banco e acesso, pagamentos, cadastro, área do professor, painel, páginas públicas, celular e velocidade, conteúdo, operação.
 - `security.sql` em Postgres local com a 033: 177 de 178 (a falha "Cobertura" depende de dados curriculares que a cópia não tem). O teste de troca de série dependia do mês em que rodava; agora não depende.
 - 80 testes de unidade; 30 fluxos de toque e 9 do Início com banco simulado; telas em 360, 390 e 1440 px sem corte; 24 aberturas seguidas sem o erro #418.

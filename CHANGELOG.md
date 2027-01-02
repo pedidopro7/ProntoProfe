@@ -7,7 +7,7 @@
 - **Ajuda:** mensagem recusada ou com falha avisa a professora.
 - **Exclusão de conta:** o registro financeiro exigido em lei é guardado na auditoria, sem nome nem e-mail.
 - **Planner 2027:** miniaturas leves (a página carregava cerca de 2 MB).
-- Migration 033 (preparada, **não aplicada**): acesso, pagamento e permissões do visitante.
+- Migration 033 (aplicada em 02/01/2027): acesso, pagamento e permissões do visitante.
 
 ## 0.21.2 — 2026-12-31 (um ano por professor)
 - Início: o professor vê só o ano dele; quem acumula cargo escolhe entre as duas turmas. A conta da equipe confere os outros anos em uma faixa própria, fora da folha.
